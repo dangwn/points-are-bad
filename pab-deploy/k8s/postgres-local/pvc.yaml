@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: pab # {{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 # {{ .Chart.AppVersion }}
+spec:
+  storageClassName: local
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Gi
+  volumeName: postgres-pv

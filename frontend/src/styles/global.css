@@ -1,0 +1,28 @@
+@import url(https://fonts.googleapis.com/css?family=Inter);
+@import url(https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap);
+@import url(https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap);
+
+* {
+    background-color: #1F2933;
+    font-family: 'inter', 'arial';
+    color: #FFFFFF
+}
+
+::placeholder {
+    color: #FFFFFF;
+}
+:-ms-input-placeholder {
+    color: #FFFFFF
+}
+::-ms-input-placeholder {
+    color: #FFFFFF
+}
+::placeholder:focus {
+    color: black;
+}
+:-ms-input-placeholder focus {
+    color: black;
+}
+::-ms-input-placeholderfocus {
+    color: black;
+}

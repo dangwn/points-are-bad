@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: email-server-deployment
+  namespace: pab #{{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 #{{ .Chart.AppVersion }}
+spec:
+  replicas: 1 # {{ .Values.backend.emailServer.replicas }}
+  selector:
+    matchLabels:
+      app: email-server-container
+  template:
+    metadata:
+      labels:
+        app: email-server-container
+        tier: backend
+    spec:
+      # initContainers:
+      #   - name: init-check-redis
+      #     image: busybox
+      #     command: ['sh', '-c', 'until nslookup redis; do echo waiting for redis; sleep 2; done;']
+      #     env:
+      #     - name: REDIS_HOST
+      #       value: "redis-service"
+      #     - name: REDIS_PORT
+      #       value: "6379"
+      containers:
+        - name: email-server
+          image: "pointsarebad/email-sever:1.1.0" # "{{ .Values.backend.imageName }}:{{ .Values.backend.imageTag }}"
+          command: ["./main"]
+          envFrom:
+            - secretRef:
+                name: email-server-secrets
+            - configMapRef:
+                name: email-server-configmap
+          ports:
+            - containerPort: 9002 # "{{ .Values.backend.emailServer.port }}"
+              name: http
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: "0.5"
+            limits:
+              memory: 256Mi
+              cpu: "1"
+          readinessProbe:
+            httpGet:
+              port: 9002 # "{{ .Values.backend.emailServer.port }}"
+              path: /healthz
+            initialDelaySeconds: 20 
+          livenessProbe:
+            httpGet:
+              port: 9002 # "{{ .Values.backend.emailServer.port }}"
+              path: /healthz
+            initialDelaySeconds: 20
+            periodSeconds: 20
+      # imagePullSecrets:
+      #   - name: regcred
+

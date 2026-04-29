@@ -1,0 +1,308 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: |
+  Master stack for raw CloudFormation deployment of points are bad on ECS
+
+# https://github.com/aws-samples/ecs-service-connect-yelb-sample-app/blob/main/iac/base-infra-cfn.yaml
+
+Parameters:
+  AppName:
+    Type: String
+    Description: App name tag on all cfn stacks
+    Default: points-are-bad
+
+  AdminerCertificateArn:
+    Type: String
+    Default: arn:aws:acm:eu-west-1:382089181539:certificate/b083a1e7-66d7-49f0-983a-ee1e93b71f0a
+
+  RabbitMQCertificateArn:
+    Type: String
+    Default: arn:aws:acm:eu-west-1:382089181539:certificate/4cd270a6-06cb-4895-844a-9ff337887291
+
+  MailboxCertificateArn:
+    Type: String
+    Default: arn:aws:acm:eu-west-1:382089181539:certificate/4ffabf66-95ce-40cc-9b1b-c13f9c742fee
+
+  AuthServerServiceName:
+    Type: String
+    Default: auth-server
+
+  EmailServerServiceName:
+    Type: String
+    Default: email-server
+
+  IsProd:
+    Type: String
+    Default: "false"
+
+  MailboxServiceName:
+    Type: String
+    Default: mailbox
+
+  MailboxLoadBalancerIngressPort:
+    Type: Number
+    Default: 443
+
+  PabServerServiceName:
+    Type: String
+    Default: pab-server
+
+  RabbitMQServiceName:
+    Type: String
+    Default: rabbitmq
+
+  RedisServiceName:
+    Type: String
+    Default: redis
+
+  TemplateUrl:
+    Type: String
+    Description: S3 bucket where ECS templates are stored
+    Default: https://pab-deploy-templates.s3.eu-west-1.amazonaws.com/ecs-cfn
+
+Resources:
+  AdminerStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AcmCertificateArn: !Ref AdminerCertificateArn
+        LoadBalancerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.AdminerLoadBalancerSecurityGroup
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.AdminerContainerSecurityGroup
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 8080
+        HealthCheckHttpStatusCode: 200
+        HealthCheckPath: "/"
+        LoadBalancerPort: 443
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        PublicSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PublicSubnet1Id, !GetAtt VpcStack.Outputs.PublicSubnet2Id]]
+        TaskDesiredCount: 1
+        ServiceName: adminer-service
+        ServiceImage: "adminer:latest"
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, adminer.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  AuthServerServiceStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.AuthServerContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 9001
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.AuthServerServiceRegistryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        TaskCpu: 256
+        TaskDesiredCount: 1
+        TaskMemory: 0.5GB
+        ServiceName: !Ref AuthServerServiceName
+        ServiceImage: "pointsarebad/auth-server:1.1.0"
+        RdsEndpointAddress: !GetAtt RdsStack.Outputs.DBEndpoint
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, auth_server.template.yaml]]
+      Tags:
+        - Key: Appname
+          Value: !Ref AppName
+
+  EcsClusterStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+      TemplateURL: !Join [/, [!Ref TemplateUrl, ecs_cluster.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  EmailServerServiceStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.EmailServerContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 9002
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.EmailServerServiceRegistryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        TaskCpu: 256
+        TaskDesiredCount: 1
+        TaskMemory: 0.5GB
+        ServiceName: !Ref EmailServerServiceName
+        ServiceImage: "pointsarebad/email-sever:1.1.0"
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, email_server.template.yaml]]
+      Tags:
+        - Key: Appname
+          Value: !Ref AppName
+
+  IamStack: 
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Join [/, [!Ref TemplateUrl, iam.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  PabServerServiceStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.PabServerContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 9003
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.PabServerServiceRegistryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        TaskCpu: 256
+        TaskDesiredCount: 1
+        TaskMemory: 0.5GB
+        ServiceName: !Ref PabServerServiceName
+        ServiceImage: "pointsarebad/pab-server:1.1.1"
+        RdsEndpointAddress: !GetAtt RdsStack.Outputs.DBEndpoint
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, pab_server.template.yaml]]
+      Tags:
+        - Key: Appname
+          Value: !Ref AppName
+
+  MailboxServiceStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AcmCertificateArn: !Ref MailboxCertificateArn
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.MailboxContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 9000
+        HealthCheckHttpStatusCode: 200
+        HealthCheckPath: "/healthz"
+        LoadBalancerPort: !Ref MailboxLoadBalancerIngressPort
+        LoadBalancerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.MailboxLoadBalancerSecurityGroup
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.MailboxServiceRegistryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        PublicSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PublicSubnet1Id, !GetAtt VpcStack.Outputs.PublicSubnet2Id]]
+        TaskDesiredCount: 1
+        ServiceName: !Ref MailboxServiceName
+        ServiceImage: "pointsarebad/mailbox:1.1.1"
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, mailbox.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  RabbitMQServiceStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AcmCertificateArn: !Ref RabbitMQCertificateArn
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.RabbitMQContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 15672
+        HealthCheckHttpStatusCode: 200
+        HealthCheckPath: "/"
+        LoadBalancerPort: 443
+        LoadBalancerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.RabbitMQLoadBalancerSecurityGroup
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.RabbitMQServiceRegistryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        PublicSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PublicSubnet1Id, !GetAtt VpcStack.Outputs.PublicSubnet2Id]]
+        TaskDesiredCount: 1
+        ServiceName: !Ref RabbitMQServiceName
+        ServiceImage: "rabbitmq:3-management"
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, rabbitmq.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  SecurityGroupStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        AdminerIngressPort: 8080
+        AdminerLoadBalancerPort: 443
+        AuthServerAccessPort: 9001
+        MailboxIngressPort: 9000
+        MailboxLoadBalancerPort: !Ref MailboxLoadBalancerIngressPort
+        PabServerAccessPort: 9003
+        RabbitMQAccessPort: 5672
+        RabbitMQIngressPort: 15672
+        RabbitMQLoadBalancerPort: 443
+        RedisAccessPort: 6379
+        RdsAccessPort: 5432
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, security_groups.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  ServiceConnectStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        AuthServerServiceName: !Ref AuthServerServiceName
+        EmailServerServiceName: !Ref EmailServerServiceName
+        MailboxServiceName: !Ref MailboxServiceName
+        PabServerServiceName: !Ref PabServerServiceName
+        RedisServiceName: !Ref RedisServiceName
+        RabbitMQServiceName: !Ref RabbitMQServiceName
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, service_connect.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  RdsStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        RdsSecurityGroup: !GetAtt SecurityGroupStack.Outputs.RdsSecurityGroup
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+      TemplateURL: !Join [/, [!Ref TemplateUrl, rds.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  RedisStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      Parameters:
+        AppName: !Ref AppName
+        EcsClusterName: !GetAtt EcsClusterStack.Outputs.ClusterName
+        EcsContainerSecurityGroup: !GetAtt SecurityGroupStack.Outputs.RedisContainerSecurityGroup
+        EcsExecutionRoleArn: !GetAtt IamStack.Outputs.EcsExecutionRoleArn
+        EcsTaskRoleArn: !GetAtt IamStack.Outputs.EcsTaskRoleArn
+        EcsIngressPort: 6379
+        NameSpaceDiscoveryEntryArn: !GetAtt ServiceConnectStack.Outputs.RedisServiceRegistryEntryArn
+        PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
+        TaskCpu: 256
+        TaskDesiredCount: 1
+        TaskMemory: 0.5GB
+        ServiceName: !Ref RedisServiceName
+        ServiceImage: "redis:latest"
+      TemplateURL: !Join [/, [!Ref TemplateUrl, services, redis.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  VpcStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Join [/, [!Ref TemplateUrl, vpc.template.yaml]]
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName

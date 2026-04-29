@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: |
+  Full Template for services without load balancers
+
+Parameters:
+  AppName:
+    Type: String
+    Description: Name of app
+    
+  EcsClusterName:
+    Type: String
+    Description: Name of ECS cluster
+
+  EcsContainerSecurityGroup:
+    Type: String
+    Description: Security group for ECS containers
+
+  EcsExecutionRoleArn:
+    Type: String
+    Description: Arn of the ECS execution role
+
+  EcsTaskRoleArn:
+    Type: String
+    Description: Arn of the ECS task role
+
+  EcsIngressPort:
+    Type: Number
+    Description: Port for load balancer ingress into ECS service
+
+  NameSpaceDiscoveryEntryArn:
+    Type: String
+    Description: Namespace for service connect
+
+  PrivateSubnetIds:
+    Type: String
+    Description: Private subnets for ECS tasks
+
+  TaskCpu:
+    Type: Number
+    Description: CPU for ECS task
+
+  TaskDesiredCount:
+    Type: Number
+    Description: Number of replicas for ECS task
+
+  TaskMemory:
+    Type: String
+    Description: Memory for ECS task
+
+  ServiceName:
+    Type: String
+    Description: Service name
+
+  ServiceImage:
+    Type: String
+    Description: Docker image to be used in service
+
+Resources:
+  #
+  # ECS Service
+  #
+  EcsService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Ref ServiceName
+      Cluster: !Ref EcsClusterName
+      TaskDefinition: !Ref EcsTaskDefinition
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+      DesiredCount: !Ref TaskDesiredCount
+      LaunchType: FARGATE
+      ServiceRegistries:
+        - RegistryArn: !Ref NameSpaceDiscoveryEntryArn
+      NetworkConfiguration: 
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets:
+            Fn::Split:
+            - ","
+            - Ref: PrivateSubnetIds
+          SecurityGroups:
+            - !Ref EcsContainerSecurityGroup
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  EcsTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${ServiceName}-task-definition"
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: !Ref TaskCpu
+      Memory: !Ref TaskMemory
+      ExecutionRoleArn: !Ref EcsExecutionRoleArn
+      TaskRoleArn: !Ref EcsTaskRoleArn
+      ContainerDefinitions:
+        - Name: !Ref ServiceName
+          Image: !Ref ServiceImage
+          PortMappings:
+            - ContainerPort: !Ref EcsIngressPort
+          Environment:
+            - Name: IS_PROD
+              Value: "false"
+            - Name: AWS_ACCESS_KEY_ID
+              Value: access
+            - Name: AWS_SECRET_ACCESS_KEY
+              Value: secret
+            - Name: AWS_REGION
+              Value: eu-west-1
+            - Name: AWS_SESSION_TOKEN
+              Value: session
+            - Name: RABBITMQ_USER
+              Value: guest
+            - Name: RABBITMQ_PASSWORD
+              Value: guest
+            - Name: RABBITMQ_HOST
+              Value: rabbitmq.points-are-bad
+            - Name: RABBITMQ_PORT
+              Value: 5672
+            - Name: REDIS_HOST
+              Value: redis.points-are-bad
+            - Name: REDIS_PORT
+              Value: 6379
+            - Name: REDIS_PASSWORD
+              Value: ""
+            - Name: REDIS_DB
+              Value: 0
+            - Name: SENDER_EMAIL
+              Value: "no-reply@pointsarebad.com"
+            - Name: REDIS_EXP_TIME
+              Value: 7
+            - Name: WEB_HOST_NAME
+              Value: https://points-are-bad.com
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-region: !Ref AWS::Region
+              awslogs-group: !Ref LogGroup
+              awslogs-stream-prefix: ecs
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/ecs/${ServiceName}-task-definition"
+      Tags: 
+        - Key: Appname
+          Value: !Ref AppName

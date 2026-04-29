@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adminer-deployment
+  namespace: pab # {{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 # {{ .Chart.AppVersion }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adminer-container
+  template:
+    metadata:
+      labels:
+        app: adminer-container
+        tier: backend
+    spec:
+      containers:
+        - name: adminer
+          image: "adminer:latest" # "dangawne/adminer:{{ .Values.adminer.imageTag }}" 
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: "0.5"
+            limits:
+              memory: 256Mi
+              cpu: "1"

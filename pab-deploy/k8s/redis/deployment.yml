@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-deployment
+  namespace: pab # {{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 # {{ .Chart.AppVersion }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-container
+  template:
+    metadata:
+      labels:
+        app: redis-container
+        tier: backend
+    spec:
+      containers:
+        - name: redis
+          image: "redis:latest" # "dangawne/redis:{{ .Values.redis.imageTag }}" 
+          # envFrom:
+          #   - secretRef:
+          #       name: redis-secrets
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: "0.5"
+            limits:
+              memory: 256Mi
+              cpu: "1"

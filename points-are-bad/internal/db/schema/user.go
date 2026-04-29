@@ -1,0 +1,51 @@
+package schema
+
+type UserId struct {
+	Id string `json:"user_id" query:"user_id" form:"user_id" gorm:"primarykey;column:user_id"`
+}
+
+type Username struct {
+	Id       string `json:"user_id"`
+	Username string `json:"username"`
+}
+
+type Password struct {
+	HashedPassword string
+}
+
+type ComparePassword struct {
+	Id              string `json:"user_id"`
+	CurrentPassword string `json:"old_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+type SessionUser struct {
+	Id       string `json:"user_id" gorm:"primarykey;column:user_id"`
+	Username string `json:"username"`
+	IsAdmin  bool   `json:"is_admin"`
+}
+
+type User struct {
+	Id             string `json:"user_id" gorm:"primarykey;column:user_id"`
+	Username       string `json:"username"`
+	Email          string `json:"email"`
+	HashedPassword string `json:"hashed_password"`
+	IsAdmin        bool   `json:"is_admin"`
+
+	Points        int  `json:"points"`
+	CorrectScores int  `json:"correct_scores"`
+	LargestError  int  `json:"largest_error"`
+	Position      *int `json:"position"`
+}
+
+type NewUser struct {
+	Email    string `json:"email"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+type VerifyUser struct {
+	Token    string `json:"verification_token"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}

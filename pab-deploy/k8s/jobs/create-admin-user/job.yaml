@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: create-admin-user-job
+  namespace: pab # {{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 # {{ .Chart.AppVersion }}
+spec:
+  ttlSecondsAfterFinished: 100
+  template:
+    spec:
+      containers:
+      - name: create-admin-user-job
+        image: "pointsarebad/create-admin:latest" #"{{ .Values.backend.imageName }}:{{ .Values.backend.imageTag }}"
+        command: ["python",  "create_admin.py"]
+        envFrom:
+          - secretRef:
+              name: create-admin-user-secrets
+          - configMapRef:
+              name: create-admin-user-configmap
+      restartPolicy: Never
+      # imagePullSecrets:
+      #   - name: regcred
+  backoffLimit: 10

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-migrations-configmap
+  namespace: pab #{{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 #{{ .Chart.AppVersion }}
+data:
+  DB_TYPE: postgresql+psycopg2
+  DB_HOST: postgres-service

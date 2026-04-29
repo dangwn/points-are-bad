@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Parameters:
+  KmsKeyAdminUseArns:
+    Type: String
+  
+  KmsKeyDecryptUseArns:
+    Type: String
+  
+  KmsKeyAliasName:
+    Type: String
+    Description: KMS Key alias name, alias/ prefix is not required
+
+Resources:
+  KmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      EnableKeyRotation: true
+      Enabled: true
+      Description: Key used for encryption for PAB resources
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: Full key access
+          Effect: Allow
+          Principal:
+            AWS:
+              Fn::Sub: arn:aws:iam::${AWS::AccountId}:root
+          Action: kms:*
+          Resource: "*"
+        - Sid: Admin access
+          Effect: Allow
+          Principal:
+            AWS:
+              Ref: KmsKeyAdminUseArns
+          Action:
+          - kms:Create*
+          - kms:Describe*
+          - kms:Enable*
+          - kms:List*
+          - kms:Put*
+          - kms:Update*
+          - kms:Revoke*
+          - kms:Disable*
+          - kms:Get*
+          - kms:Delete*
+          - kms:TagResource
+          - kms:UntagResource
+          - kms:ScheduleKeyDeletion
+          - kms:CancelKeyDeletion
+          Resource: "*"
+        - Sid: Decrypt use
+          Effect: Allow
+          Principal:
+            AWS:
+              Ref: KmsKeyDecryptUseArns
+          Action:
+          - kms:DescribeKey
+          - kms:Decrypt
+          Resource: "*"
+  KmsKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName:
+        Fn::Sub: alias/${KmsKeyAliasName}
+      TargetKeyId:
+        Ref: KmsKey
+Outputs:
+  KmsKeyArn:
+    Value:
+      Fn::GetAtt:
+      - KmsKey
+      - Arn
+  KmsKeyAlias:
+    Value:
+      Ref: KmsKeyAlias

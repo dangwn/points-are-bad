@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailbox-deployment
+  namespace: pab #{{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 #{{ .Chart.AppVersion }}
+spec:
+  replicas: 1 # {{ .Values.backend.mailbox.replicas }}
+  selector:
+    matchLabels:
+      app: mailbox-container
+  template:
+    metadata:
+      labels:
+        app: mailbox-container
+        tier: backend
+    spec:      
+      # initContainers:
+      #   - name: init-check-redis
+      #     image: busybox
+      #     command: ['sh', '-c', 'until nslookup redis; do echo waiting for redis; sleep 2; done;']
+      #     env:
+      #     - name: REDIS_HOST
+      #       value: "redis-service"
+      #     - name: REDIS_PORT
+      #       value: "6379"
+      containers:
+        - name: mailbox
+          image: "pointsarebad/mailbox:1.1.0" # "{{ .Values.backend.imageName }}:{{ .Values.backend.imageTag }}"
+          command: ["./main"]
+          envFrom:
+            - secretRef:
+                name: mailbox-secrets
+            - configMapRef:
+                name: mailbox-configmap
+          ports:
+            - containerPort: 9000 # "{{ .Values.backend.mailbox.port }}"
+              name: http
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: "0.5"
+            limits:
+              memory: 256Mi
+              cpu: "1"
+          readinessProbe:
+            httpGet:
+              port: 9000 # "{{ .Values.backend.mailbox.port }}"
+              path: /healthz
+            initialDelaySeconds: 20 
+          livenessProbe:
+            httpGet:
+              port: 9000 # "{{ .Values.backend.mailbox.port }}"
+              path: /healthz
+            initialDelaySeconds: 20
+            periodSeconds: 20
+      # imagePullSecrets:
+      #   - name: regcred
+

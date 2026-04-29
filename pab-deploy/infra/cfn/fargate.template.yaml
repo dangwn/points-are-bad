@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AWS CloudFormation template to deploy EKS with Fargate
+
+Parameters:
+  EksClusterName:
+    Type: String
+    Description: EKS Cluster Name
+
+  FargatePodExecutionRoleName:
+    Type: String
+    Description: Name for the Fargate pod execution role
+
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnets IDs where EKS on Fargate will be deployed
+  
+Resources:
+  # IAM Role for Fargate Pod Execution
+  FargatePodExecutionRole:
+    Type: AWS::IAM::Role
+    Properties: 
+      RoleName: !Ref FargatePodExecutionRoleName
+      AssumeRolePolicyDocument: 
+        Version: "2012-10-17"
+        Statement: 
+          - Effect: "Allow"
+            Principal: 
+              Service: 
+                - "eks-fargate-pods.amazonaws.com"
+            Action: 
+              - "sts:AssumeRole"
+      ManagedPolicyArns: 
+        - arn:aws:iam::aws:policy/AmazonEKSFargatePodExecutionRolePolicy
+
+  # Fargate Profile
+  EKSFargateProfile:
+    Type: AWS::EKS::FargateProfile
+    Properties:
+      ClusterName: !Ref EksClusterName
+      PodExecutionRoleArn: !GetAtt FargatePodExecutionRole.Arn
+      Subnets: !Ref SubnetIds
+      Selectors:
+        - Namespace: default
+        - Namespace: pab
+        - namespace: kube-system
+
+Outputs:
+  FargatePodExecutionRoleARN:
+    Description: "The ARN of the Fargate pod execution IAM role"
+    Value: !GetAtt FargatePodExecutionRole.Arn
+

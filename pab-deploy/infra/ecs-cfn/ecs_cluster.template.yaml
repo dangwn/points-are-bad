@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: |
+  Template for AWS ECS cluster
+
+Parameters:
+  AppName:
+    Type: String
+    Default: points-are-bad
+    Description: ECS cluster name 
+
+Resources:
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Join ['-', [!Ref AppName, ecs-cluster]]
+
+Outputs:
+  ClusterName:
+    Value: !Ref EcsCluster

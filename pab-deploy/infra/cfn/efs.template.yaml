@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template to create an EFS file system for use with Amazon EKS.
+
+Parameters:
+  AdminHostSecurityGroup:
+    Type: String
+    Description: Admin host security group
+
+  EksClusterSecurityGroupId:
+    Type: String 
+    Description: EKS cluster security group
+
+  SubnetIds:
+    Type: CommaDelimitedList
+    Description: Subnets for EFS mount targets
+
+  VpcId:
+    Type: String
+    Description: VPC for EFS to be deployed in
+
+Resources:
+  EfsFileSystem:
+    Type: "AWS::EFS::FileSystem"
+    Properties:
+      PerformanceMode: generalPurpose
+      ThroughputMode: bursting
+
+  EfsMountTarget1:
+    Type: "AWS::EFS::MountTarget"
+    Properties: 
+      FileSystemId: !Ref EfsFileSystem
+      SubnetId: !Select [0, !Ref SubnetIds]
+      SecurityGroups: 
+        - !Ref EfsSecurityGroup
+
+  EfsMountTarget2:
+    Type: "AWS::EFS::MountTarget"
+    Properties: 
+      FileSystemId: !Ref EfsFileSystem
+      SubnetId: !Select [1, !Ref SubnetIds]
+      SecurityGroups: 
+        - !Ref EfsSecurityGroup
+
+  EfsMountTarget3:
+    Type: "AWS::EFS::MountTarget"
+    Properties: 
+      FileSystemId: !Ref EfsFileSystem
+      SubnetId: !Select [2, !Ref SubnetIds]
+      SecurityGroups: 
+        - !Ref EfsSecurityGroup
+
+  EfsAccessPoint:
+    Type: "AWS::EFS::AccessPoint"
+    Properties:
+      FileSystemId: !Ref EfsFileSystem
+      PosixUser:
+        Uid: "1000"
+        Gid: "1000"
+      RootDirectory:
+        CreationInfo:
+          OwnerGid: "1000"
+          OwnerUid: "1000"
+          Permissions: "755"
+        Path: "/eks-data"
+
+  EfsSecurityGroup:
+    Type: "AWS::EC2::SecurityGroup"
+    Properties:
+      GroupDescription: EFS security group
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          SourceSecurityGroupId: !Ref EksClusterSecurityGroupId
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          SourceSecurityGroupId: !Ref AdminHostSecurityGroup
+
+Outputs:
+  EfsFileSystemId:
+    Description: The ID of the EFS file system
+    Value: !Ref EfsFileSystem
+
+  EfsAccessPointId:
+    Description: The ID of the EFS access point
+    Value: !Ref EfsAccessPoint

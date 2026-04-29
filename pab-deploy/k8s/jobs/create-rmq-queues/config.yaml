@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: create-queues-configmap
+  namespace: pab #{{ .Release.Namespace }}
+  labels:
+    app: pab # {{ .Values.global.appName }}
+    version: v1 #{{ .Chart.AppVersion }}
+data:
+  QUEUES_STRING: "heartbeat,email-verify" # {{ .Values.config.rmqQueues }}
+  RABBITMQ_HOST: "rabbitmq-service" # {{ .Values.config.rmqHost }}
+  RABBITMQ_PORT: "15672" # {{ .Values.config.rmqPort }}
