@@ -3,19 +3,20 @@ package gateway
 import (
 	"errors"
 
-	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt"
 )
 
 func decodeAccessToken(tokenString string) (*schema.SessionUser, error) {
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		return config.ACCESS_TOKEN_SECRET, nil
+	token, err := jwt.Parse(tokenString, func(*jwt.Token) (interface{}, error) {
+		return config.AccessTokenSecret, nil
 	})
 	if err != nil {
 		return nil, err
-	} else if !token.Valid {
+	}
+	if !token.Valid {
 		return nil, errors.New("parsed JWT token is invalid")
 	}
 
@@ -24,7 +25,7 @@ func decodeAccessToken(tokenString string) (*schema.SessionUser, error) {
 		return nil, errors.New("error getting JWT token claims")
 	}
 
-	userId, ok := claims["sub"].(string)
+	userID, ok := claims["sub"].(string)
 	if !ok {
 		return nil, errors.New("error getting JWT sub claim")
 	}
@@ -40,12 +41,13 @@ func decodeAccessToken(tokenString string) (*schema.SessionUser, error) {
 	}
 
 	return &schema.SessionUser{
-		Id:       userId,
+		Id:       userID,
 		IsAdmin:  isAdmin,
 		Username: username,
 	}, nil
 }
 
+// GetCurrentUser extracts the authenticated user from the Authorization header.
 func GetCurrentUser(c *gin.Context) (*schema.SessionUser, error) {
 	token := c.Request.Header.Get("Authorization")
 	if token == "" {
@@ -54,6 +56,7 @@ func GetCurrentUser(c *gin.Context) (*schema.SessionUser, error) {
 	return decodeAccessToken(token)
 }
 
+// IsCurrentUserAdmin returns true if the current request is from an admin user.
 func IsCurrentUserAdmin(c *gin.Context) bool {
 	user, err := GetCurrentUser(c)
 	if err != nil {

@@ -81,7 +81,7 @@ Resources:
         ServiceImage: "adminer:latest"
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, services, adminer.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -114,7 +114,7 @@ Resources:
       Parameters:
         AppName: !Ref AppName
       TemplateURL: !Join [/, [!Ref TemplateUrl, ecs_cluster.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -140,11 +140,11 @@ Resources:
         - Key: Appname
           Value: !Ref AppName
 
-  IamStack: 
+  IamStack:
     Type: AWS::CloudFormation::Stack
     Properties:
       TemplateURL: !Join [/, [!Ref TemplateUrl, iam.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -194,7 +194,7 @@ Resources:
         ServiceImage: "pointsarebad/mailbox:1.1.1"
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, services, mailbox.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -221,7 +221,7 @@ Resources:
         ServiceImage: "rabbitmq:3-management"
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, services, rabbitmq.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -243,7 +243,7 @@ Resources:
         RdsAccessPort: 5432
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, security_groups.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -260,7 +260,7 @@ Resources:
         RabbitMQServiceName: !Ref RabbitMQServiceName
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, service_connect.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -273,7 +273,7 @@ Resources:
         PrivateSubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id]]
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, rds.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -295,7 +295,7 @@ Resources:
         ServiceName: !Ref RedisServiceName
         ServiceImage: "redis:latest"
       TemplateURL: !Join [/, [!Ref TemplateUrl, services, redis.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -303,6 +303,6 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Properties:
       TemplateURL: !Join [/, [!Ref TemplateUrl, vpc.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName

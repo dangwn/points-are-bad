@@ -31,7 +31,7 @@ services:
   #     KAFKA_CLUSTERS_0_AUDIT_CONSOLEAUDITENABLED: 'true'
   #   networks:
   #     - pab_public
-  
+
   # kafka0:
   #   image: confluentinc/cp-kafka:7.2.1.arm64
   #   hostname: kafka0

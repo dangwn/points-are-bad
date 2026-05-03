@@ -35,7 +35,7 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
     getSessionUser,
     QUERY_OPTIONS
   );
-  
+
   if (isLoading) {
     return <Loading />;
   };

@@ -1,51 +1,37 @@
 package platform
 
 import (
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
-	rmq "github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
-	db "github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 )
 
-// Config struct for PAP API
+// PABConfig holds the configuration for the PAB API.
 type PABConfig struct {
-	// If rabbitmq is enabled, publisher and consumer configs
-	// must be defined
 	UseRabbitMQ     bool
-	PublisherConfig *rmq.PublisherConfig
-	ConsumerConfig  *rmq.ConsumerConfig
+	PublisherConfig *rabbitmq.PublisherConfig
+	ConsumerConfig  *rabbitmq.ConsumerConfig
 
-	// If redis is enabled, redis config must be defined
-	// If not enabled, local redis is used
 	UseRedis    bool
 	RedisConfig *redis.RedisConfig
 
-	// If sql is enabled, sql config must be defined
-	// No local sql equivalent, cannot ref Driver if not
-	// using sql
-	UseSql    bool
-	SqlConfig *db.DriverConfig
+	UseSQL    bool
+	SQLConfig *db.DriverConfig
 
-	// Whether to use gin's in-build http logging
-	OmitHttpLogging bool
+	OmitHTTPLogging bool
 }
 
-// Method for validating config for PAB API
+// Validate checks that required sub-configs are present when their features are enabled.
 func (c *PABConfig) Validate() error {
 	if c.UseRabbitMQ && (c.PublisherConfig == nil || c.ConsumerConfig == nil) {
-		err := "kafka enabled in config but producer/consumer configs not specified"
-		return errors.PABConfigError(err)
+		return errors.PABConfigError("RabbitMQ enabled but publisher/consumer configs not specified")
 	}
-
 	if c.UseRedis && c.RedisConfig == nil {
-		err := "redis enabled in config but redis config not defined"
-		return errors.PABConfigError(err)
+		return errors.PABConfigError("Redis enabled but redis config not defined")
 	}
-
-	if c.UseSql && c.SqlConfig == nil {
-		err := "sql enabled in config but sql config not defined"
-		return errors.PABConfigError(err)
+	if c.UseSQL && c.SQLConfig == nil {
+		return errors.PABConfigError("SQL enabled but sql config not defined")
 	}
-
 	return nil
 }

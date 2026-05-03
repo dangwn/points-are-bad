@@ -26,7 +26,7 @@ class RabbitMQAdmin:
     @cached_property
     def exchange_data(self) -> dict[str, Any]:
         return {"type": "direct", "durable": True}
-    
+
     @cached_property
     def queue_data(self) -> dict[str, Any]:
         return {"durable": True}
@@ -46,7 +46,7 @@ class RabbitMQAdmin:
     def create_queue(self, name: str, data: dict[str, Any] | None = None) -> None:
         if data is None:
             data = self.queue_data
-        
+
         url = f"{self.base_url}/api/queues/{self.vhost}/{name}"
 
         resp = self.session.put(
@@ -56,9 +56,9 @@ class RabbitMQAdmin:
         self.logger.info("Queue [%s] successfully created", name)
 
     def bind_queue(
-        self, 
-        exchange_name: str, 
-        queue_name: str, 
+        self,
+        exchange_name: str,
+        queue_name: str,
         routing_key: str | None = None,
         data: dict[str, Any] | None = None
     ) -> None:
@@ -70,13 +70,13 @@ class RabbitMQAdmin:
             data = {**{"routing_key": routing_key}, **data}
 
         url = f"{self.base_url}/api/bindings/{self.vhost}/e/{exchange_name}/q/{queue_name}"
-        
+
         resp = self.session.post(
             url=url, json=data, auth=self.auth,
         )
         resp.raise_for_status()
         self.logger.info(
-            "Queue [%s] bound to exchange [%s] with key [%s]", 
+            "Queue [%s] bound to exchange [%s] with key [%s]",
             queue_name,
             exchange_name,
             data.get("routing_key", ""),

@@ -1,13 +1,13 @@
 package schema
 
 import (
+	"database/sql/driver"
 	"time"
-
-	driver "database/sql/driver"
 )
 
 const dateFormat = "2006-01-02"
 
+// Date is a time.Time wrapper that serializes as YYYY-MM-DD.
 type Date time.Time
 
 type DateRange struct {
@@ -20,13 +20,12 @@ func (d *Date) UnmarshalJSON(bs []byte) error {
 		*d = Date{}
 		return nil
 	}
-
-	if newDate, err := time.Parse(`"`+dateFormat+`"`, string(bs)); err != nil {
+	t, err := time.Parse(`"`+dateFormat+`"`, string(bs))
+	if err != nil {
 		return err
-	} else {
-		*d = Date(newDate)
-		return nil
 	}
+	*d = Date(t)
+	return nil
 }
 
 func (d *Date) MarshalJSON() ([]byte, error) {
@@ -37,6 +36,7 @@ func (d *Date) MarshalJSON() ([]byte, error) {
 	return b, nil
 }
 
+// Value implements driver.Valuer for database storage.
 func (d Date) Value() (driver.Value, error) {
 	if d.String() == "0001-01-01" {
 		return nil, nil
@@ -44,12 +44,13 @@ func (d Date) Value() (driver.Value, error) {
 	return []byte(time.Time(d).Format(dateFormat)), nil
 }
 
+// Scan implements sql.Scanner for database retrieval.
 func (d *Date) Scan(v interface{}) error {
-	dDate, err := time.Parse("2006-01-02 00:00:00 +0000 UTC", v.(time.Time).String())
+	parsed, err := time.Parse("2006-01-02 00:00:00 +0000 UTC", v.(time.Time).String())
 	if err != nil {
 		return err
 	}
-	*d = Date(dDate)
+	*d = Date(parsed)
 	return nil
 }
 

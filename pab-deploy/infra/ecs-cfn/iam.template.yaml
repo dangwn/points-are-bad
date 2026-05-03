@@ -15,7 +15,7 @@ Resources:
             Action: "sts:AssumeRole"
       ManagedPolicyArns:
         - 'arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
-            
+
   EcsTaskRole:
     Type: "AWS::IAM::Role"
     Properties:
@@ -54,4 +54,4 @@ Outputs:
     Value: !GetAtt EcsExecutionRole.Arn
 
   EcsTaskRoleArn:
-    Value: !GetAtt EcsTaskRole.Arn 
+    Value: !GetAtt EcsTaskRole.Arn

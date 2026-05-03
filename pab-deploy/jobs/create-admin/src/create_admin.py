@@ -8,7 +8,7 @@ logger.setLevel(logging.INFO)
 
 def main() -> None:
     sess = Session()
-    
+
     while True:
         print("Trying to create admin user...")
         url: str = f"{AUTH_SERVER_URL}/v1/create"
@@ -23,7 +23,7 @@ def main() -> None:
         if resp.status_code == 201:
             logger.info("Admin user successfully created")
             break
-        
+
         logger.warning("Request returned status code: ", resp.status_code)
         try:
             logger.warning("JSON: ", resp.json())

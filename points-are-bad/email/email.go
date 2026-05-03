@@ -1,9 +1,9 @@
 package email
 
 func createEmailBody(token string) string {
-	return EMAIL_BASE + SIGNUP_TOKEN_URL + token
+	return emailBase + signupTokenURL + token
 }
 
-func createEmailHtml(token string) string {
-	return "<p>" + EMAIL_BASE + "<a href=\"" + SIGNUP_TOKEN_URL + token + "\">" + "Verify Email</a></p>"
+func createEmailHTML(token string) string {
+	return "<p>" + emailBase + "<a href=\"" + signupTokenURL + token + "\">" + "Verify Email</a></p>"
 }

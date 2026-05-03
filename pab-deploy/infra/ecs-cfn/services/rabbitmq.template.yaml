@@ -9,7 +9,7 @@ Parameters:
   AcmCertificateArn:
     Type: String
     Description: ACM cert arn for load balancer certificate
-  
+
   AppName:
     Type: String
     Description: Name of app
@@ -97,7 +97,7 @@ Resources:
       UnhealthyThresholdCount: 2
       HealthyThresholdCount: 2
       Matcher:
-        HttpCode: !Ref HealthCheckHttpStatusCode 
+        HttpCode: !Ref HealthCheckHttpStatusCode
       Port: !Ref EcsIngressPort
       Protocol: HTTP
       TargetGroupAttributes:
@@ -151,7 +151,7 @@ Resources:
       LaunchType: FARGATE
       ServiceRegistries:
         - RegistryArn: !Ref NameSpaceDiscoveryEntryArn
-      NetworkConfiguration: 
+      NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: DISABLED
           Subnets:

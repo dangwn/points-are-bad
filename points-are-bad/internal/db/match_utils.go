@@ -5,16 +5,14 @@ import (
 )
 
 func createMatchDateWhereClause(start, end *s.Date) (string, []interface{}) {
-	if start != nil {
-		if end != nil {
-			return "match_date BETWEEN ? AND ?", []interface{}{start, end}
-		} else {
-			return "match_date >= ?", []interface{}{start}
-		}
-	}
-	if end != nil {
+	switch {
+	case start != nil && end != nil:
+		return "match_date BETWEEN ? AND ?", []interface{}{start, end}
+	case start != nil:
+		return "match_date >= ?", []interface{}{start}
+	case end != nil:
 		return "match_date <= ?", []interface{}{end}
+	default:
+		return "match_date is not NULL", []interface{}{}
 	}
-
-	return "match_date is not NULL", []interface{}{}
 }

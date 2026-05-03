@@ -1,6 +1,3 @@
-/*
- * Taken from internals of "github.com/redis/go-redis/"
- */
 package redis
 
 import (
@@ -9,22 +6,18 @@ import (
 	"time"
 )
 
-func BytesToString(b []byte) string {
+func bytesToString(b []byte) string {
 	return string(b)
 }
 
-func StringToBytes(s string) []byte {
-	return []byte(s)
-}
-
-func AppendArg(b []byte, v interface{}) []byte {
+func appendArg(b []byte, v interface{}) []byte {
 	switch v := v.(type) {
 	case nil:
 		return append(b, "<nil>"...)
 	case string:
-		return appendUTF8String(b, StringToBytes(v))
+		return append(b, v...)
 	case []byte:
-		return appendUTF8String(b, v)
+		return append(b, v...)
 	case int:
 		return strconv.AppendInt(b, int64(v), 10)
 	case int8:
@@ -59,9 +52,4 @@ func AppendArg(b []byte, v interface{}) []byte {
 	default:
 		return append(b, fmt.Sprint(v)...)
 	}
-}
-
-func appendUTF8String(dst []byte, src []byte) []byte {
-	dst = append(dst, src...)
-	return dst
 }

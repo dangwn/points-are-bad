@@ -5,7 +5,7 @@ Parameters:
   ArtifactsBucketArn:
     Type: String
     Description: S3 bucket where artifacts are stored
-    
+
   EksAdminRoleArn:
     Type: String
     Description: Name of EKS admin role
@@ -26,18 +26,18 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Description: Subnets ID where the EC2 instance will be deployed
 
-  ImageId: 
+  ImageId:
     Type: AWS::EC2::Image::Id
     Description: AMI for admin host
 
-  InstanceType: 
+  InstanceType:
     Type: String
     Description: Instance type for admin host
 
   KubectlBinaryLocation:
     Type: String
     Description: Url for downloading kubectl
-    
+
   VpcId:
     Type: AWS::EC2::VPC::Id
     Description: VPC ID where the EC2 instance will be deployed
@@ -131,7 +131,7 @@ Resources:
           - AssociatePublicIpAddress: "True"
             DeleteOnTermination: "True"
             DeviceIndex: "0"
-            Groups: 
+            Groups:
               - !Ref EC2InstanceSecurityGroup
         TagSpecifications:
         - ResourceType: instance
@@ -142,7 +142,7 @@ Resources:
           Tags:
           - Key: Name
             Value: admin-host
-        IamInstanceProfile: 
+        IamInstanceProfile:
           Arn: !GetAtt EC2InstanceProfile.Arn
         KeyName: !Ref KeyName
         ImageId: !Ref ImageId
@@ -158,7 +158,7 @@ Resources:
               kubectl version --short --client
               echo 'export AWS_DEFAULT_REGION=${AWS::Region}' >> ~/.bashrc
               aws --region ${AWS::Region} eks update-kubeconfig --name ${EksClusterName} --role-arn ${EksAdminRoleArn}
-  
+
   AdminHostAutoScalingGroup:
     Type: AWS::AutoScaling::AutoScalingGroup
     Properties:

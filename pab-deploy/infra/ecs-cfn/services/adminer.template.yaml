@@ -88,7 +88,7 @@ Resources:
       UnhealthyThresholdCount: 2
       HealthyThresholdCount: 2
       Matcher:
-        HttpCode: !Ref HealthCheckHttpStatusCode 
+        HttpCode: !Ref HealthCheckHttpStatusCode
       Port: !Ref EcsIngressPort
       Protocol: HTTP
       TargetGroupAttributes:
@@ -140,7 +140,7 @@ Resources:
       DesiredCount: !Ref TaskDesiredCount
       HealthCheckGracePeriodSeconds: 30
       LaunchType: FARGATE
-      NetworkConfiguration: 
+      NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: DISABLED
           Subnets:

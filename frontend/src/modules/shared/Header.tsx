@@ -17,7 +17,7 @@ interface HeaderProps {
 }
 
 const DropdownButton: React.FC<DropdownButtonProps> = ({text, onClick}) => {
-  return <button className={styles.dropdownButton} onClick={onClick}>{text}</button> 
+  return <button className={styles.dropdownButton} onClick={onClick}>{text}</button>
 }
 
 const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
@@ -50,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
         </button>
         {showDropdown && (
           <div className={styles.dropdown}>
-            <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>Home</button> 
+            <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>Home</button>
             <DropdownButton text='Settings' onClick={() => router.push('/settings')} />
             <DropdownButton text='Predictions' onClick={() => router.push('/predictions')} />
             <DropdownButton text='Leaderboard' onClick={() => router.push('/leaderboard')} />
@@ -58,7 +58,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
               isAdmin && (
               <DropdownButton text='Admin' onClick={() => window.open(`${CLIENT_HOST}/admin`,'_blank')} />
             )}
-            <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>Logout</button> 
+            <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>Logout</button>
           </div>
         )}
       </div>

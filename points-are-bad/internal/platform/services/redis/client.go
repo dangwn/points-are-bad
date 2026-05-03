@@ -8,17 +8,20 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// AbstractRedisClient defines the interface for key-value cache operations.
 type AbstractRedisClient interface {
 	Get(string) (string, error)
 	Set(string, interface{}, time.Duration) error
 	Del(...string) error
 }
 
+// RedisClient wraps a go-redis client.
 type RedisClient struct {
 	client *redis.Client
 	ctx    context.Context
 }
 
+// NewClient creates a RedisClient from the given config.
 func NewClient(config *RedisConfig) *RedisClient {
 	options := config.toRedisOptions()
 
@@ -29,14 +32,6 @@ func NewClient(config *RedisConfig) *RedisClient {
 	return &RedisClient{
 		client: redis.NewClient(options),
 		ctx:    config.Context,
-	}
-}
-
-func (c *RedisClient) ResetContext(ctx ...context.Context) {
-	if len(ctx) > 0 {
-		c.ctx = ctx[0]
-	} else {
-		c.ctx = context.Background()
 	}
 }
 

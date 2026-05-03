@@ -39,14 +39,14 @@ const LeaderboardTable: FC<LeaderboardTableProps> = ({ limit }) => {
       setShortHeaders(false)
     }
   }, [windowWidth]);
-  
+
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery(
     'leaderboard',
     ({ pageParam = 0 }) => getLeaderboard(pageParam, limit),
     {
       getNextPageParam: lastPage => {
         const hasMore = lastPage.hasMore;
-        
+
         return hasMore ? (lastPage.pageIndex + 1) : undefined;
       },
       refetchOnWindowFocus: false
@@ -59,7 +59,7 @@ const LeaderboardTable: FC<LeaderboardTableProps> = ({ limit }) => {
       <h2 className={styles.tableTitle}>Leaderboard</h2>
       <table className={styles.table}>
         <thead>
-          {shortHeaders ? 
+          {shortHeaders ?
           <tr>
             <th className={styles.th}></th>
             <th className={styles.th}>Pt</th>
@@ -113,7 +113,7 @@ const LeaderboardTable: FC<LeaderboardTableProps> = ({ limit }) => {
 // export const getServerSideProps: GetServerSideProps = async (context) => {
 //   const userAgent = context.req.headers['user-agent'] || '';
 //   const initialDeviceType = getDeviceType(userAgent);
-  
+
 //   console.log("USER AGENT:", userAgent)
 
 //   return {

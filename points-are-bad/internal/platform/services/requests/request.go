@@ -24,7 +24,7 @@ func buildRequest(method, url string, data interface{}, headers map[string]strin
 		return nil, err
 	}
 
-	var isContentTypeSet bool = false
+	isContentTypeSet := false
 	for key, value := range headers {
 		if strings.ToLower(key) == "content-type" {
 			isContentTypeSet = true

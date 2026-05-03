@@ -7,6 +7,7 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
+// AbstractConsumer defines the interface for message consumers.
 type AbstractConsumer interface {
 	Run()
 	Stop()
@@ -15,6 +16,7 @@ type AbstractConsumer interface {
 	GetQueues() []string
 }
 
+// RMQConsumer consumes messages from RabbitMQ queues.
 type RMQConsumer struct {
 	Config *ConsumerConfig
 
@@ -30,8 +32,10 @@ type RMQConsumer struct {
 	startCondition func() bool
 }
 
+// NewRMQConsumer connects to RabbitMQ and returns a consumer.
 func NewRMQConsumer(config *ConsumerConfig) (*RMQConsumer, error) {
-	conn, err := amqp.Dial(config.ConstructRabbitMQUrl())
+	url := constructRabbitMQURL(config.Username, config.Password, config.Hostname, config.Port)
+	conn, err := amqp.Dial(url)
 	if err != nil {
 		return nil, err
 	}
@@ -45,12 +49,11 @@ func NewRMQConsumer(config *ConsumerConfig) (*RMQConsumer, error) {
 	if config.Logger == nil {
 		config.Logger = logging.NewLogger()
 	}
-
 	if config.Handler == nil {
 		config.Handler = &DoNothingConsumerHandler{}
 	}
 
-	queues := map[string]chan bool{}
+	queues := make(map[string]chan bool, len(config.Queues))
 	for _, q := range config.Queues {
 		queues[q] = make(chan bool, 1)
 	}
@@ -89,22 +92,20 @@ func (c *RMQConsumer) consume(queueName string, stopChannel chan bool) error {
 	}
 }
 
+// Run blocks until the start condition is met, then begins consuming on all queues.
 func (c *RMQConsumer) Run() {
-	for {
-		if c.startCondition() {
-			c.logger.Info("Consumer start condition met")
-			break
-		}
+	for !c.startCondition() {
 		time.Sleep(time.Second)
 	}
+	c.logger.Info("Consumer start condition met")
 
 	for q := range c.queues {
 		go c.consume(q, c.queues[q])
 	}
-
 	c.isConsuming = true
 }
 
+// Stop signals all queue consumers to halt.
 func (c *RMQConsumer) Stop() {
 	c.logger.Info("Stopping consuming...")
 	for q := range c.queues {
@@ -114,6 +115,7 @@ func (c *RMQConsumer) Stop() {
 	c.isConsuming = false
 }
 
+// Close releases the RabbitMQ channel and connection.
 func (c *RMQConsumer) Close() {
 	if c.channel != nil {
 		c.channel.Close()
@@ -123,47 +125,34 @@ func (c *RMQConsumer) Close() {
 	}
 }
 
+// IsConsuming reports whether the consumer is actively processing messages.
 func (c *RMQConsumer) IsConsuming() bool {
 	return c.isConsuming
 }
 
+// GetQueues returns the list of queues being consumed.
 func (c *RMQConsumer) GetQueues() []string {
-	// Supposedly this is quicker than using append
-	queues := make([]string, len(c.queues))
-	i := 0
+	queues := make([]string, 0, len(c.queues))
 	for q := range c.queues {
-		queues[i] = q
-		i++
+		queues = append(queues, q)
 	}
 	return queues
 }
 
-/*******************************/
-/***** Local Mock Consumer *****/
-/*******************************/
-
+// LocalConsumer is a no-op consumer for local development.
 type LocalConsumer struct {
 	isConsuming bool
 }
 
+// NewLocalConsumer returns a LocalConsumer.
 func NewLocalConsumer() *LocalConsumer {
 	return &LocalConsumer{isConsuming: false}
 }
 
-func (c *LocalConsumer) Run() {
-	c.isConsuming = true
-}
-
-func (c *LocalConsumer) Stop() {
-	c.isConsuming = false
-}
-
-func (c *LocalConsumer) Close() {}
-
-func (c *LocalConsumer) IsConsuming() bool {
-	return c.isConsuming
-}
-
+func (c *LocalConsumer) Run()              { c.isConsuming = true }
+func (c *LocalConsumer) Stop()             { c.isConsuming = false }
+func (c *LocalConsumer) Close()            {}
+func (c *LocalConsumer) IsConsuming() bool { return c.isConsuming }
 func (c *LocalConsumer) GetQueues() []string {
 	return []string{}
 }

@@ -33,7 +33,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
       refetchOnWindowFocus: false,
     }
   ]);
-  
+
   if (queryResults.some((result) => result.isLoading)) {
     return <Loading />
   };
@@ -60,17 +60,17 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
 
   return (
     <div>
-      <Header 
+      <Header
         isAdmin={user.is_admin}
       />
-      <PointsTable 
+      <PointsTable
         username={user.username}
         points={sessionUserPoints.points}
         correctScores={sessionUserPoints.correct_scores}
         largestError={sessionUserPoints.largest_error}
         position={sessionUserPoints.position}
       />
-      <UpcomingMatches 
+      <UpcomingMatches
         matchData={upcomingMatches}
       />
     </div>

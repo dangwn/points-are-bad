@@ -135,4 +135,3 @@ Outputs:
 
   RedisServiceRegistryEntryArn:
     Value: !GetAtt RedisServiceDiscoveryEntry.Arn
-  

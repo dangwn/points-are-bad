@@ -12,34 +12,32 @@ type redisStoreValue struct {
 	exp  time.Time
 }
 
+// LocalRedis is an in-memory Redis replacement for local development.
 type LocalRedis struct {
 	store   map[string]redisStoreValue
 	cleanup bool
 }
 
+// NewLocalClient creates a LocalRedis, optionally with background expiry cleanup.
 func NewLocalClient(cleanup ...bool) *LocalRedis {
-	if len(cleanup) == 0 {
-		cleanup = append(cleanup, false)
-	}
+	doCleanup := len(cleanup) > 0 && cleanup[0]
 
 	localRedis := &LocalRedis{
 		store:   map[string]redisStoreValue{},
-		cleanup: cleanup[0],
+		cleanup: doCleanup,
 	}
 
 	if localRedis.cleanup {
-		defer func() {
-			go func() {
-				for {
-					currentTime := time.Now()
-					for key, value := range localRedis.store {
-						if value.exp.Before(currentTime) {
-							delete(localRedis.store, key)
-						}
+		go func() {
+			for {
+				now := time.Now()
+				for key, value := range localRedis.store {
+					if value.exp.Before(now) {
+						delete(localRedis.store, key)
 					}
-					time.Sleep(time.Second)
 				}
-			}()
+				time.Sleep(time.Second)
+			}
 		}()
 	}
 
@@ -51,18 +49,17 @@ func (r *LocalRedis) Get(key string) (string, error) {
 	if !ok {
 		return "", errors.RedisError(fmt.Sprintf("key '%s' not found", key))
 	}
-	return BytesToString(value.data), nil
+	return bytesToString(value.data), nil
 }
 
 func (r *LocalRedis) Set(key string, value interface{}, exp time.Duration) error {
-	valueBytes := []byte{}
-	valueBytes = AppendArg(valueBytes, value)
+	var valueBytes []byte
+	valueBytes = appendArg(valueBytes, value)
 
 	r.store[key] = redisStoreValue{
 		data: valueBytes,
 		exp:  time.Now().Add(exp),
 	}
-
 	return nil
 }
 

@@ -6,6 +6,7 @@ import (
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 )
 
+// VerifyUserCredentials checks email/password and returns the user if valid.
 func (d *Driver) VerifyUserCredentials(email, password string) (*s.User, error) {
 	user, err := d.getUserByEmail(email)
 	if err != nil {
@@ -19,12 +20,8 @@ func (d *Driver) VerifyUserCredentials(email, password string) (*s.User, error) 
 	return user, nil
 }
 
+// EmailExists returns true if the email is already registered.
 func (d *Driver) EmailExists(email string) bool {
 	result := d.db.Where("email = ?", email).Limit(1).Find(&s.User{})
-	if result.Error != nil {
-		return true
-	} else if result.RowsAffected > 0 {
-		return true
-	}
-	return false
+	return result.Error != nil || result.RowsAffected > 0
 }

@@ -14,7 +14,7 @@ Parameters:
   EksClusterName:
     Type: String
 
-Resources:  
+Resources:
   EksAdminRole:
     Type: "AWS::IAM::Role"
     Properties:
@@ -34,7 +34,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - "eks:DescribeCluster"
-                Resource: !Sub "arn:aws:eks::${AWS::AccountId}:*"    
+                Resource: !Sub "arn:aws:eks::${AWS::AccountId}:*"
       Path: /
 
   EksClusterRole:
@@ -56,7 +56,7 @@ Resources:
         - PolicyName: EKSManageELBs
           PolicyDocument:
             Version: "2012-10-17"
-            Statement:   
+            Statement:
             - Effect: Allow
               Action:
                 - elasticloadbalancing:CreateLoadBalancer
@@ -78,8 +78,8 @@ Resources:
                 - elasticloadbalancing:SetIpAddressType
                 - ec2:DescribeSubnets
                 - elasticloadbalancing:SetSubnets
-                - ec2:DescribeSubnets 
-              Resource: "*" 
+                - ec2:DescribeSubnets
+              Resource: "*"
 
   EksDeployRole:
     Type: "AWS::IAM::Role"
@@ -118,7 +118,7 @@ Resources:
                   - !Sub arn:aws:eks:${AWS::Region}:${AWS::AccountId}:fargateprofile/${EksClusterName}/*/*
               - Sid: iam
                 Effect: Allow
-                Action:                   
+                Action:
                   - "iam:PassRole"
                   - "iam:GetRole"
                 Resource:
@@ -126,10 +126,10 @@ Resources:
 
 Outputs:
   EksAdminRoleArn:
-    Value: !GetAtt EksAdminRole.Arn   
-    
+    Value: !GetAtt EksAdminRole.Arn
+
   EksClusterRoleArn:
-    Value: !GetAtt EksClusterRole.Arn 
+    Value: !GetAtt EksClusterRole.Arn
 
   EksDeployRoleArn:
     Value: !GetAtt EksDeployRole.Arn

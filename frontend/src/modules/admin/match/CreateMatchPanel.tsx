@@ -15,7 +15,7 @@ const CreateMatchPanel: React.FC<CreateMatchPanelProps> = ({}) => {
   });
   const [isCreatingNewMatch, setIsCreatingNewMatch] = useState<boolean>(false)
   const [newMatchMessage, setNewMatchMessage] = useState<string>('');
-  
+
   const handleCreateMatch = useMutation(async () => {
     if (!newMatch.match_date || !newMatch.home || !newMatch.away) {
       setNewMatchMessage('Please fill all fields.');
@@ -32,28 +32,28 @@ const CreateMatchPanel: React.FC<CreateMatchPanelProps> = ({}) => {
       setNewMatchMessage('Could not create new match.');
     }
   });
-  
+
   return (
     <div className={styles.createMatchPanelContainer}>
       {
         isCreatingNewMatch ?
         <>
         <div className={styles.newMatchContainer}>
-          <input 
+          <input
             className={styles.newMatchInput}
-            type='text' 
+            type='text'
             placeholder='Home'
             onChange={(e) => setNewMatch(prevState => ({...prevState, home: e.target.value}))}
           />
-          <input 
+          <input
             className={styles.newMatchInput}
-            type='date' 
+            type='date'
             placeholder='Match Date'
             onChange={(e) => setNewMatch(prevState => ({...prevState, match_date: e.target.value}))}
           />
-          <input 
+          <input
             className={styles.newMatchInput}
-            type='text' 
+            type='text'
             placeholder='Away'
             onChange={(e) => setNewMatch(prevState => ({...prevState, away: e.target.value}))}
           />
@@ -68,7 +68,7 @@ const CreateMatchPanel: React.FC<CreateMatchPanelProps> = ({}) => {
             }}>
               Cancel
             </button>
-          </div> 
+          </div>
         </>:
         <button className={styles.button} onClick={() => setIsCreatingNewMatch(true)}>
           Create Match

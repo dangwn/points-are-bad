@@ -16,7 +16,7 @@ spec:
       labels:
         app: mailbox-container
         tier: backend
-    spec:      
+    spec:
       # initContainers:
       #   - name: init-check-redis
       #     image: busybox
@@ -49,7 +49,7 @@ spec:
             httpGet:
               port: 9000 # "{{ .Values.backend.mailbox.port }}"
               path: /healthz
-            initialDelaySeconds: 20 
+            initialDelaySeconds: 20
           livenessProbe:
             httpGet:
               port: 9000 # "{{ .Values.backend.mailbox.port }}"
@@ -58,4 +58,3 @@ spec:
             periodSeconds: 20
       # imagePullSecrets:
       #   - name: regcred
-

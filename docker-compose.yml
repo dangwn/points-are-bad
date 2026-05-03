@@ -1,0 +1,78 @@
+services:
+  redis:
+    image: redis:8.6.2
+    ports:
+      - "6379:6379"
+    restart: always
+
+  postgres:
+    image: postgres:17.9
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./pab-deploy/tables_create.sql:/docker-entrypoint-initdb.d/init.sql
+
+  adminer:
+    image: adminer:5.4.2
+    ports:
+      - "8888:8080"
+    depends_on:
+      - postgres
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  points-are-bad:
+    build:
+      context: ./points-are-bad
+      dockerfile: Dockerfile
+      args:
+        API_PORT: "8000"
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    ports:
+      - "8000:8000"
+    environment:
+      API_PORT: "8000"
+      IS_PROD: "false"
+      SQL_USERNAME: test
+      SQL_PASSWORD: password
+      SQL_HOST: postgres
+      SQL_PORT: "5432"
+      SQL_DB_NAME: db
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      REDIS_DB: "0"
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      ACCESS_TOKEN_SECRET: access-secret
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      REFRESH_TOKEN_SECRET: refresh-secret
+      REFRESH_TOKEN_EXPIRE_DAYS: "30"
+      FRONTEND_DOMAIN: "http://localhost:3000"
+      TOP_LEVEL_DOMAIN: ".localhost:3000"
+      NULL_PREDICTION_PENALTY: "10"
+      SENDER_EMAIL: ""
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      AWS_REGION: us-east-1
+      AWS_SESSION_TOKEN: ""
+      VERIFICATION_QUEUE_NAME: email-verify
+      REDIS_EXP_TIME: "7"
+      WEB_HOST_NAME: "http://localhost:3000"
+
+volumes:
+  pgdata:

@@ -1,14 +1,16 @@
 package gateway
 
 import (
-	"github.com/gin-gonic/gin"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
+	"github.com/gin-gonic/gin"
 )
 
+// DeleteRefreshToken removes the refresh token cookie.
 func DeleteRefreshToken(c *gin.Context) {
-	c.SetCookie(config.REFRESH_TOKEN_NAME, "", -1, "", config.TOP_LEVEL_DOMAIN, false, false)
+	c.SetCookie(config.RefreshTokenName, "", -1, "", config.TopLevelDomain, false, false)
 }
 
+// SetRefreshTokenCookie sets the refresh token as an HTTP cookie.
 func SetRefreshTokenCookie(c *gin.Context, token string) {
-	c.SetCookie(config.REFRESH_TOKEN_NAME, token, config.REFRESH_TOKEN_MAX_AGE, "", config.TOP_LEVEL_DOMAIN, false, false)
+	c.SetCookie(config.RefreshTokenName, token, config.RefreshTokenMaxAge, "", config.TopLevelDomain, false, false)
 }

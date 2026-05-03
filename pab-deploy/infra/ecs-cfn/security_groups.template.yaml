@@ -56,7 +56,7 @@ Parameters:
 Resources:
   #
   # Adminer
-  # 
+  #
   AdminerLoadBalancerSecurityGroup:
     Type: "AWS::EC2::SecurityGroup"
     Properties:
@@ -68,7 +68,7 @@ Resources:
           FromPort: !Ref AdminerLoadBalancerPort
           ToPort: !Ref AdminerLoadBalancerPort
           CidrIp: "0.0.0.0/0"
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -83,7 +83,7 @@ Resources:
           FromPort: !Ref AdminerIngressPort
           ToPort: !Ref AdminerIngressPort
           SourceSecurityGroupId: !Ref AdminerLoadBalancerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -101,20 +101,20 @@ Resources:
           FromPort: !Ref AuthServerAccessPort
           ToPort: !Ref AuthServerAccessPort
           SourceSecurityGroupId: !Ref MailboxContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
   #
   # Email Server
-  # 
+  #
   EmailServerContainerSecurityGroup:
     Type: "AWS::EC2::SecurityGroup"
     Properties:
       GroupDescription: "Security group for email server containers"
       GroupName: "email-server-container-sg"
       VpcId: !Ref VpcId
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -133,7 +133,7 @@ Resources:
           FromPort: !Ref MailboxLoadBalancerPort
           ToPort: !Ref MailboxLoadBalancerPort
           CidrIp: "0.0.0.0/0"
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -148,7 +148,7 @@ Resources:
           FromPort: !Ref MailboxIngressPort
           ToPort: !Ref MailboxIngressPort
           SourceSecurityGroupId: !Ref MailboxLoadBalancerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -166,7 +166,7 @@ Resources:
           FromPort: !Ref PabServerAccessPort
           ToPort: !Ref PabServerAccessPort
           SourceSecurityGroupId: !Ref MailboxContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -184,7 +184,7 @@ Resources:
           FromPort: !Ref RabbitMQLoadBalancerPort
           ToPort: !Ref RabbitMQLoadBalancerPort
           CidrIp: "0.0.0.0/0"
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -211,7 +211,7 @@ Resources:
           FromPort: !Ref RabbitMQAccessPort
           ToPort: !Ref RabbitMQAccessPort
           SourceSecurityGroupId: !Ref MailboxContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -233,12 +233,12 @@ Resources:
           FromPort: !Ref RedisAccessPort
           ToPort: !Ref RedisAccessPort
           SourceSecurityGroupId: !Ref MailboxContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
   #
-  # RDS 
+  # RDS
   #
   RdsSecurityGroup:
     Type: "AWS::EC2::SecurityGroup"
@@ -259,7 +259,7 @@ Resources:
           FromPort: !Ref RdsAccessPort
           ToPort: !Ref RdsAccessPort
           SourceSecurityGroupId: !Ref PabServerContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 

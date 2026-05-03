@@ -3,18 +3,16 @@ package platform
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
-	rmq "github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/requests"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
-	db "github.com/dangwn/points-are-bad/points-are-bad/internal/db"
+	"github.com/gin-gonic/gin"
 )
 
-// PAB API Defintion
-// Contains a gin engine for handling incoming requests, internal http client
-// mainly used for request forwarding, kafka and redis functionalities, and logging
+// PABApi is the central API server containing the HTTP engine, service clients, and routing.
 type PABApi struct {
 	id       string
 	hostname string
@@ -27,8 +25,8 @@ type PABApi struct {
 
 	Client *requests.HTTPClient
 
-	Publisher rmq.AbstractPublisher
-	Consumer  rmq.AbstractConsumer
+	Publisher rabbitmq.AbstractPublisher
+	Consumer  rabbitmq.AbstractConsumer
 
 	Redis redis.AbstractRedisClient
 
@@ -37,29 +35,24 @@ type PABApi struct {
 	Logger *logging.Logger
 }
 
-// Method for adding a PAB Router to the routers array
+// AddRouters appends one or more routers to the API.
 func (p *PABApi) AddRouters(routers ...*PABRouter) {
 	p.routers = append(p.routers, routers...)
 }
 
-// Compilation method for the PAB API
-// API cannot be run without a successful compilation
-// Adds the default endpoints to the engine, followed by the endpoints
-// from the routers
-// Any error causes a failed compile
+// Compile registers all routes and finalizes the API for serving.
 func (p *PABApi) Compile() error {
 	if p.compiled {
 		return errors.PABCompileError("api already compiled")
 	}
 
-	var err error
 	p.addHandler("GET", "/healthz", health)
 	p.addHandler("GET", "/config", getConfig)
 	p.addHandler("GET", "/info", getInfo)
 
 	for _, r := range p.routers {
 		for _, h := range r.handlers {
-			if err = p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
+			if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
 				return errors.PABCompileError(err.Error())
 			}
 		}
@@ -69,24 +62,21 @@ func (p *PABApi) Compile() error {
 	return nil
 }
 
-// Exposed method for retrieving the config
+// Config returns the API configuration.
 func (p *PABApi) Config() *PABConfig {
 	return p.config
 }
 
-// Runs the API at the specified address if successfully compiled
+// Run starts the HTTP server and the message consumer.
 func (p *PABApi) Run(addr ...string) error {
 	if !p.compiled {
 		return errors.PABCompileError("could not run as API not compiled")
 	}
-
-	// Start consumer
 	p.Consumer.Run()
-
 	return p.engine.Run(addr...)
 }
 
-// For serving single requests locally to the API
+// ServeHTTP implements http.Handler.
 func (p *PABApi) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	p.engine.ServeHTTP(w, req)
 }

@@ -16,4 +16,3 @@ spec:
   csi:
     driver: efs.csi.aws.com
     volumeHandle: "" # <EFS_FILE_SYSTEM_ID>::<EFS_ACCESS_POINT_ID>
-    

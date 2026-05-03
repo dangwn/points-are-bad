@@ -6,38 +6,29 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
 )
 
+// HTTPClient wraps an http.Client for making outbound requests.
 type HTTPClient struct {
 	client *http.Client
 }
 
+// BasicClient returns an HTTPClient with default settings.
 func BasicClient() *HTTPClient {
-	return &HTTPClient{
-		client: &http.Client{},
-	}
+	return &HTTPClient{client: &http.Client{}}
 }
 
 func (c *HTTPClient) send(request *http.Request) *Response {
 	resp, err := c.client.Do(request)
 	if err != nil {
-		return &Response{
-			RequestError: errors.RequestsError(err.Error()),
-		}
+		return &Response{RequestError: errors.RequestsError(err.Error())}
 	}
-
-	return &Response{
-		body:   resp.Body,
-		Status: resp.StatusCode,
-	}
+	return &Response{body: resp.Body, Status: resp.StatusCode}
 }
 
 func (c *HTTPClient) sendRequest(method, url string, data interface{}, headers map[string]string) *Response {
 	request, err := buildRequest(method, url, data, headers)
 	if err != nil {
-		return &Response{
-			RequestError: errors.RequestsError(err.Error()),
-		}
+		return &Response{RequestError: errors.RequestsError(err.Error())}
 	}
-
 	return c.send(request)
 }
 

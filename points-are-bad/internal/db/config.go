@@ -1,13 +1,11 @@
 package db
 
-import (
-	"fmt"
-)
+import "fmt"
 
+// DriverConfig holds PostgreSQL connection parameters.
 type DriverConfig struct {
 	Username, Password, Host, Port, DBName string
-
-	DriverName string
+	DriverName                             string
 }
 
 func (c *DriverConfig) createDSN() string {

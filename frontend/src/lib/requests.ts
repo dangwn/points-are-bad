@@ -71,7 +71,7 @@ export const getLeaderboard = async (pageIndex: number, pageSize: number): Promi
   const response: Response = await fetch(
     `${API_HOST}/points/leaderboard?limit=${pageSize}&offset=${offset}`
   )
-  
+
   if (!response.ok) {
     return {data: [], hasMore: false, pageIndex: pageIndex}
   };
@@ -151,7 +151,7 @@ export const getMatchesWithGoals = async (startDate?: string, endDate?: string):
     queryParams['end_date'] = endDate;
   };
   const queryParamsString: string = new URLSearchParams(queryParams).toString();
-  
+
   const response: Response = await fetch(`${API_HOST}/match/full?${queryParamsString}`);
   if (!response.ok){
     throw new Error('Error fetching upcoming matches');

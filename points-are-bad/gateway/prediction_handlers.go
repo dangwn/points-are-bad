@@ -3,9 +3,9 @@ package gateway
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
-	platform "github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/gin-gonic/gin"
 )
 
 func getPlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {

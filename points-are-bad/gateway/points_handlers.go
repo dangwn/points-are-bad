@@ -3,10 +3,10 @@ package gateway
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
-	platform "github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/gin-gonic/gin"
 )
 
 func getPlayerPointsHandler(p *platform.PABApi, c *gin.Context) {
@@ -56,7 +56,7 @@ func calculatePointsHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdatePoints(config.NULL_PREDICTION_PENALTY); err != nil {
+	if err := p.Driver.UpdatePoints(config.NullPredictionPenalty); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return

@@ -3,67 +3,58 @@ package platform
 import (
 	"os"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
-	rmq "github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/requests"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
-	db "github.com/dangwn/points-are-bad/points-are-bad/internal/db"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
-func createEngine(omitHttpLogging bool) *gin.Engine {
+func createEngine(omitHTTPLogging bool) *gin.Engine {
 	engine := gin.New()
 	engine.Use(gin.Recovery())
-	if !omitHttpLogging {
+	if !omitHTTPLogging {
 		engine.Use(gin.Logger())
 	}
 	return engine
 }
 
-// Method for building PAB API from config definition
+// FromConfig builds a PABApi from the provided configuration.
 func FromConfig(config *PABConfig) (*PABApi, error) {
-	var err error
-
-	// Validate config
-	if err = config.Validate(); err != nil {
+	if err := config.Validate(); err != nil {
 		return nil, err
 	}
 
-	// Get hostname
-	var hostname string
-	hostname, err = os.Hostname()
+	hostname, err := os.Hostname()
 	if err != nil {
 		return nil, err
 	}
 
-	// Build engine and logger
-	engine := createEngine(config.OmitHttpLogging)
+	engine := createEngine(config.OmitHTTPLogging)
 	logger := logging.NewLogger()
 
-	// Build rabbitmq publisher
-	var publisher rmq.AbstractPublisher
+	var publisher rabbitmq.AbstractPublisher
 	if config.UseRabbitMQ {
-		publisher, err = rmq.NewRMQPublisher(config.PublisherConfig)
+		publisher, err = rabbitmq.NewRMQPublisher(config.PublisherConfig)
 	} else {
-		publisher, err = rmq.NewLocalPublisher(1000)
+		publisher, err = rabbitmq.NewLocalPublisher(1000)
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	// Build rabbitmq consumer
-	var consumer rmq.AbstractConsumer
+	var consumer rabbitmq.AbstractConsumer
 	if config.UseRabbitMQ {
-		consumer, err = rmq.NewRMQConsumer(config.ConsumerConfig)
+		consumer, err = rabbitmq.NewRMQConsumer(config.ConsumerConfig)
 	} else {
-		consumer = rmq.NewLocalConsumer()
+		consumer = rabbitmq.NewLocalConsumer()
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	// Build redis client
 	var redisClient redis.AbstractRedisClient
 	if config.UseRedis {
 		redisClient = redis.NewClient(config.RedisConfig)
@@ -71,15 +62,15 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 		redisClient = redis.NewLocalClient()
 	}
 
-	var sqlDriver *db.Driver = nil
-	if config.UseSql {
-		sqlDriver, err = db.NewDriver(config.SqlConfig)
+	var sqlDriver *db.Driver
+	if config.UseSQL {
+		sqlDriver, err = db.NewDriver(config.SQLConfig)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	api := &PABApi{
+	return &PABApi{
 		id:       uuid.NewString(),
 		hostname: hostname,
 
@@ -99,7 +90,5 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 		Driver: sqlDriver,
 
 		Logger: logger,
-	}
-
-	return api, nil
+	}, nil
 }

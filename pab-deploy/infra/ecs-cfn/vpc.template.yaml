@@ -70,7 +70,7 @@ Resources:
       AvailabilityZone: !Select
         - 0
         - "Fn::GetAZs": ""
-      CidrBlock: !Ref PrivateSubnet1Cidr  
+      CidrBlock: !Ref PrivateSubnet1Cidr
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -83,7 +83,7 @@ Resources:
       AvailabilityZone: !Select
         - 1
         - "Fn::GetAZs": ""
-      CidrBlock: !Ref PrivateSubnet2Cidr 
+      CidrBlock: !Ref PrivateSubnet2Cidr
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -101,7 +101,7 @@ Resources:
         - Key: Name
           Value: pab-public-subnet-1
       VpcId: !Ref Vpc
-  
+
   PublicSubnet2:
     Type: "AWS::EC2::Subnet"
     Properties:
@@ -124,7 +124,7 @@ Resources:
     Properties:
       RouteTableId: !Ref PrivateRouteTable
       SubnetId: !Ref PrivateSubnet1
-  
+
   PrivateSubnet2RouteAssociation:
     Type: "AWS::EC2::SubnetRouteTableAssociation"
     Properties:
@@ -161,7 +161,7 @@ Resources:
       Tags:
       - Key: Name
         Value: pab-private-vpc-endpoint-sg
-        
+
   #
   # VPC Endpoints
   #
@@ -169,7 +169,7 @@ Resources:
   # EndpointS3:
   #   Type: "AWS::EC2::VPCEndpoint"
   #   Properties:
-  #     RouteTableIds: 
+  #     RouteTableIds:
   #       - !Ref PrivateRouteTable
   #     ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
   #     VpcEndpointType: Gateway
@@ -201,7 +201,7 @@ Resources:
 
   VpcInternetGatewayAttachment:
     Type: AWS::EC2::VPCGatewayAttachment
-    Properties: 
+    Properties:
       InternetGatewayId: !Ref VpcInternetGateway
       VpcId: !Ref Vpc
 
@@ -251,7 +251,7 @@ Outputs:
 
   PublicSubnet1Id:
     Value: !Ref PublicSubnet1
-  
+
   PublicSubnet2Id:
     Value: !Ref PublicSubnet2
 

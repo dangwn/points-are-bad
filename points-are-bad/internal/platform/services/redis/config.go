@@ -7,6 +7,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// RedisConfig holds Redis connection parameters.
 type RedisConfig struct {
 	Host     string
 	Port     int
@@ -17,10 +18,8 @@ type RedisConfig struct {
 }
 
 func (c *RedisConfig) toRedisOptions() *redis.Options {
-	addr := fmt.Sprintf("%s:%v", c.Host, c.Port)
-
 	return &redis.Options{
-		Addr:     addr,
+		Addr:     fmt.Sprintf("%s:%v", c.Host, c.Port),
 		Password: c.Password,
 		DB:       c.DB,
 	}

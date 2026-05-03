@@ -13,23 +13,23 @@ Parameters:
   SubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
     Description: Subnets IDs where EKS on Fargate will be deployed
-  
+
 Resources:
   # IAM Role for Fargate Pod Execution
   FargatePodExecutionRole:
     Type: AWS::IAM::Role
-    Properties: 
+    Properties:
       RoleName: !Ref FargatePodExecutionRoleName
-      AssumeRolePolicyDocument: 
+      AssumeRolePolicyDocument:
         Version: "2012-10-17"
-        Statement: 
+        Statement:
           - Effect: "Allow"
-            Principal: 
-              Service: 
+            Principal:
+              Service:
                 - "eks-fargate-pods.amazonaws.com"
-            Action: 
+            Action:
               - "sts:AssumeRole"
-      ManagedPolicyArns: 
+      ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AmazonEKSFargatePodExecutionRolePolicy
 
   # Fargate Profile
@@ -48,4 +48,3 @@ Outputs:
   FargatePodExecutionRoleARN:
     Description: "The ARN of the Fargate pod execution IAM role"
     Value: !GetAtt FargatePodExecutionRole.Arn
-

@@ -28,9 +28,9 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
         }
       }).filter(
         (pred) => (
-              pred.home_goals !== null && 
-              !isNaN(pred.home_goals) && 
-              pred.away_goals !== null && 
+              pred.home_goals !== null &&
+              !isNaN(pred.home_goals) &&
+              pred.away_goals !== null &&
               !isNaN(pred.away_goals)
             )
       );
@@ -81,9 +81,9 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
           {predictionsData.map((prediction, index) => (
             <tr key={index}>
               <td className={styles.tableElement}>{prediction.match.home}</td>
-              { 
-                isEditing ? 
-                  <input 
+              {
+                isEditing ?
+                  <input
                     className={styles.tableInput}
                     type='number'
                     onKeyDown={preventNegativeInputs}
@@ -108,16 +108,16 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
               <td className={styles.tableElement}>{
                 formatDate(prediction.match.match_date)
               }</td>
-              { 
-                isEditing ? 
-                  <input 
+              {
+                isEditing ?
+                  <input
                     className={styles.tableInput}
                     type='number'
                     onKeyDown={preventNegativeInputs}
                     min={0}
                     placeholder={
-                      (prediction.away_goals !== null && !isNaN(prediction.away_goals)) ? 
-                      prediction.away_goals.toString() : 
+                      (prediction.away_goals !== null && !isNaN(prediction.away_goals)) ?
+                      prediction.away_goals.toString() :
                       'Away'
                     }
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +128,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
                       );
                     }}
                   /> :
-                  <td 
+                  <td
                     className={styles.tableElement}
                   >
                     {(prediction.away_goals !== null) ? prediction.away_goals : '-'}
@@ -138,7 +138,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
             </tr>
           ))}
           {
-            isEditing ? 
+            isEditing ?
             <tr>
               <td colSpan={5}>
                 <button className={styles.button} onClick={() => {
@@ -146,7 +146,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
                 }}>Save</button>
               </td>
             </tr> :
-            null 
+            null
           }
           <tr>
             <td colSpan={5}>
@@ -154,14 +154,14 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
                 setIsEditing(!isEditing);
                 setPredictionError('');
               }}>
-                {isEditing? 'Cancel' : 'Edit'} 
+                {isEditing? 'Cancel' : 'Edit'}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
       {
-        (predictionError === '') ? 
+        (predictionError === '') ?
         null :
         <div className={styles.predictionError}>{predictionError}</div>
       }

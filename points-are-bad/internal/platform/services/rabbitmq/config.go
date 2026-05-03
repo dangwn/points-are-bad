@@ -6,6 +6,11 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
 )
 
+func constructRabbitMQURL(username, password, hostname, port string) string {
+	return "amqp://" + username + ":" + password + "@" + hostname + ":" + port + "/"
+}
+
+// PublisherConfig holds connection and handler settings for a RabbitMQ publisher.
 type PublisherConfig struct {
 	Username string
 	Password string
@@ -20,10 +25,7 @@ type PublisherConfig struct {
 	Logger  *logging.Logger
 }
 
-func (c *PublisherConfig) ConstructRabbitMQUrl() string {
-	return "amqp://" + c.Username + ":" + c.Password + "@" + c.Hostname + ":" + c.Port + "/"
-}
-
+// ConsumerConfig holds connection and handler settings for a RabbitMQ consumer.
 type ConsumerConfig struct {
 	Username string
 	Password string
@@ -36,8 +38,4 @@ type ConsumerConfig struct {
 	Handler        ConsumerHandler
 
 	Logger *logging.Logger
-}
-
-func (c *ConsumerConfig) ConstructRabbitMQUrl() string {
-	return "amqp://" + c.Username + ":" + c.Password + "@" + c.Hostname + ":" + c.Port + "/"
 }

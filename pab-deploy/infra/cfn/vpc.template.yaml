@@ -60,7 +60,7 @@ Resources:
     Properties:
       CidrBlock: !Ref VpcCidr
       EnableDnsHostnames: true
-      EnableDnsSupport: true       
+      EnableDnsSupport: true
       Tags:
         - Key: Name
           Value: pab-vpc
@@ -93,7 +93,7 @@ Resources:
       AvailabilityZone: !Select
         - 0
         - "Fn::GetAZs": ""
-      CidrBlock: !Ref EksEndpointSubnet1Cidr  
+      CidrBlock: !Ref EksEndpointSubnet1Cidr
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -104,9 +104,9 @@ Resources:
     Type: "AWS::EC2::Subnet"
     Properties:
       AvailabilityZone: !Select
-        - 1 
+        - 1
         - "Fn::GetAZs": ""
-      CidrBlock: !Ref EksEndpointSubnet2Cidr  
+      CidrBlock: !Ref EksEndpointSubnet2Cidr
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -117,9 +117,9 @@ Resources:
     Type: "AWS::EC2::Subnet"
     Properties:
       AvailabilityZone: !Select
-        - 2 
+        - 2
         - "Fn::GetAZs": ""
-      CidrBlock: !Ref EksEndpointSubnet3Cidr  
+      CidrBlock: !Ref EksEndpointSubnet3Cidr
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
@@ -161,7 +161,7 @@ Resources:
         - Key: Name
           Value: pab-private-subnet-3
       VpcId: !Ref Vpc
-  
+
   PublicSubnet1:
     Type: "AWS::EC2::Subnet"
     Properties:
@@ -274,7 +274,7 @@ Resources:
       Tags:
       - Key: Name
         Value: pab-private-vpc-endpoint-sg
-        
+
   #
   # VPC Endpoints
   #
@@ -282,7 +282,7 @@ Resources:
   EndpointS3:
     Type: "AWS::EC2::VPCEndpoint"
     Properties:
-      RouteTableIds: 
+      RouteTableIds:
         - !Ref PrivateRouteTable
       ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
       VpcEndpointType: Gateway
@@ -527,7 +527,7 @@ Resources:
 
   VpcInternetGatewayAttachment:
     Type: AWS::EC2::VPCGatewayAttachment
-    Properties: 
+    Properties:
       InternetGatewayId: !Ref VpcInternetGateway
       VpcId: !Ref Vpc
 
@@ -579,7 +579,7 @@ Outputs:
     Value: !Ref PrivateSubnet3
 
   EksEndpointSubnet1Id:
-    Value: !Ref EksEndpointSubnet1 
+    Value: !Ref EksEndpointSubnet1
 
   EksEndpointSubnet2Id:
     Value: !Ref EksEndpointSubnet2

@@ -1,0 +1,39 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - &go_hook
+        id: go-fmt
+        name: go-fmt
+        entry: bash -c 'cd points-are-bad && gofmt -w $(git ls-files "*.go")'
+        language: system
+        pass_filenames: false
+        types: [go]
+      - <<: *go_hook
+        id: go-imports
+        name: go-imports
+        entry: bash -c 'cd points-are-bad && goimports -w $(git ls-files "*.go")'
+      - <<: *go_hook
+        id: go-mod-tidy
+        name: go-mod-tidy
+        entry: bash -c 'cd points-are-bad && go mod tidy'
+      - <<: *go_hook
+        id: go-vet
+        name: go-vet
+        entry: bash -c 'cd points-are-bad && go vet ./...'
+      - <<: *go_hook
+        id: go-build
+        name: go-build
+        entry: bash -c 'cd points-are-bad && go build ./...'
+      - <<: *go_hook
+        id: golangci-lint
+        name: golangci-lint
+        entry: bash -c 'cd points-are-bad && golangci-lint run'

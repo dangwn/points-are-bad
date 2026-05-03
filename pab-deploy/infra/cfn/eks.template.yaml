@@ -6,7 +6,7 @@ Parameters:
   ArtifactsS3Bucket:
     Type: String
     Description: Name of S3 bucket where Lambda Artifacts are stored
-  
+
   ClusterVersion:
     Description: Cluster Version
     Type: String
@@ -14,11 +14,11 @@ Parameters:
   ConfigMapLambdaFunctionS3Key:
     Type: String
     Description: ConfigMap Lambda Function artifact S3 Key
-  
+
   EksAdminRoleArn:
     Type: String
     Description: IAM Role Arn which will be give Masters Role in EKS Cluster via ConfigMap
-  
+
   EksClusterName:
     Type: String
     Description: Name of EKS Cluster
@@ -26,7 +26,7 @@ Parameters:
   EksClusterRoleArn:
     Type: String
     Description: IAM Role Arn to be associated with EKS Cluster
-  
+
   EksDeployRoleArn:
     Type: String
     Description: IAM Role Arn
@@ -34,23 +34,23 @@ Parameters:
   KmsKeyAlias:
     Type: String
     Description: KMS Key alias
-  
+
   KubectlLambdaLayerS3Key:
     Type: String
     Description: Kubectl Lambda Layer artifact S3 Key
-  
+
   NodeGroupInstanceRoleArn:
     Type: String
     Description: IAM Role Arn for Node Instances which will be added to EKS Cluster
-  
+
   SubnetIds:
     Type: String
     Description: List of EKS endpoint subnet Ids
-  
+
   VpcId:
     Type: AWS::EC2::VPC::Id
     Description: VPC Id
-  
+
 
 Resources:
   KubectlLambdaLayer:
@@ -293,7 +293,7 @@ Resources:
         Fn::GetAtt:
         - ConfigMapLambdaFunction
         - Arn
-        
+
 Outputs:
   ClusterName:
     Description: Eks cluster name

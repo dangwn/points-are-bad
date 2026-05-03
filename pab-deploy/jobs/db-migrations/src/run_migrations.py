@@ -6,7 +6,7 @@ from typing import List, Optional
 import alembic.config
 
 logging.basicConfig(level=logging.DEBUG)
-    
+
 def get_init_dir() -> str:
     '''
     Finds the alembic init file

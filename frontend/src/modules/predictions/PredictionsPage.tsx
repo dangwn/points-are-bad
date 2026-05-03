@@ -44,7 +44,7 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({username, isAdmin}) =>
 
   return (
     <div>
-      <Header 
+      <Header
         isAdmin={isAdmin}
       />
       <PredictionsTable predictions={upcomingPredictions}/>

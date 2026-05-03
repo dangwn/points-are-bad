@@ -7,7 +7,7 @@ Parameters:
     Description: Admin host security group
 
   EksClusterSecurityGroupId:
-    Type: String 
+    Type: String
     Description: EKS cluster security group
 
   SubnetIds:
@@ -27,26 +27,26 @@ Resources:
 
   EfsMountTarget1:
     Type: "AWS::EFS::MountTarget"
-    Properties: 
+    Properties:
       FileSystemId: !Ref EfsFileSystem
       SubnetId: !Select [0, !Ref SubnetIds]
-      SecurityGroups: 
+      SecurityGroups:
         - !Ref EfsSecurityGroup
 
   EfsMountTarget2:
     Type: "AWS::EFS::MountTarget"
-    Properties: 
+    Properties:
       FileSystemId: !Ref EfsFileSystem
       SubnetId: !Select [1, !Ref SubnetIds]
-      SecurityGroups: 
+      SecurityGroups:
         - !Ref EfsSecurityGroup
 
   EfsMountTarget3:
     Type: "AWS::EFS::MountTarget"
-    Properties: 
+    Properties:
       FileSystemId: !Ref EfsFileSystem
       SubnetId: !Select [2, !Ref SubnetIds]
-      SecurityGroups: 
+      SecurityGroups:
         - !Ref EfsSecurityGroup
 
   EfsAccessPoint:

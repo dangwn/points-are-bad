@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
-	platform "github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/gin-gonic/gin"
 )
 
-func binaryMarshalInfoArray(d []schema.MatchInfo) ([]byte, error) {
+func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	if len(d) == 0 {
 		return []byte("[]"), nil
 	}
@@ -19,7 +19,7 @@ func binaryMarshalInfoArray(d []schema.MatchInfo) ([]byte, error) {
 
 func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 	dateRangeQuery := c.Request.URL.RawQuery
-	dateRangeCacheKey := config.MATCH_CACHE_KEY_PREFIX + dateRangeQuery
+	dateRangeCacheKey := config.MatchCacheKeyPrefix + dateRangeQuery
 
 	var matches []schema.MatchInfo
 
@@ -51,8 +51,8 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 
 	c.JSON(http.StatusOK, matches)
 
-	if m, err := binaryMarshalInfoArray(matches); err == nil {
-		if err := p.Redis.Set(dateRangeCacheKey, m, config.MATCH_CACHE_EXPIRE); err != nil {
+	if m, err := marshalMatchInfoArray(matches); err == nil {
+		if err := p.Redis.Set(dateRangeCacheKey, m, config.MatchCacheExpire); err != nil {
 			p.Logger.Debug("Error setting redis key:" + err.Error())
 		}
 	}
@@ -116,14 +116,14 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	var matchId schema.MatchIdOnly
-	if err := c.BindQuery(&matchId); err != nil {
+	var matchID schema.MatchIdOnly
+	if err := c.BindQuery(&matchID); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
 	}
 
-	if err := p.Driver.DeleteMatchById(matchId.Id); err != nil {
+	if err := p.Driver.DeleteMatchById(matchID.Id); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return

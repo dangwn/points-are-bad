@@ -6,7 +6,7 @@ Parameters:
   AppName:
     Type: String
     Default: points-are-bad
-    Description: ECS cluster name 
+    Description: ECS cluster name
 
 Resources:
   EcsCluster:

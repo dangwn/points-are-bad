@@ -33,7 +33,7 @@ const MatchEditingRow: React.FC<MatchEditingRowProps> = ({
     <>
       <tr key={index}>
         <td className={styles.tableElement}>
-          <input 
+          <input
             className={styles.tableInput}
             type='text'
             placeholder={match.home}
@@ -41,7 +41,7 @@ const MatchEditingRow: React.FC<MatchEditingRowProps> = ({
           />
         </td>
         <td className={styles.tableElement}>
-          <input 
+          <input
             className={styles.tableInput}
             type='number'
             onKeyDown={preventNegativeInputs}
@@ -52,10 +52,10 @@ const MatchEditingRow: React.FC<MatchEditingRowProps> = ({
               'Home goals'
             }
             onChange={homeGoalsOnChange}
-          />  
+          />
         </td>
         <td className={styles.tableElement}>
-          <input 
+          <input
             className={styles.tableInput}
             type='date'
             placeholder={match.match_date}
@@ -63,7 +63,7 @@ const MatchEditingRow: React.FC<MatchEditingRowProps> = ({
           />
         </td>
         <td className={styles.tableElement}>
-          <input 
+          <input
             className={styles.tableInput}
             type='number'
             onKeyDown={preventNegativeInputs}
@@ -74,10 +74,10 @@ const MatchEditingRow: React.FC<MatchEditingRowProps> = ({
               'Away goals'
             }
             onChange={awayGoalsOnChange}
-          />  
+          />
         </td>
         <td className={styles.tableElement}>
-          <input 
+          <input
             className={styles.tableInput}
             type='text'
             placeholder={match.away}

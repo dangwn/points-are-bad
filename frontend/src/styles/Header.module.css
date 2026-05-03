@@ -8,7 +8,7 @@
     padding: 10px 20px;
     font-family: 'inter';
   }
-  
+
   .title a {
     color: white;
     font-size: 30px;
@@ -18,7 +18,7 @@
   .a:hover{
     color:  #e6e6e6;
   }
-  
+
   .menu {
     background-color: #6699FC;
     color: white;
@@ -33,7 +33,7 @@
   .menu:hover{
     background-color: #4c87fe;
   }
-  
+
   .dropdown {
     position: absolute;
     top: 65px;
@@ -54,12 +54,12 @@
     cursor: pointer;
     color: #e6e6e6;
   }
-  
+
   .dropdownButton:hover{
     background-color: #4c87fe;
     color: white;
   }
-   
+
   .dropdownButtonTop:hover {
     background-color: #4c87fe;
     color: white;

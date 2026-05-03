@@ -11,7 +11,7 @@ class Match(Base):
     Matches table in database
     '''
     __tablename__: str = 'matches'
-    
+
     match_id: Column = Column(String(36), primary_key=True)
     match_date: Column = Column(Date, nullable=False, index=True)
     home: Column = Column(String(64), nullable=False)

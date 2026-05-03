@@ -82,11 +82,11 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
       {
         isEditingUsername ?
         <>
-          <form 
-            className={styles.form} 
+          <form
+            className={styles.form}
             onSubmit={handleUsernameSubmit}
           >
-            <input 
+            <input
               className={styles.input}
               type='text'
               placeholder={username}
@@ -94,15 +94,15 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
                 setNewUsername(e.target.value);
               }}
             />
-            <button 
+            <button
               className={styles.button}
               type='submit'
             >
               Save
             </button>
             </form>
-            <button 
-              className={styles.button} 
+            <button
+              className={styles.button}
               onClick={() => {
                 setIsEditingUsername(false);
                 setError('');
@@ -111,51 +111,51 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
               Cancel
             </button>
         </> :
-        <button 
-          className={styles.button} 
+        <button
+          className={styles.button}
           onClick={() => setIsEditingUsername(true)}
         >
           Change Username
-        </button> 
+        </button>
       }
       <h3>Password</h3>
       {
         isEditingPassword ?
         <>
-          <form 
-            className={styles.form} 
+          <form
+            className={styles.form}
             onSubmit={handlePasswordSubmit}
           >
-            <input 
+            <input
               className={styles.input}
               type='password'
               placeholder='Old Password'
               name='oldPassword'
               onChange={handlePasswordChange}
             />
-            <input 
+            <input
               className={styles.input}
               type='password'
               placeholder='New Password'
               name='newPassword'
               onChange={handlePasswordChange}
             />
-            <input 
+            <input
               className={styles.input}
               type='password'
               placeholder='Confirm Password'
               name='confirmPassword'
               onChange={handlePasswordChange}
             />
-            <button 
+            <button
               className={styles.button}
               type='submit'
             >
               Save
             </button>
             </form>
-            <button 
-              className={styles.button} 
+            <button
+              className={styles.button}
               onClick={() => {
                 setIsEditingPassword(false);
                 setError('');
@@ -164,12 +164,12 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
               Cancel
             </button>
         </> :
-        <button 
-          className={styles.button} 
+        <button
+          className={styles.button}
           onClick={() => setIsEditingPassword(true)}
         >
           Change Password
-        </button> 
+        </button>
       }
       {
         error &&

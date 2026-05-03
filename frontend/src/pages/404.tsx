@@ -9,7 +9,7 @@ const ErrorPage: React.FC = () => {
   useEffect(() => {
     router.push('/')
   }, [router]);
-  
+
   return <></>
 }
 

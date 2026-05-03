@@ -14,7 +14,7 @@ export const getFullMatches = async (startDate?: string, endDate?: string): Prom
   const queryParamsString: string = new URLSearchParams(queryParams).toString();
 
   const response: Response = await fetch(
-    `${API_HOST}/match/full?${queryParamsString}`, 
+    `${API_HOST}/match/full?${queryParamsString}`,
     {
       headers: {
         'Authorization': `${accessToken}`,
@@ -111,4 +111,3 @@ export const deleteMatch = async (matchId: number): Promise<void> => {
     throw new Error('Could not delete match');
   };
 }
-

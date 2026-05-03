@@ -1,11 +1,11 @@
 package logging
 
 import (
-	"fmt"
 	"log"
 	"time"
 )
 
+// LogLevel represents the severity of a log message.
 type LogLevel int
 
 const (
@@ -15,46 +15,26 @@ const (
 	ErrorLevel
 )
 
-var LogLevelStrings = map[LogLevel]string{
+var logLevelStrings = map[LogLevel]string{
 	DebugLevel: "DEBUG",
 	InfoLevel:  "INFO",
 	WarnLevel:  "WARN",
 	ErrorLevel: "ERROR",
 }
 
-type LogMessage struct {
-	Level     LogLevel    `json:"log_level"`
-	Timestamp time.Time   `json:"timestamp"`
-	Message   interface{} `json:"message"`
-}
+// Logger provides structured logging with severity levels.
+type Logger struct{}
 
-type Logger struct {
-}
-
+// NewLogger returns a new Logger.
 func NewLogger() *Logger {
 	return &Logger{}
 }
 
-func (l *Logger) Debug(message interface{}) {
-	l.log(DebugLevel, message)
-}
-
-func (l *Logger) Info(message interface{}) {
-	l.log(InfoLevel, message)
-}
-
-func (l *Logger) Warning(message interface{}) {
-	l.log(WarnLevel, message)
-}
-
-func (l *Logger) Error(message interface{}) {
-	l.log(ErrorLevel, message)
-}
+func (l *Logger) Debug(message interface{})   { l.log(DebugLevel, message) }
+func (l *Logger) Info(message interface{})    { l.log(InfoLevel, message) }
+func (l *Logger) Warning(message interface{}) { l.log(WarnLevel, message) }
+func (l *Logger) Error(message interface{})   { l.log(ErrorLevel, message) }
 
 func (l *Logger) log(level LogLevel, message interface{}) {
-	levelString := LogLevelStrings[level]
-
-	logMessage := fmt.Sprintf("%v | %s | %v", time.Now().Format("2006-01-02 15:04:05"), levelString, message)
-
-	log.Println(logMessage)
+	log.Printf("%v | %s | %v\n", time.Now().Format("2006-01-02 15:04:05"), logLevelStrings[level], message)
 }

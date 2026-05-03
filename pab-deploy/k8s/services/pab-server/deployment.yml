@@ -20,8 +20,8 @@ spec:
       initContainers:
         - name: check-db-ready
           image: "postgres:10.17" # "postgres:{{ .Values.postgres.imageTag }}"
-          command: ['sh', '-c', 
-            'until pg_isready -h postgres-service.$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace).svc.cluster.local -p 5432; 
+          command: ['sh', '-c',
+            'until pg_isready -h postgres-service.$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace).svc.cluster.local -p 5432;
             do echo waiting for database; sleep 2; done;']
       containers:
         - name: pab-server
@@ -46,7 +46,7 @@ spec:
             httpGet:
               port: 9003 # "{{ .Values.backend.pabServer.port }}"
               path: /healthz
-            initialDelaySeconds: 20 
+            initialDelaySeconds: 20
           livenessProbe:
             httpGet:
               port: 9003 # "{{ .Values.backend.pabServer.port }}"
@@ -55,4 +55,3 @@ spec:
             periodSeconds: 20
       # imagePullSecrets:
       #   - name: regcred
-

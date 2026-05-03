@@ -3,10 +3,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Parameters:
   KmsKeyAdminUseArns:
     Type: String
-  
+
   KmsKeyDecryptUseArns:
     Type: String
-  
+
   KmsKeyAliasName:
     Type: String
     Description: KMS Key alias name, alias/ prefix is not required

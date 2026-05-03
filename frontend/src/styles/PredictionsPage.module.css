@@ -10,7 +10,7 @@
     max-width: 80%;
     font-family: 'inter';
   }
-  
+
   .tableTitle {
     font-size: 3em;
     color: white;
@@ -18,13 +18,13 @@
     text-align: center;
     font-weight: bold;
   }
-  
+
   .table {
     width: 100%;
     border-collapse: collapse;
     text-align: center;
   }
-  
+
   .th {
     color: white;
     font-weight: bold;

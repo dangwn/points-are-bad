@@ -107,7 +107,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
           (verificationToken === '') ?
           <div className={styles.signUpForm}>
           <form className={styles.signUpForm} onSubmit={handleCreateVerificationTokenSubmit}>
-            <input 
+            <input
               className={styles.input}
               type='email'
               name='email'
@@ -115,9 +115,9 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
               onChange={handleCreateVerificationTokenChange}
               placeholder='Email'
             />
-            <button 
-              className={styles.button} 
-              type='submit' 
+            <button
+              className={styles.button}
+              type='submit'
               disabled={createVerificationToken.isLoading}
             >
               {createVerificationToken.isLoading ? 'Loading...' : 'Verify Email'}
@@ -132,7 +132,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
           </button>
           </div> :
           <form className={styles.signUpForm} onSubmit={handleCreateUserSubmit}>
-              <input 
+              <input
                 className={styles.input}
                 type='text'
                 name='username'
@@ -140,7 +140,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
                 onChange={handleCreateUserChange}
                 placeholder='Username'
               />
-              <input 
+              <input
                 className={styles.input}
                 type='password'
                 name='password'
@@ -148,7 +148,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
                 onChange={handleCreateUserChange}
                 placeholder='Password'
               />
-              <input 
+              <input
                 className={styles.input}
                 type='password'
                 name='confirmPassword'
@@ -156,9 +156,9 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
                 onChange={handleCreateUserChange}
                 placeholder='Confirm Password'
               />
-            <button 
-              className={styles.button} 
-              type='submit' 
+            <button
+              className={styles.button}
+              type='submit'
               disabled={signUpUser.isLoading}
             >
               {signUpUser.isLoading ? 'Loading...': 'Create Account'}

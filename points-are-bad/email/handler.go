@@ -12,12 +12,14 @@ import (
 	amq "github.com/rabbitmq/amqp091-go"
 )
 
+// EmailDeliveryHandler processes email verification messages from RabbitMQ.
 type EmailDeliveryHandler struct {
 	emailService AbstractEmailService
 	redis        redis.AbstractRedisClient
 	logger       *logging.Logger
 }
 
+// NewEmailDeliveryHandler creates an EmailDeliveryHandler with the given Redis config.
 func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, error) {
 	var redisClient redis.AbstractRedisClient
 	if config == nil {
@@ -26,26 +28,25 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 		redisClient = redis.NewClient(config)
 	}
 
-	if IS_PROD {
-		if sess, err := session.NewSession(
-			&aws.Config{
-				Credentials: credentials.NewStaticCredentials(
-					AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN,
-				),
-				Region: aws.String(AWS_REGION),
-			},
-		); err != nil {
+	if isProd {
+		sess, err := session.NewSession(&aws.Config{
+			Credentials: credentials.NewStaticCredentials(
+				awsAccessKeyID, awsSecretAccessKey, awsSessionToken,
+			),
+			Region: aws.String(awsRegion),
+		})
+		if err != nil {
 			return nil, err
-		} else {
-			return &EmailDeliveryHandler{
-				emailService: ses.New(sess),
-				redis:        redisClient,
-				logger:       logging.NewLogger(),
-			}, nil
 		}
+		return &EmailDeliveryHandler{
+			emailService: ses.New(sess),
+			redis:        redisClient,
+			logger:       logging.NewLogger(),
+		}, nil
 	}
+
 	return &EmailDeliveryHandler{
-		emailService: &EmptyEmailService{},
+		emailService: &emptyEmailService{},
 		redis:        redisClient,
 		logger:       logging.NewLogger(),
 	}, nil
@@ -53,7 +54,7 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 
 func (h *EmailDeliveryHandler) sendEmail(token, recipientEmail string) error {
 	body := createEmailBody(token)
-	html := createEmailHtml(token)
+	html := createEmailHTML(token)
 
 	input := &ses.SendEmailInput{
 		Destination: &ses.Destination{
@@ -72,34 +73,30 @@ func (h *EmailDeliveryHandler) sendEmail(token, recipientEmail string) error {
 			},
 			Subject: &ses.Content{
 				Charset: aws.String("UTF-8"),
-				Data:    aws.String(EMAIL_SUBJECT),
+				Data:    aws.String(emailSubject),
 			},
 		},
-		Source: aws.String(SENDER_EMAIL),
+		Source: aws.String(senderEmail),
 	}
 	_, err := h.emailService.SendEmail(input)
 	return err
 }
 
 func (h *EmailDeliveryHandler) createUserToken() string {
-	var token string
 	for {
-		token = createVerificationToken()
+		token := createVerificationToken()
 		if s, err := h.redis.Get(token); s == "" && err != nil {
-			break
+			return token
 		}
 	}
-	return token
 }
 
-func createSignupLinkLog(token, email string) string {
-	return "Signup link for [" + email + "]: " + SIGNUP_TOKEN_URL + token
-}
-
+// Handle processes an incoming RabbitMQ delivery containing an email address.
 func (h *EmailDeliveryHandler) Handle(d amq.Delivery) {
 	var message map[string]string
 	if err := json.Unmarshal(d.Body, &message); err != nil {
 		h.logger.Error("Error decoding json:" + err.Error())
+		return
 	}
 
 	email, ok := message["email"]
@@ -109,18 +106,18 @@ func (h *EmailDeliveryHandler) Handle(d amq.Delivery) {
 	}
 
 	token := h.createUserToken()
-	if err := h.redis.Set(token, email, TOKEN_REDIS_EXP_TIME); err != nil {
+	if err := h.redis.Set(token, email, tokenRedisExpiry); err != nil {
 		h.logger.Error("Error sending to redis: " + err.Error())
 		return
 	}
 
-	if IS_PROD {
+	if isProd {
 		if err := h.sendEmail(token, email); err != nil {
 			h.logger.Error(err)
 			return
 		}
 		h.logger.Info("Token email sent")
 	} else {
-		h.logger.Info(createSignupLinkLog(token, email))
+		h.logger.Info("Signup link for [" + email + "]: " + signupTokenURL + token)
 	}
 }

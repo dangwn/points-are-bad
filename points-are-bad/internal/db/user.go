@@ -3,18 +3,19 @@ package db
 import (
 	"errors"
 
-	"github.com/google/uuid"
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/google/uuid"
 )
 
 var userPlaceholder s.User
-var count int64
 
-func (d *Driver) userInDb() bool {
+func (d *Driver) userExists() bool {
+	var count int64
 	d.db.Model(userPlaceholder).Count(&count)
 	return count != 0
 }
 
+// CreateUser registers a new user, making the first user an admin.
 func (d *Driver) CreateUser(username, email, password string) (*s.User, error) {
 	if err := d.verifyNewUser(username, email); err != nil {
 		return nil, err
@@ -25,14 +26,12 @@ func (d *Driver) CreateUser(username, email, password string) (*s.User, error) {
 		return nil, err
 	}
 
-	// First user is an admin - otherwise default is not admin
-	isAdmin := !d.userInDb()
 	user := &s.User{
 		Id:             uuid.NewString(),
 		Username:       username,
 		Email:          email,
 		HashedPassword: hashedPassword,
-		IsAdmin:        isAdmin,
+		IsAdmin:        !d.userExists(),
 	}
 
 	if result := d.db.Create(user); result.Error != nil {
@@ -44,26 +43,27 @@ func (d *Driver) CreateUser(username, email, password string) (*s.User, error) {
 	return user, nil
 }
 
+// DeleteUserById removes a user, ensuring at least one admin remains.
 func (d *Driver) DeleteUserById(id string) error {
-	// There needs to be at least one admin in the db, so if there
-	// are no other admins, return an error
-	userId := &s.UserId{}
-	d.db.Model(&s.User{}).First(userId, "user_id != ? AND is_admin = ?", id, true)
+	userID := &s.UserId{}
+	d.db.Model(&s.User{}).First(userID, "user_id != ? AND is_admin = ?", id, true)
 
-	if userId.Id == "" {
+	if userID.Id == "" {
 		return errors.New("there must be at least one admin in the db")
 	}
 
 	result := d.db.Delete(&s.User{Id: id})
 	if result.Error != nil {
 		return result.Error
-	} else if result.RowsAffected < 1 {
+	}
+	if result.RowsAffected < 1 {
 		return errors.New("no rows affected when deleting user")
 	}
 
 	return nil
 }
 
+// GetUserById returns a user by their ID.
 func (d *Driver) GetUserById(id string) (*s.User, error) {
 	var user s.User
 	if err := d.db.First(&user, "user_id = ?", id).Error; err != nil {
@@ -82,25 +82,26 @@ func (d *Driver) getUserByEmail(email string) (*s.User, error) {
 
 func (d *Driver) getPasswordHashByUserId(id string) (string, error) {
 	var password s.Password
-
-	result := d.db.Model(&s.User{}).First(&password, "user_id = ?", id)
-	if result.Error != nil {
-		return "", result.Error
+	if err := d.db.Model(&s.User{}).First(&password, "user_id = ?", id).Error; err != nil {
+		return "", err
 	}
 	return password.HashedPassword, nil
 }
 
+// UpdateUsernameByUserId changes the username for a user.
 func (d *Driver) UpdateUsernameByUserId(id, username string) error {
 	return d.db.Model(&s.User{}).Where("user_id = ?", id).Update("username", username).Error
 }
 
+// UpdatePasswordByUserId verifies the current password then updates to the new one.
 func (d *Driver) UpdatePasswordByUserId(id, current, new string) error {
-	if currentHash, err := d.getPasswordHashByUserId(id); err != nil {
+	currentHash, err := d.getPasswordHashByUserId(id)
+	if err != nil {
 		return err
-	} else {
-		if !verifyPasswordHash(currentHash, current) {
-			return errors.New("current password does not match db")
-		}
+	}
+
+	if !verifyPasswordHash(currentHash, current) {
+		return errors.New("current password does not match db")
 	}
 
 	newHash, err := hashPassword(new)

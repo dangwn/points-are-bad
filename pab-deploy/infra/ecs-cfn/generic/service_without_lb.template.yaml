@@ -9,7 +9,7 @@ Parameters:
   AppName:
     Type: String
     Description: Name of app
-    
+
   EcsClusterName:
     Type: String
     Description: Name of ECS cluster
@@ -75,7 +75,7 @@ Resources:
       LaunchType: FARGATE
       ServiceRegistries:
         - RegistryArn: !Ref NameSpaceDiscoveryEntryArn
-      NetworkConfiguration: 
+      NetworkConfiguration:
         AwsvpcConfiguration:
           AssignPublicIp: DISABLED
           Subnets:
@@ -84,7 +84,7 @@ Resources:
             - Ref: PrivateSubnetIds
           SecurityGroups:
             - !Ref EcsContainerSecurityGroup
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -110,7 +110,7 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-group: !Ref LogGroup
               awslogs-stream-prefix: ecs
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -118,6 +118,6 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/ecs/${ServiceName}-task-definition"
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName

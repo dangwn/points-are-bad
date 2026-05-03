@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 
 /*
  * Component wrapper to verify whether a user is logged in or not
- * If the refresh token is present, push them to the home page 
+ * If the refresh token is present, push them to the home page
  */
 const withLogin = (WrappedComponent: React.FC) => {
   const LoginWrapper: React.FC = (props) => {

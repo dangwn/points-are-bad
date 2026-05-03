@@ -10,7 +10,7 @@ Parameters:
 
   ArtifactsBucket:
     Type: String
-    Description: Name of artifacts bucket 
+    Description: Name of artifacts bucket
     Default: pab-artifacts
 
   EksClusterVersion:
@@ -35,11 +35,11 @@ Parameters:
 
   EksDeployRoleName:
     Type: String
-    Description: Name of EKS deployment role 
+    Description: Name of EKS deployment role
     Default: pab-eks-deploy-role
 
   EksNodeGroupRoleName:
-    Type: String 
+    Type: String
     Description: Name of EKS node group role
     Default: pab-eks-node-group-role
 
@@ -49,7 +49,7 @@ Parameters:
     Default: pab-fargate-pod-execution-role
 
   KmsKeyAlias:
-    Type: String 
+    Type: String
     Description: Alias for KMS key
     Default: pab-kms-key
 
@@ -57,7 +57,7 @@ Parameters:
     Type: String
     Description: S3 bucket where templates are stored
     Default: https://pab-deploy-templates.s3.eu-west-1.amazonaws.com
-  
+
 Resources:
   AdminHostStack:
     Type: AWS::CloudFormation::Stack
@@ -74,7 +74,7 @@ Resources:
         KubectlBinaryLocation: https://s3.us-west-2.amazonaws.com/amazon-eks/1.28.8/2024-04-19/bin/linux/amd64/kubectl
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, admin_host.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -87,7 +87,7 @@ Resources:
         SubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id, !GetAtt VpcStack.Outputs.PrivateSubnet3Id]]
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, efs.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -108,7 +108,7 @@ Resources:
         SubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.EksEndpointSubnet1Id, !GetAtt VpcStack.Outputs.EksEndpointSubnet2Id, !GetAtt VpcStack.Outputs.EksEndpointSubnet3Id]]
         VpcId: !GetAtt VpcStack.Outputs.VpcId
       TemplateURL: !Join [/, [!Ref TemplateUrl, eks.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -121,7 +121,7 @@ Resources:
         EksDeployRoleName: !Ref EksDeployRoleName
         EksClusterName: !Ref EksClusterName
       TemplateURL: !Join [/, [!Ref TemplateUrl, iam_eks.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -133,10 +133,10 @@ Resources:
         FargatePodExecutionRoleName: pab-fargate-exec-role
         SubnetIds: !Join [",", [!GetAtt VpcStack.Outputs.PrivateSubnet1Id, !GetAtt VpcStack.Outputs.PrivateSubnet2Id, !GetAtt VpcStack.Outputs.PrivateSubnet3Id]]
       TemplateURL: !Join [/, [!Ref TemplateUrl, fargate.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
-        
+
   KmsStack:
     Type: AWS::CloudFormation::Stack
     Properties:
@@ -145,7 +145,7 @@ Resources:
         KmsKeyDecryptUseArns: "*"
         KmsKeyAliasName: !Ref KmsKeyAlias
       TemplateURL: !Join [/, [!Ref TemplateUrl, kms.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 
@@ -163,7 +163,7 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Properties:
       TemplateURL: !Join [/, [!Ref TemplateUrl, vpc.template.yaml]]
-      Tags: 
+      Tags:
         - Key: Appname
           Value: !Ref AppName
 

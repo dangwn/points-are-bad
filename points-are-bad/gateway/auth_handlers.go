@@ -3,11 +3,11 @@ package gateway
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/dangwn/points-are-bad/points-are-bad/auth"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
-	platform "github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/gin-gonic/gin"
 )
 
 func loginHandler(p *platform.PABApi, c *gin.Context) {
@@ -46,27 +46,27 @@ func loginHandler(p *platform.PABApi, c *gin.Context) {
 	})
 }
 
-func logoutHandler(p *platform.PABApi, c *gin.Context) {
+func logoutHandler(_ *platform.PABApi, c *gin.Context) {
 	DeleteRefreshToken(c)
 	c.Status(http.StatusNoContent)
 }
 
 func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
-	cookie, err := c.Request.Cookie(config.REFRESH_TOKEN_NAME)
+	cookie, err := c.Request.Cookie(config.RefreshTokenName)
 	if err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
 	}
 
-	userId, err := auth.JwtDecode(cookie.Value, "refresh")
+	userID, err := auth.JwtDecode(cookie.Value, "refresh")
 	if err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
 	}
 
-	user, err := p.Driver.GetUserById(userId)
+	user, err := p.Driver.GetUserById(userID)
 	if err != nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)

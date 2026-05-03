@@ -12,7 +12,7 @@
     align-items: center;
     background-color: rgba(0, 0, 0, 0.5);
 }
-  
+
 .cookiePopupContainer {
     background-color: #7e7d7d;
     padding: 20px;
@@ -24,7 +24,7 @@
     min-height: 300px;
     font-family: 'inter';
 }
-  
+
 .button {
     background-color: #6699FC;
     color: white;
@@ -38,7 +38,7 @@
 .button:hover{
     background-color: #4c87fe;
 }
-  
+
 .p {
     color: #e6e6e6;
     background-color: #7e7d7d;

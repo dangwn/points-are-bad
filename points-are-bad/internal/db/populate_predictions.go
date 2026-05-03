@@ -1,52 +1,52 @@
 package db
 
 import (
-	"github.com/google/uuid"
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/google/uuid"
 )
 
-func (d *Driver) PopulatePredictionsByUserId(userId string) error {
-	var matchIds []s.MatchIdOnly
-	if err := d.db.Model(matchPlaceHolder).Find(&matchIds).Error; err != nil {
+// PopulatePredictionsByUserId creates empty predictions for every match for the given user.
+func (d *Driver) PopulatePredictionsByUserId(userID string) error {
+	var matchIDs []s.MatchIdOnly
+	if err := d.db.Model(matchPlaceholder).Find(&matchIDs).Error; err != nil {
 		return err
 	}
 
-	n := len(matchIds)
-	if n == 0 {
+	if len(matchIDs) == 0 {
 		return nil
 	}
 
-	predArr := make([]s.Prediction, n)
-	for i := 0; i < n; i++ {
-		predArr[i] = s.Prediction{
+	preds := make([]s.Prediction, len(matchIDs))
+	for i, m := range matchIDs {
+		preds[i] = s.Prediction{
 			PredictionId: uuid.NewString(),
-			MatchId:      matchIds[i].Id,
-			UserId:       userId,
+			MatchId:      m.Id,
+			UserId:       userID,
 		}
 	}
 
-	return d.db.Create(&predArr).Error
+	return d.db.Create(&preds).Error
 }
 
-func (d *Driver) PopulatePredictionsByMatchId(matchId string) error {
-	var userIds []s.UserId
-	if err := d.db.Model(userPlaceholder).Find(&userIds).Error; err != nil {
+// PopulatePredictionsByMatchId creates empty predictions for every user for the given match.
+func (d *Driver) PopulatePredictionsByMatchId(matchID string) error {
+	var userIDs []s.UserId
+	if err := d.db.Model(userPlaceholder).Find(&userIDs).Error; err != nil {
 		return err
 	}
 
-	n := len(userIds)
-	if n == 0 {
+	if len(userIDs) == 0 {
 		return nil
 	}
 
-	predArr := make([]s.Prediction, n)
-	for i := 0; i < n; i++ {
-		predArr[i] = s.Prediction{
+	preds := make([]s.Prediction, len(userIDs))
+	for i, u := range userIDs {
+		preds[i] = s.Prediction{
 			PredictionId: uuid.NewString(),
-			MatchId:      matchId,
-			UserId:       userIds[i].Id,
+			MatchId:      matchID,
+			UserId:       u.Id,
 		}
 	}
 
-	return d.db.Create(&predArr).Error
+	return d.db.Create(&preds).Error
 }

@@ -9,40 +9,27 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
 )
 
+// Response wraps an HTTP response with scan-once caching.
 type Response struct {
-	// IO body reader from http response
-	body io.ReadCloser
-	// Status code of response
-	Status int
-
-	// Internal flag to say that the body has already been scanned and should
-	// deep copy the existing data
+	body    io.ReadCloser
+	Status  int
 	scanned bool
+	data    any
 
-	// Scanned response body data
-	data any
-
-	// Any error returned when building or sending request
 	RequestError error
 }
 
-// Taken from https://stackoverflow.com/questions/21011023/copy-pointer-values-a-b-in-golang
-func deepCopy(source interface{}, destin interface{}) {
+func deepCopy(source, destin interface{}) {
 	x := reflect.ValueOf(source)
 	if x.Kind() == reflect.Ptr {
 		starX := x.Elem()
 		y := reflect.New(starX.Type())
-		starY := y.Elem()
-		starY.Set(starX)
+		y.Elem().Set(starX)
 		reflect.ValueOf(destin).Elem().Set(y.Elem())
-	} else {
-		destin = x.Interface()
 	}
 }
 
-// Method to scan the response body io reader onto a given destination
-// If the body has already been scanned, the data is deep copied from
-// the internal data store
+// Scan decodes the response body into dest, caching the result for subsequent calls.
 func (r *Response) Scan(dest any) error {
 	if r.scanned {
 		if reflect.TypeOf(r.data) != reflect.TypeOf(dest) {
@@ -61,17 +48,12 @@ func (r *Response) Scan(dest any) error {
 	return json.NewDecoder(r.body).Decode(dest)
 }
 
-// Handles the created response against an expected status code with option to
-// scan the response body against a given destination, and returns a status code
-// for the response
+// Handle checks the status code and optionally scans the body into dest.
 func (r *Response) Handle(expectedStatus int, dest ...any) (int, error) {
-	// Request errors return internal server errors
 	if r.RequestError != nil {
 		return http.StatusInternalServerError, r.RequestError
 	}
 
-	// If the status is not what it's expecting, check to see if the response body
-	// is of the form {"error": string}, and return that message as the error
 	if r.Status != expectedStatus {
 		var data map[string]string
 		if err := r.Scan(&data); err == nil {
@@ -81,6 +63,7 @@ func (r *Response) Handle(expectedStatus int, dest ...any) (int, error) {
 		}
 		return r.Status, errors.New("response did not return expected status")
 	}
+
 	if len(dest) == 0 {
 		return r.Status, nil
 	}
@@ -88,6 +71,5 @@ func (r *Response) Handle(expectedStatus int, dest ...any) (int, error) {
 	if err := r.Scan(dest[0]); err != nil {
 		return http.StatusInternalServerError, err
 	}
-
 	return r.Status, nil
 }
