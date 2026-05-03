@@ -4,6 +4,12 @@ services:
     ports:
       - "6379:6379"
     restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
 
   postgres:
     image: postgres:17.9
@@ -16,6 +22,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./pab-deploy/tables_create.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   adminer:
     image: adminer:5.4.2
@@ -29,6 +41,12 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   points-are-bad:
     build:
@@ -37,9 +55,12 @@ services:
       args:
         API_PORT: "8000"
     depends_on:
-      - postgres
-      - redis
-      - rabbitmq
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:

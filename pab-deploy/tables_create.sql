@@ -15,6 +15,21 @@ CREATE INDEX idx_users_correct_scores ON users (correct_scores);
 CREATE INDEX idx_users_largest_error ON users (largest_error);
 CREATE INDEX idx_users_position ON users (position);
 
+INSERT INTO users (
+    user_id,
+    username,
+    email,
+    hashed_password,
+    is_admin
+) VALUES (
+    '00000000-0000-0000-0000-000000000001',
+    'admin',
+    'admin@points-are-bad.com',
+    '$2a$10$qvUWByDc/slaJk747IvD7u9nl76imUuHoFy0EZ5Sp4pwGJar24RFi', -- `password`
+    TRUE
+)
+ON CONFLICT (email) DO NOTHING;
+
 
 CREATE TABLE matches (
     match_id VARCHAR(36) PRIMARY KEY,

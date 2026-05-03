@@ -21,3 +21,16 @@ func (p *PABApi) addHandler(method, path string, handler handlerFunc) (e error) 
 	p.engine.Handle(method, path, partialHandler(p, handler))
 	return nil
 }
+
+func (p *PABApi) addGINHandler(method, path string, handler gin.HandlerFunc) (e error) {
+	if !isValidMethod(method) {
+		return errors.RouterError(fmt.Sprintf("%q is not a valid routing method", method))
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			e = errors.RouterError(fmt.Sprintf("error adding handler %s::%s", method, path))
+		}
+	}()
+	p.engine.Handle(method, path, handler)
+	return nil
+}

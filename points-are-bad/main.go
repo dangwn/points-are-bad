@@ -1,9 +1,19 @@
+// @title Points Are Bad API
+// @version 1.0
+// @description API for authentication, matches, predictions, and points.
+// @BasePath /
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name Authorization
 package main
 
 import (
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
+	_ "github.com/dangwn/points-are-bad/points-are-bad/docs"
 	"github.com/dangwn/points-are-bad/points-are-bad/email"
 	"github.com/dangwn/points-are-bad/points-are-bad/gateway"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
@@ -75,6 +85,7 @@ func main() {
 
 	router := gateway.BuildRouter()
 	api.AddRouters(router)
+	api.AddGINHandler("GET", "/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	if err := api.Compile(); err != nil {
 		panic("failed to compile API: " + err.Error())

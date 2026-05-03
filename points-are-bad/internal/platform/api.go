@@ -12,6 +12,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+type ginRoute struct {
+	method  string
+	path    string
+	handler gin.HandlerFunc
+}
+
 // PABApi is the central API server containing the HTTP engine, service clients, and routing.
 type PABApi struct {
 	id       string
@@ -19,6 +25,7 @@ type PABApi struct {
 
 	engine  *gin.Engine
 	routers []*PABRouter
+	routes  []ginRoute
 
 	config   *PABConfig
 	compiled bool
@@ -40,6 +47,15 @@ func (p *PABApi) AddRouters(routers ...*PABRouter) {
 	p.routers = append(p.routers, routers...)
 }
 
+// AddGINHandler registers a raw gin handler to be attached during Compile.
+func (p *PABApi) AddGINHandler(method, path string, handler gin.HandlerFunc) {
+	p.routes = append(p.routes, ginRoute{
+		method:  method,
+		path:    path,
+		handler: handler,
+	})
+}
+
 // Compile registers all routes and finalizes the API for serving.
 func (p *PABApi) Compile() error {
 	if p.compiled {
@@ -55,6 +71,12 @@ func (p *PABApi) Compile() error {
 			if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
 				return errors.PABCompileError(err.Error())
 			}
+		}
+	}
+
+	for _, route := range p.routes {
+		if err := p.addGINHandler(route.method, route.path, route.handler); err != nil {
+			return errors.PABCompileError(err.Error())
 		}
 	}
 

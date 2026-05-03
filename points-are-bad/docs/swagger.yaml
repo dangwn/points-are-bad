@@ -1,0 +1,714 @@
+basePath: /
+definitions:
+  gateway.DisplayUserResponse:
+    properties:
+      is_admin:
+        type: boolean
+      username:
+        type: string
+    type: object
+  platform.PABInfo:
+    properties:
+      hostname:
+        type: string
+      id:
+        type: string
+    type: object
+  schema.ComparePassword:
+    properties:
+      new_password:
+        type: string
+      old_password:
+        type: string
+      user_id:
+        type: string
+    type: object
+  schema.EmailAddress:
+    properties:
+      email:
+        type: string
+    type: object
+  schema.LeaderboardUser:
+    properties:
+      correct_scores:
+        type: integer
+      largest_error:
+        type: integer
+      points:
+        type: integer
+      position:
+        type: integer
+      username:
+        type: string
+    type: object
+  schema.LoginUser:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  schema.Match:
+    properties:
+      away:
+        type: string
+      away_goals:
+        type: integer
+      home:
+        type: string
+      home_goals:
+        type: integer
+      match_date:
+        type: string
+      match_id:
+        type: string
+    type: object
+  schema.MatchInfo:
+    properties:
+      away:
+        type: string
+      home:
+        type: string
+      match_date:
+        type: string
+    type: object
+  schema.Score:
+    properties:
+      correct_scores:
+        type: integer
+      largest_error:
+        type: integer
+      points:
+        type: integer
+      position:
+        type: integer
+    type: object
+  schema.Token:
+    properties:
+      access_token:
+        type: string
+      token_type:
+        type: string
+    type: object
+  schema.UserPrediction:
+    properties:
+      away_goals:
+        type: integer
+      home_goals:
+        type: integer
+      prediction_id:
+        type: string
+    type: object
+  schema.UserPredictionWithMatch:
+    properties:
+      away_goals:
+        type: integer
+      home_goals:
+        type: integer
+      match:
+        $ref: '#/definitions/schema.Match'
+      prediction_id:
+        type: string
+    type: object
+  schema.Username:
+    properties:
+      user_id:
+        type: string
+      username:
+        type: string
+    type: object
+  schema.VerifyUser:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+      verification_token:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API for authentication, matches, predictions, and points.
+  title: Points Are Bad API
+  version: "1.0"
+paths:
+  /auth/create:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Verified user payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.VerifyUser'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/schema.Token'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Create user
+      tags:
+      - auth
+  /auth/delete:
+    delete:
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Delete current user
+      tags:
+      - auth
+  /auth/display:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gateway.DisplayUserResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Display current user
+      tags:
+      - auth
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Login credentials
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/schema.LoginUser'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.Token'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Login user
+      tags:
+      - auth
+  /auth/logout:
+    delete:
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+      summary: Logout user
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.Token'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Refresh tokens
+      tags:
+      - auth
+  /auth/update/password:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Password update payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.ComparePassword'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update password
+      tags:
+      - auth
+  /auth/update/username:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Username payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.Username'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update username
+      tags:
+      - auth
+  /auth/verify:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Email address
+        in: body
+        name: email
+        required: true
+        schema:
+          $ref: '#/definitions/schema.EmailAddress'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Send verification email
+      tags:
+      - auth
+  /config:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get API config
+      tags:
+      - platform
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      summary: Health check
+      tags:
+      - platform
+  /info:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platform.PABInfo'
+      summary: Get API info
+      tags:
+      - platform
+  /match:
+    delete:
+      parameters:
+      - description: Match ID
+        in: query
+        name: match_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Delete match
+      tags:
+      - match
+    get:
+      parameters:
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: start_date
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: end_date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.MatchInfo'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Get matches
+      tags:
+      - match
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Match payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.MatchInfo'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/schema.Match'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Create match
+      tags:
+      - match
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Updated match
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.Match'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.Match'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update match
+      tags:
+      - match
+  /match/full:
+    get:
+      parameters:
+      - description: Start date (YYYY-MM-DD)
+        in: query
+        name: start_date
+        type: string
+      - description: End date (YYYY-MM-DD)
+        in: query
+        name: end_date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.Match'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get full matches
+      tags:
+      - match
+  /points:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.Score'
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get current user points
+      tags:
+      - points
+  /points/calculate:
+    post:
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Calculate points
+      tags:
+      - points
+  /points/leaderboard:
+    get:
+      parameters:
+      - description: Result limit
+        in: query
+        name: limit
+        type: integer
+      - description: Result offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.LeaderboardUser'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Get leaderboard
+      tags:
+      - points
+  /prediction:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.UserPredictionWithMatch'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get current user predictions
+      tags:
+      - prediction
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Predictions
+        in: body
+        name: payload
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/schema.UserPrediction'
+          type: array
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update predictions
+      tags:
+      - prediction
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

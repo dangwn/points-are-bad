@@ -76,6 +76,7 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 
 		engine:  engine,
 		routers: []*PABRouter{},
+		routes:  []ginRoute{},
 
 		config:   config,
 		compiled: false,

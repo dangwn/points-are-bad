@@ -17,6 +17,16 @@ func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	return json.Marshal(d)
 }
 
+// getMatchesHandler returns match fixtures in a date range.
+// @Summary Get matches
+// @Tags match
+// @Produce json
+// @Param start_date query string false "Start date (YYYY-MM-DD)"
+// @Param end_date query string false "End date (YYYY-MM-DD)"
+// @Success 200 {array} schema.MatchInfo
+// @Failure 400 {string} string
+// @Failure 500 {string} string
+// @Router /match [get]
 func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 	dateRangeQuery := c.Request.URL.RawQuery
 	dateRangeCacheKey := config.MatchCacheKeyPrefix + dateRangeQuery
@@ -58,6 +68,18 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 	}
 }
 
+// createMatchHandler creates a match and prediction records.
+// @Summary Create match
+// @Tags match
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.MatchInfo true "Match payload"
+// @Success 201 {object} schema.Match
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /match [post]
 func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
@@ -88,6 +110,18 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 	c.JSON(http.StatusCreated, match)
 }
 
+// updateMatchHandler updates a match.
+// @Summary Update match
+// @Tags match
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.Match true "Updated match"
+// @Success 202 {object} schema.Match
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /match [put]
 func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
@@ -110,6 +144,16 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 	c.JSON(http.StatusAccepted, updatedMatch)
 }
 
+// deleteMatchHandler deletes a match by ID.
+// @Summary Delete match
+// @Tags match
+// @Security ApiKeyAuth
+// @Param match_id query string true "Match ID"
+// @Success 204 {string} string
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /match [delete]
 func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
@@ -132,6 +176,18 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// getFullMatchesHandler returns full match records for admins.
+// @Summary Get full matches
+// @Tags match
+// @Security ApiKeyAuth
+// @Produce json
+// @Param start_date query string false "Start date (YYYY-MM-DD)"
+// @Param end_date query string false "End date (YYYY-MM-DD)"
+// @Success 200 {array} schema.Match
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /match/full [get]
 func getFullMatchesHandler(p *platform.PABApi, c *gin.Context) {
 	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
