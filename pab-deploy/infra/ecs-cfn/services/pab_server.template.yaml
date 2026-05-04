@@ -110,14 +110,6 @@ Resources:
               Value: 0
             - Name: NULL_PREDICTION_PENALTY
               Value: 10
-            - Name: RABBITMQ_USER
-              Value: guest
-            - Name: RABBITMQ_PASSWORD
-              Value: guest
-            - Name: RABBITMQ_HOST
-              Value: rabbitmq.points-are-bad
-            - Name: RABBITMQ_PORT
-              Value: 5672
             - Name: SQL_USERNAME
               Value: pointsarebad
             - Name: SQL_PASSWORD

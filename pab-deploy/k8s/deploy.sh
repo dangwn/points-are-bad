@@ -4,11 +4,9 @@ sleep 1
 kubectl apply -f ./postgres
 kubectl apply -f ./adminer
 kubectl apply -f ./redis
-kubectl apply -f ./rabbitmq
 sleep 3
 
 kubectl apply -f ./jobs/db-migrations
-kubectl apply -f ./jobs/create-rmq-queues
 sleep 5
 
 kubectl apply -f ./services/email-server

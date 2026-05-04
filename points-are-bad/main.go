@@ -18,7 +18,6 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/gateway"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
-	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 )
 
@@ -40,25 +39,11 @@ func main() {
 	if err != nil {
 		panic("failed to create email handler: " + err.Error())
 	}
+	emailHandler.Run()
 
 	pabConfig := &platform.PABConfig{
-		UseRabbitMQ: true,
-		PublisherConfig: &rabbitmq.PublisherConfig{
-			Username: config.RabbitMQUser,
-			Password: config.RabbitMQPassword,
-			Hostname: config.RabbitMQHost,
-			Port:     config.RabbitMQPort,
-		},
-		ConsumerConfig: &rabbitmq.ConsumerConfig{
-			Username:       config.RabbitMQUser,
-			Password:       config.RabbitMQPassword,
-			Hostname:       config.RabbitMQHost,
-			Port:           config.RabbitMQPort,
-			Queues:         []string{config.VerificationQueueName},
-			Handler:        emailHandler,
-			StartCondition: func() bool { return true },
-		},
-		UseRedis: true,
+		EmailVerifier: emailHandler,
+		UseRedis:      true,
 		RedisConfig: &redis.RedisConfig{
 			Host:     config.RedisHost,
 			Port:     config.RedisPort,

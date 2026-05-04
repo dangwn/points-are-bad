@@ -24,10 +24,6 @@ Parameters:
     Type: String
     Description: Service name for PAB server
 
-  RabbitMQServiceName:
-    Type: String
-    Description: Service name for rabbitmq
-
   RedisServiceName:
     Type: String
     Description: Service name for redis
@@ -92,18 +88,6 @@ Resources:
       HealthCheckCustomConfig:
         FailureThreshold: "1"
 
-  RabbbitMQServiceDiscoveryEntry:
-    Type: AWS::ServiceDiscovery::Service
-    Properties:
-      Name: !Ref RabbitMQServiceName
-      DnsConfig:
-        DnsRecords:
-          - Type: A
-            TTL: "10"
-        NamespaceId: !Ref ServiceDiscoveryNameSpace
-      HealthCheckCustomConfig:
-        FailureThreshold: "1"
-
   RedisServiceDiscoveryEntry:
     Type: AWS::ServiceDiscovery::Service
     Properties:
@@ -129,9 +113,6 @@ Outputs:
 
   PabServerServiceRegistryArn:
     Value: !GetAtt PabServerServiceDiscoveryEntry.Arn
-
-  RabbitMQServiceRegistryArn:
-    Value: !GetAtt RabbbitMQServiceDiscoveryEntry.Arn
 
   RedisServiceRegistryEntryArn:
     Value: !GetAtt RedisServiceDiscoveryEntry.Arn

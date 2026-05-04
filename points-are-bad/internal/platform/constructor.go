@@ -4,7 +4,6 @@ import (
 	"os"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
-	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/requests"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
@@ -35,26 +34,6 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 	engine := createEngine(config.OmitHTTPLogging)
 	logger := logging.NewLogger()
 
-	var publisher rabbitmq.AbstractPublisher
-	if config.UseRabbitMQ {
-		publisher, err = rabbitmq.NewRMQPublisher(config.PublisherConfig)
-	} else {
-		publisher, err = rabbitmq.NewLocalPublisher(1000)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	var consumer rabbitmq.AbstractConsumer
-	if config.UseRabbitMQ {
-		consumer, err = rabbitmq.NewRMQConsumer(config.ConsumerConfig)
-	} else {
-		consumer = rabbitmq.NewLocalConsumer()
-	}
-	if err != nil {
-		return nil, err
-	}
-
 	var redisClient redis.AbstractRedisClient
 	if config.UseRedis {
 		redisClient = redis.NewClient(config.RedisConfig)
@@ -83,8 +62,7 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 
 		Client: requests.BasicClient(),
 
-		Publisher: publisher,
-		Consumer:  consumer,
+		EmailVerifier: config.EmailVerifier,
 
 		Redis: redisClient,
 

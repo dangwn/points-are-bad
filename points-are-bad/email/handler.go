@@ -1,7 +1,7 @@
 package email
 
 import (
-	"encoding/json"
+	"errors"
 
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/credentials"
@@ -9,14 +9,16 @@ import (
 	"github.com/aws/aws-sdk-go/service/ses"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
-	amq "github.com/rabbitmq/amqp091-go"
 )
 
-// EmailDeliveryHandler processes email verification messages from RabbitMQ.
+var errEmailQueueFull = errors.New("email verification queue is full")
+
+// EmailDeliveryHandler processes queued email verification requests.
 type EmailDeliveryHandler struct {
 	emailService AbstractEmailService
 	redis        redis.AbstractRedisClient
 	logger       *logging.Logger
+	queue        chan string
 }
 
 // NewEmailDeliveryHandler creates an EmailDeliveryHandler with the given Redis config.
@@ -42,6 +44,7 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 			emailService: ses.New(sess),
 			redis:        redisClient,
 			logger:       logging.NewLogger(),
+			queue:        make(chan string, emailBufferSize),
 		}, nil
 	}
 
@@ -49,6 +52,7 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 		emailService: &emptyEmailService{},
 		redis:        redisClient,
 		logger:       logging.NewLogger(),
+		queue:        make(chan string, emailBufferSize),
 	}, nil
 }
 
@@ -91,16 +95,27 @@ func (h *EmailDeliveryHandler) createUserToken() string {
 	}
 }
 
-// Handle processes an incoming RabbitMQ delivery containing an email address.
-func (h *EmailDeliveryHandler) Handle(d amq.Delivery) {
-	var message map[string]string
-	if err := json.Unmarshal(d.Body, &message); err != nil {
-		h.logger.Error("Error decoding json:" + err.Error())
-		return
+// Enqueue adds an email verification request to the bounded worker queue.
+func (h *EmailDeliveryHandler) Enqueue(email string) error {
+	select {
+	case h.queue <- email:
+		return nil
+	default:
+		return errEmailQueueFull
 	}
+}
 
-	email, ok := message["email"]
-	if !ok {
+// Run starts the asynchronous queue worker.
+func (h *EmailDeliveryHandler) Run() {
+	go func() {
+		for email := range h.queue {
+			h.process(email)
+		}
+	}()
+}
+
+func (h *EmailDeliveryHandler) process(email string) {
+	if email == "" {
 		h.logger.Error("Message not of correct format")
 		return
 	}

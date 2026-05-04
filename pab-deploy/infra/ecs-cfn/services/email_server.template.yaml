@@ -112,14 +112,6 @@ Resources:
               Value: eu-west-1
             - Name: AWS_SESSION_TOKEN
               Value: session
-            - Name: RABBITMQ_USER
-              Value: guest
-            - Name: RABBITMQ_PASSWORD
-              Value: guest
-            - Name: RABBITMQ_HOST
-              Value: rabbitmq.points-are-bad
-            - Name: RABBITMQ_PORT
-              Value: 5672
             - Name: REDIS_HOST
               Value: redis.points-are-bad
             - Name: REDIS_PORT

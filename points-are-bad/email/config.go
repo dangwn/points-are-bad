@@ -8,6 +8,7 @@ var (
 	isProd           = config.IsProd
 	emailSubject     = config.EmailSubject
 	emailBase        = config.EmailBase
+	emailBufferSize  = config.EmailBufferSize
 	tokenSize        = config.TokenSize
 	chars            = config.Chars
 	senderEmail      = config.SenderEmail

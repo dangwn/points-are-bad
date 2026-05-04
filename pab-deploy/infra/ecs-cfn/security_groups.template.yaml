@@ -30,18 +30,6 @@ Parameters:
     Type: Number
     Default: 9003
 
-  RabbitMQAccessPort:
-    Type: Number
-    Default: 5672
-
-  RabbitMQIngressPort:
-    Type: Number
-    Default: 15672
-
-  RabbitMQLoadBalancerPort:
-    Type: Number
-    Default: 443
-
   RedisAccessPort:
     Type: Number
     Default: 6379
@@ -171,51 +159,6 @@ Resources:
           Value: !Ref AppName
 
   #
-  # RabbitMQ
-  #
-  RabbitMQLoadBalancerSecurityGroup:
-    Type: "AWS::EC2::SecurityGroup"
-    Properties:
-      GroupDescription: "Allow https to rabbitmq load balancer"
-      GroupName: "rabbitmq-load-balancer-sg"
-      VpcId: !Ref VpcId
-      SecurityGroupIngress:
-        - IpProtocol: "tcp"
-          FromPort: !Ref RabbitMQLoadBalancerPort
-          ToPort: !Ref RabbitMQLoadBalancerPort
-          CidrIp: "0.0.0.0/0"
-      Tags:
-        - Key: Appname
-          Value: !Ref AppName
-
-  RabbitMQContainerSecurityGroup:
-    Type: "AWS::EC2::SecurityGroup"
-    Properties:
-      GroupDescription: "Security group for rabbitmq containers"
-      GroupName: "rabbitmq-container-sg"
-      VpcId: !Ref VpcId
-      SecurityGroupIngress:
-        - IpProtocol: "tcp"
-          FromPort: !Ref RabbitMQIngressPort
-          ToPort: !Ref RabbitMQIngressPort
-          SourceSecurityGroupId: !Ref RabbitMQLoadBalancerSecurityGroup
-        - IpProtocol: "tcp"
-          FromPort: !Ref RabbitMQAccessPort
-          ToPort: !Ref RabbitMQAccessPort
-          SourceSecurityGroupId: !Ref AuthServerContainerSecurityGroup
-        - IpProtocol: "tcp"
-          FromPort: !Ref RabbitMQAccessPort
-          ToPort: !Ref RabbitMQAccessPort
-          SourceSecurityGroupId: !Ref EmailServerContainerSecurityGroup
-        - IpProtocol: "tcp"
-          FromPort: !Ref RabbitMQAccessPort
-          ToPort: !Ref RabbitMQAccessPort
-          SourceSecurityGroupId: !Ref MailboxContainerSecurityGroup
-      Tags:
-        - Key: Appname
-          Value: !Ref AppName
-
-  #
   # Redis
   #
   RedisContainerSecurityGroup:
@@ -284,12 +227,6 @@ Outputs:
 
   PabServerContainerSecurityGroup:
     Value: !Ref PabServerContainerSecurityGroup
-
-  RabbitMQLoadBalancerSecurityGroup:
-    Value: !Ref RabbitMQLoadBalancerSecurityGroup
-
-  RabbitMQContainerSecurityGroup:
-    Value: !Ref RabbitMQContainerSecurityGroup
 
   RedisContainerSecurityGroup:
     Value: !Ref RedisContainerSecurityGroup

@@ -9,9 +9,9 @@ Deployment and infrastructure for "Points Are Bad". Contains CloudFormation temp
 - **AWS CloudFormation** -- two stacks: EKS-based (`infra/cfn/`) and ECS-based (`infra/ecs-cfn/`)
 - **Kubernetes** (`k8s/`) -- raw kubectl manifests (no Helm)
 - **Docker Compose** (`local/`) -- local development (ARM-compatible)
-- **Python 3.11** -- one-off jobs (db-migrations, create-admin, create-queues)
+- **Python 3.11** -- one-off jobs (db-migrations, create-admin)
 - **Alembic** -- database migrations
-- **PostgreSQL**, **RabbitMQ**, **Redis**
+- **PostgreSQL**, **Redis**
 
 ## Directory Structure
 
@@ -23,7 +23,6 @@ pab-deploy/
       services/        # Per-service ECS task definitions
   jobs/
     create-admin/      # Creates initial admin user via API
-    create-queues/     # Creates RabbitMQ queues via management API
     db-migrations/     # Alembic autogenerate + upgrade
   k8s/                 # Kubernetes manifests (namespace, services, jobs, storage)
   local/               # Docker Compose for local dev, deploy scripts
@@ -44,9 +43,6 @@ An admin seed user (`admin@points-are-bad.com` / `password`) is inserted on init
 ### Database
 `SQL_USERNAME`, `SQL_PASSWORD`, `SQL_HOST`, `SQL_PORT`, `SQL_DB_NAME`
 
-### RabbitMQ
-`RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `RABBITMQ_HOST`, `RABBITMQ_PORT`
-
 ### Redis
 `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`
 
@@ -57,7 +53,7 @@ An admin seed user (`admin@points-are-bad.com` / `password`) is inserted on init
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_REGION`, `SENDER_EMAIL`, `REDIS_EXP_TIME`, `WEB_HOST_NAME`
 
 ### Application
-`IS_PROD`, `API_PORT`, `FRONTEND_DOMAIN`, `TOP_LEVEL_DOMAIN`, `NULL_PREDICTION_PENALTY`, `VERIFICATION_QUEUE_NAME`
+`IS_PROD`, `API_PORT`, `FRONTEND_DOMAIN`, `TOP_LEVEL_DOMAIN`, `NULL_PREDICTION_PENALTY`
 
 ## Key Conventions
 

@@ -5,7 +5,6 @@ import (
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
-	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/rabbitmq"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/requests"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
@@ -32,8 +31,7 @@ type PABApi struct {
 
 	Client *requests.HTTPClient
 
-	Publisher rabbitmq.AbstractPublisher
-	Consumer  rabbitmq.AbstractConsumer
+	EmailVerifier EmailVerifier
 
 	Redis redis.AbstractRedisClient
 
@@ -89,12 +87,11 @@ func (p *PABApi) Config() *PABConfig {
 	return p.config
 }
 
-// Run starts the HTTP server and the message consumer.
+// Run starts the HTTP server.
 func (p *PABApi) Run(addr ...string) error {
 	if !p.compiled {
 		return errors.PABCompileError("could not run as API not compiled")
 	}
-	p.Consumer.Run()
 	return p.engine.Run(addr...)
 }
 

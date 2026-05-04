@@ -10,8 +10,6 @@ data:
   IS_PROD: "false"
   API_PORT: "9001" # "{{ .Values.backend.authServer.port }}"
   ACCESS_TOKEN_EXPIRE_MINUTES: "30"
-  RABBITMQ_HOST: "rabbitmq-service"
-  RABBITMQ_PORT: "5672"
   REFRESH_TOKEN_EXPIRE_DAYS: "7"
   SQL_HOST: "postgres-service"
   SQL_PORT: "5432"

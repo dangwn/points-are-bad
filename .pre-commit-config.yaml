@@ -13,14 +13,14 @@ repos:
       - &go_hook
         id: go-fmt
         name: go-fmt
-        entry: bash -c 'cd points-are-bad && gofmt -w $(git ls-files "*.go")'
+        entry: bash -c 'cd points-are-bad && gofmt -w .'
         language: system
         pass_filenames: false
         types: [go]
       - <<: *go_hook
         id: go-imports
         name: go-imports
-        entry: bash -c 'cd points-are-bad && goimports -w $(git ls-files "*.go")'
+        entry: bash -c 'cd points-are-bad && goimports -w .'
       - <<: *go_hook
         id: go-mod-tidy
         name: go-mod-tidy

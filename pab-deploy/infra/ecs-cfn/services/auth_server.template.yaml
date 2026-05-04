@@ -112,14 +112,6 @@ Resources:
               Value: access-secret
             - Name: ACCESS_TOKEN_EXPIRE_MINUTES
               Value: 30
-            - Name: RABBITMQ_USER
-              Value: guest
-            - Name: RABBITMQ_PASSWORD
-              Value: guest
-            - Name: RABBITMQ_HOST
-              Value: rabbitmq.points-are-bad
-            - Name: RABBITMQ_PORT
-              Value: 5672
             - Name: REFRESH_TOKEN_EXPIRE_DAYS
               Value: 30
             - Name: REFRESH_TOKEN_SECRET

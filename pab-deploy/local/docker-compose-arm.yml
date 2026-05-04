@@ -154,18 +154,6 @@ services:
       - pab_public
 
   #===========================#
-  #======== RABBITMQ =========#
-  #===========================#
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-      - "5673:5673"
-      - "15672:15672"
-    networks:
-      - pab_public
-
-  #===========================#
   #======== SERVICES =========#
   #===========================#
   points-are-bad:
@@ -173,7 +161,6 @@ services:
       context: ../../points-are-bad
       dockerfile: Dockerfile
     depends_on:
-      - rabbitmq
       - postgres
       - redis
     environment:
@@ -191,10 +178,6 @@ services:
       SQL_HOST: "postgres"
       SQL_PORT: 5432
       SQL_DB_NAME: "db"
-      RABBITMQ_USER: "guest"
-      RABBITMQ_PASSWORD: "guest"
-      RABBITMQ_HOST: "rabbitmq"
-      RABBITMQ_PORT: 5672
       REDIS_HOST: "redis"
       REDIS_PORT: 6379
       REDIS_PASSWORD: ""
@@ -204,7 +187,6 @@ services:
       AWS_REGION: "eu-west-1"
       AWS_SESSION_TOKEN: "session"
       SENDER_EMAIL: "no-reply@pointsarebad.com"
-      VERIFICATION_QUEUE_NAME: "email-verify"
       REDIS_EXP_TIME: 7
       WEB_HOST_NAME: "http://localhost:3000"
     ports:

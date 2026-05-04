@@ -36,18 +36,6 @@ services:
     depends_on:
       - postgres
 
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
-
   points-are-bad:
     build:
       context: ./points-are-bad
@@ -58,8 +46,6 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -75,10 +61,6 @@ services:
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ""
       REDIS_DB: "0"
-      RABBITMQ_USER: guest
-      RABBITMQ_PASSWORD: guest
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
       ACCESS_TOKEN_SECRET: access-secret
       ACCESS_TOKEN_EXPIRE_MINUTES: "30"
       REFRESH_TOKEN_SECRET: refresh-secret
@@ -91,7 +73,6 @@ services:
       AWS_SECRET_ACCESS_KEY: ""
       AWS_REGION: us-east-1
       AWS_SESSION_TOKEN: ""
-      VERIFICATION_QUEUE_NAME: email-verify
       REDIS_EXP_TIME: "7"
       WEB_HOST_NAME: "http://localhost:3000"
 

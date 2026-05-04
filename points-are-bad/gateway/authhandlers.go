@@ -142,8 +142,7 @@ func sendVerificationEmailHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	payload := map[string]string{"email": email.Email}
-	if err := p.Publisher.Send("email-verify", payload, map[string]interface{}{}); err != nil {
+	if err := p.EmailVerifier.Enqueue(email.Email); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return

@@ -38,12 +38,6 @@ var (
 	RedisPassword string = f.GetEnv("REDIS_PASSWORD", "")
 	RedisDB       int    = f.GetEnv("REDIS_DB", 0)
 
-	// RabbitMQ
-	RabbitMQUser     string = f.GetEnv("RABBITMQ_USER", "guest")
-	RabbitMQPassword string = f.GetEnv("RABBITMQ_PASSWORD", "guest")
-	RabbitMQHost     string = f.GetEnv("RABBITMQ_HOST", "localhost")
-	RabbitMQPort     string = f.GetEnv("RABBITMQ_PORT", "5672")
-
 	// Points
 	NullPredictionPenalty int = f.GetEnv("NULL_PREDICTION_PENALTY", 10)
 
@@ -64,9 +58,8 @@ var (
 
 	Chars []rune = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
-	VerificationQueueName string        = f.GetEnv("VERIFICATION_QUEUE_NAME", "email-verify")
-	SignupTokenURL        string        = createSignUpTokenURL()
-	TokenRedisExpTime     time.Duration = redisExpDays()
+	SignupTokenURL    string        = createSignUpTokenURL()
+	TokenRedisExpTime time.Duration = redisExpDays()
 )
 
 func createSignUpTokenURL() string {
