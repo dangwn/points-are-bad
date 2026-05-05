@@ -47,7 +47,9 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({username, isAdmin}) =>
       <Header
         isAdmin={isAdmin}
       />
-      <PredictionsTable predictions={upcomingPredictions}/>
+      {upcomingPredictions.length > 0 && (
+        <PredictionsTable predictions={upcomingPredictions}/>
+      )}
       <ResultsTable predictions={previousPredictions.toReversed()} />
     </div>
   )

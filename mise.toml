@@ -1,2 +1,9 @@
 [tools]
 go = "1.26"
+npm = "11.4.2"
+python = "3.14"
+
+[env]
+NEXT_PUBLIC_CLIENT_HOST = "http://localhost:3000"
+NEXT_PUBLIC_API_HOST = "http://localhost:8000"
+NEXT_PUBLIC_NULL_PREDICTION_PENALTY = "10"

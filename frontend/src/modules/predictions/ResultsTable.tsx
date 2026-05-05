@@ -29,18 +29,22 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
   const [showAll, setShowAll] = useState<boolean>(false)
   const [predsToShow, setPredsToShow] = useState<UserPrediction[]>([])
 
-  const firstDate = predictions[0].match.match_date
+  const firstDate = predictions.length > 0 ? predictions[0].match.match_date : null
 
   useEffect(() => {
+    if (predictions.length === 0) {
+      setPredsToShow([])
+      return
+    }
+
     if (showAll) {
       setPredsToShow(predictions)
     } else {
       setPredsToShow(predictions.filter(
-        (pred) => (pred.match.match_date == firstDate)
+        (pred) => pred.match.match_date === firstDate
       ))
     }
-
-  }, [showAll])
+  }, [showAll, predictions, firstDate])
 
   return (
     <div className={styles.container}>
@@ -57,29 +61,29 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
         <tbody>
           {
             predsToShow.map((prediction, index) => (
-              <>
+              <React.Fragment key={prediction.prediction_id || index}>
                 <tr>
                   <td colSpan={4}>
                     <hr className={styles.hr}/>
                   </td>
                 </tr>
-                <tr key={index * 2}>
+                <tr>
                   <td className={styles.tableElement}>{prediction.match.home}</td>
                   <td className={styles.tableElement}>{displayScore(prediction.home_goals)}</td>
                   <td className={styles.tableElement}>{displayScore(prediction.match.home_goals)}</td>
                   <td className={styles.tableElement} rowSpan={2}>{calculateMatchPoints(prediction)}</td>
                 </tr>
-                <tr key={index * 2 + 1}>
+                <tr>
                   <td className={styles.tableElement}>{prediction.match.away}</td>
                   <td className={styles.tableElement}>{displayScore(prediction.away_goals)}</td>
                   <td className={styles.tableElement}>{displayScore(prediction.match.away_goals)}</td>
                 </tr>
-              </>
+              </React.Fragment>
             ))
           }
         </tbody>
       </table>
-      {!showAll && (
+      {!showAll && predictions.length > 0 && (
         <button onClick={() => setShowAll(true)} className={styles.button}>
           {"Load all"}
         </button>
