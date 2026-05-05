@@ -56,7 +56,10 @@
   margin-top: 4px;
   display: flex;
   justify-content: flex-end;
-  background-color: transparent;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.08);
 }
 
 @media (max-width: 480px) {
