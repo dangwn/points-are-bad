@@ -77,8 +77,7 @@ func getLeaderboardHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /points/calculate [post]
 func calculatePointsHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil || !user.IsAdmin {
+	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -90,5 +89,5 @@ func calculatePointsHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.Status(http.StatusAccepted)
-	p.Logger.Info("User [" + user.Id + "] updated points")
+	p.Logger.Info("Admin updated points")
 }

@@ -1,5 +1,5 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
-import type { AdminUser, AdminUsersApiResponse } from '../types/user';
+import type { AdminCreateUserPayload, AdminUser, AdminUsersApiResponse } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
@@ -176,4 +176,36 @@ export const updateAdminUserPassword = async (email: string, newPassword: string
     }
     throw new Error('Unable to change user password');
   }
+}
+
+export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<AdminUser> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(
+    `${API_HOST}/admin/users`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `${accessToken}`,
+        'Content-Type': 'application/json',
+        'accept': 'application/json'
+      },
+      body: JSON.stringify(payload),
+      credentials: 'include'
+    }
+  );
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error('Please provide valid username, email, and password');
+    }
+    if (response.status === 401) {
+      throw new Error('Admin access required');
+    }
+    if (response.status === 403) {
+      throw new Error('Could not create user (email or username may already exist)');
+    }
+    throw new Error('Unable to create user');
+  }
+
+  return response.json();
 }

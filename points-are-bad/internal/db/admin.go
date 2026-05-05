@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/google/uuid"
 )
 
 // GetAdminUsers returns paginated users for admin views with optional regex search.
@@ -35,4 +36,32 @@ func (d *Driver) UpdatePasswordByEmail(email, new string) error {
 	}
 
 	return nil
+}
+
+// CreateAdminUser creates a new user with a caller-supplied admin flag.
+func (d *Driver) CreateAdminUser(username, email, password string, isAdmin bool) (*s.User, error) {
+	if err := d.verifyNewUser(username, email); err != nil {
+		return nil, err
+	}
+
+	hashedPassword, err := hashPassword(password)
+	if err != nil {
+		return nil, err
+	}
+
+	user := &s.User{
+		Id:             uuid.NewString(),
+		Username:       username,
+		Email:          email,
+		HashedPassword: hashedPassword,
+		IsAdmin:        isAdmin,
+	}
+
+	if result := d.db.Create(user); result.Error != nil {
+		return nil, result.Error
+	} else if result.RowsAffected < 1 {
+		return nil, errors.New("no rows affected when creating admin user")
+	}
+
+	return user, nil
 }

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useInfiniteQuery } from 'react-query';
+import { useInfiniteQuery, useQueryClient } from 'react-query';
 
 import Error from '../shared/Error';
-import { getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
-import type { AdminUser } from '@/types/user';
+import { createAdminUser, getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
+import type { AdminCreateUserPayload, AdminUser } from '@/types/user';
 import styles from '@/styles/admin/UserAdmin.module.css';
 
 interface UserAdminProps {}
@@ -11,13 +11,22 @@ interface UserAdminProps {}
 const USER_PAGE_SIZE = 5;
 
 const UserAdmin: React.FC<UserAdminProps> = ({}) => {
+  const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState<string>('');
   const [searchRegex, setSearchRegex] = useState<string>('');
   const [selectedUserEmail, setSelectedUserEmail] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
+  const [isCreateUserModalOpen, setIsCreateUserModalOpen] = useState<boolean>(false);
   const [passwordError, setPasswordError] = useState<string>('');
-  const [showPasswordUpdated, setShowPasswordUpdated] = useState<boolean>(false);
+  const [createUserError, setCreateUserError] = useState<string>('');
+  const [newUserForm, setNewUserForm] = useState<AdminCreateUserPayload>({
+    username: '',
+    email: '',
+    password: '',
+    is_admin: false
+  });
+  const [toastMessage, setToastMessage] = useState<string>('');
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -28,22 +37,20 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
   }, [searchInput]);
 
   useEffect(() => {
-    if (!isPasswordModalOpen) {
+    if (!isPasswordModalOpen && !isCreateUserModalOpen) {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsPasswordModalOpen(false);
-        setSelectedUserEmail('');
-        setNewPassword('');
-        setPasswordError('');
+        closePasswordModal();
+        closeCreateUserModal();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPasswordModalOpen]);
+  }, [isPasswordModalOpen, isCreateUserModalOpen]);
 
   const regexValidation = useMemo(() => {
     if (searchRegex === '') {
@@ -86,14 +93,34 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
     try {
       await updateAdminUserPassword(selectedUserEmail, newPassword);
-      setNewPassword('');
-      setSelectedUserEmail('');
-      setIsPasswordModalOpen(false);
-      setShowPasswordUpdated(true);
-      setTimeout(() => setShowPasswordUpdated(false), 3500);
+      closePasswordModal();
+      showToast('User password changed successfully.');
     } catch (e: any) {
       setPasswordError(e.message || 'Unable to update password');
     }
+  };
+
+  const closePasswordModal = () => {
+    setIsPasswordModalOpen(false);
+    setSelectedUserEmail('');
+    setNewPassword('');
+    setPasswordError('');
+  };
+
+  const closeCreateUserModal = () => {
+    setIsCreateUserModalOpen(false);
+    setCreateUserError('');
+    setNewUserForm({
+      username: '',
+      email: '',
+      password: '',
+      is_admin: false
+    });
+  };
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setTimeout(() => setToastMessage(''), 3500);
   };
 
   const openPasswordModal = (email: string) => {
@@ -103,18 +130,65 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     setIsPasswordModalOpen(true);
   };
 
+  const handleCreateUser = async () => {
+    setCreateUserError('');
+
+    const username = newUserForm.username.trim();
+    const email = newUserForm.email.trim();
+    const password = newUserForm.password;
+
+    if (!username || !email || !password) {
+      setCreateUserError('Please fill all required fields.');
+      return;
+    }
+
+    if (!email.includes('@')) {
+      setCreateUserError('Please enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setCreateUserError('Password must be at least 8 characters.');
+      return;
+    }
+
+    try {
+      await createAdminUser({
+        username,
+        email,
+        password,
+        is_admin: newUserForm.is_admin
+      });
+      closeCreateUserModal();
+      await queryClient.invalidateQueries('adminUsers');
+      showToast('User created successfully.');
+    } catch (e: any) {
+      setCreateUserError(e?.message || 'Unable to create user');
+    }
+  };
+
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Users</h2>
-      <input
-        className={styles.searchInput}
-        type='text'
-        placeholder='Search users by regex (username/email)'
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className={styles.actionsRow}>
+        <input
+          className={styles.searchInput}
+          type='text'
+          placeholder='Search users by regex (username/email)'
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <button
+          className={styles.button}
+          onClick={() => {
+            setCreateUserError('');
+            setIsCreateUserModalOpen(true);
+          }}
+        >
+          Create User
+        </button>
+      </div>
       {regexValidation.error && <p className={styles.error}>{regexValidation.error}</p>}
-      {passwordError && <p className={styles.error}>{passwordError}</p>}
 
       <table className={styles.table}>
         <thead>
@@ -158,8 +232,8 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         </button>
       )}
 
-      {showPasswordUpdated && (
-        <div className={styles.toast}>User password changed successfully.</div>
+      {toastMessage && (
+        <div className={styles.toast}>{toastMessage}</div>
       )}
 
       {isPasswordModalOpen && (
@@ -184,15 +258,54 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
               </button>
               <button
                 className={styles.button}
-                onClick={() => {
-                  setIsPasswordModalOpen(false);
-                  setSelectedUserEmail('');
-                  setNewPassword('');
-                  setPasswordError('');
-                }}
+                onClick={closePasswordModal}
               >
                 Cancel
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isCreateUserModalOpen && (
+        <div className={styles.modalBackdrop}>
+          <div className={styles.modal}>
+            <h3 className={styles.modalTitle}>Create User</h3>
+            <div className={styles.formGrid}>
+              <input
+                className={styles.input}
+                type='text'
+                placeholder='Username'
+                value={newUserForm.username}
+                onChange={(e) => setNewUserForm((prev) => ({ ...prev, username: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='email'
+                placeholder='Email'
+                value={newUserForm.email}
+                onChange={(e) => setNewUserForm((prev) => ({ ...prev, email: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='password'
+                placeholder='Password'
+                value={newUserForm.password}
+                onChange={(e) => setNewUserForm((prev) => ({ ...prev, password: e.target.value }))}
+              />
+              <label className={styles.checkboxRow}>
+                <input
+                  type='checkbox'
+                  checked={newUserForm.is_admin}
+                  onChange={(e) => setNewUserForm((prev) => ({ ...prev, is_admin: e.target.checked }))}
+                />
+                Admin user
+              </label>
+            </div>
+            {createUserError && <p className={styles.error}>{createUserError}</p>}
+            <div className={styles.modalActions}>
+              <button className={styles.button} onClick={handleCreateUser}>Create</button>
+              <button className={styles.button} onClick={closeCreateUserModal}>Cancel</button>
             </div>
           </div>
         </div>

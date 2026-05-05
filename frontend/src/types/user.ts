@@ -9,6 +9,13 @@ export type AdminUser = {
   points: number
 }
 
+export type AdminCreateUserPayload = {
+  username: string,
+  email: string,
+  password: string,
+  is_admin: boolean
+}
+
 export type AdminUsersApiResponse = {
   data: AdminUser[],
   hasMore: boolean,

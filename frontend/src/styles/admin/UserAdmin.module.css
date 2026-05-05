@@ -13,13 +13,30 @@
 }
 
 .searchInput {
-  width: min(820px, 90%);
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 10px;
   border: 1px solid var(--border-color);
   border-radius: 6px;
   background-color: var(--surface-color);
   color: var(--text-color);
+}
+
+.actionsRow {
+  width: min(1100px, 95%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   margin-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.actionsRow .button {
+  margin-top: 0;
 }
 
 .table {
@@ -42,6 +59,16 @@
 }
 
 .passwordInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+}
+
+.input {
   width: 100%;
   box-sizing: border-box;
   padding: 8px;
@@ -138,6 +165,20 @@
   justify-content: flex-end;
 }
 
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
 .modal .passwordInput {
   background-color: var(--surface-color);
 }
@@ -152,6 +193,15 @@
 }
 
 @media (max-width: 768px) {
+  .actionsRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchInput {
+    width: 100%;
+  }
+
   .table {
     display: block;
     overflow-x: auto;

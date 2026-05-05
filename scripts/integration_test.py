@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -59,6 +60,31 @@ def expect_json_object(response: Response, label: str) -> dict[str, Any]:
             f"{label}: expected JSON object, got {type(payload).__name__}"
         )
     return payload
+
+
+def extract_access_token(response: Response, label: str) -> str:
+    body = expect_json_object(response, label)
+    access_token = body.get("access_token")
+    if not isinstance(access_token, str) or not access_token:
+        raise TestFailure(f"{label}: missing access_token")
+    return access_token
+
+
+def wait_for_api_ready(ctx: TestContext) -> None:
+    deadline = time.time() + 30
+    url = f"{ctx.base_url}/healthz"
+
+    while time.time() < deadline:
+        try:
+            response = requests.get(url, timeout=ctx.timeout_seconds)
+            if response.status_code == 200:
+                return
+        except requests.RequestException:
+            pass
+
+        time.sleep(1)
+
+    raise TestFailure("API did not become ready within 30 seconds")
 
 
 def test_auth_login(ctx: TestContext) -> None:
@@ -366,6 +392,81 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
     expect_status(login_with_original, 202, "POST /auth/login with reverted password")
 
 
+def test_admin_create_user(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/users"
+    username = f"admin-created-{uuid.uuid4().hex[:8]}"
+    email = f"{username}@example.com"
+    password = f"password-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.post(
+        url,
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+            "is_admin": False,
+        },
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "POST /admin/users no auth")
+
+    malformed = ctx.session.post(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, 400, "POST /admin/users malformed JSON")
+
+    created = ctx.session.post(
+        url,
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+            "is_admin": False,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(created, 201, "POST /admin/users valid create")
+
+    created_body = expect_json_object(created, "POST /admin/users valid create")
+    if created_body.get("username") != username or created_body.get("email") != email:
+        raise TestFailure(
+            "POST /admin/users valid create: expected username/email in response"
+        )
+
+    login_created = requests.post(
+        f"{ctx.base_url}/auth/login",
+        json={"email": email, "password": password},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(login_created, 202, "POST /auth/login with admin-created user")
+
+    duplicate = ctx.session.post(
+        url,
+        json={
+            "username": username,
+            "email": email,
+            "password": password,
+            "is_admin": False,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(duplicate, 403, "POST /admin/users duplicate user")
+
+    created_access_token = extract_access_token(login_created, "admin-created user login")
+    cleanup_session = requests.Session()
+    cleanup = cleanup_session.delete(
+        f"{ctx.base_url}/auth/delete",
+        headers={"Authorization": created_access_token},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(cleanup, 204, "DELETE /auth/delete admin-created user cleanup")
+
+
 def test_match_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
 
@@ -612,6 +713,7 @@ def build_context() -> TestContext:
 
 def main() -> int:
     ctx = build_context()
+    wait_for_api_ready(ctx)
 
     tests: list[tuple[str, TestFn]] = [
         ("auth_login", test_auth_login),
@@ -622,6 +724,7 @@ def main() -> int:
         ("auth_delete", test_auth_delete),
         ("admin_users", test_admin_users),
         ("admin_update_user_password", test_admin_update_user_password),
+        ("admin_create_user", test_admin_create_user),
         ("match_get", test_match_get),
         ("match_create", test_match_create),
         ("match_update", test_match_update),

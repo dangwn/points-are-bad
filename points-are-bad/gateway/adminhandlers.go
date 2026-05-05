@@ -25,8 +25,7 @@ const maxAdminUserSearchLength = 256
 // @Failure 500 {string} string
 // @Router /admin/users [get]
 func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil || !user.IsAdmin {
+	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -75,8 +74,7 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /admin/users/password [put]
 func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil || !user.IsAdmin {
+	if !IsCurrentUserAdmin(c) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -100,4 +98,58 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.Status(http.StatusAccepted)
+}
+
+// createAdminUserHandler creates a user directly from admin tooling.
+// @Summary Admin create user
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.AdminCreateUser true "Admin create user payload"
+// @Success 201 {object} schema.AdminUser
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 403 {string} string
+// @Failure 500 {string} string
+// @Router /admin/users [post]
+func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	var payload schema.AdminCreateUser
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if payload.Username == "" || payload.Email == "" || payload.Password == "" {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	user, err := p.Driver.CreateAdminUser(payload.Username, payload.Email, payload.Password, payload.IsAdmin)
+	if err != nil {
+		c.AbortWithStatus(http.StatusForbidden)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if err := p.Driver.PopulatePredictionsByUserId(user.Id); err != nil {
+		if delErr := p.Driver.DeleteUserById(user.Id); delErr != nil {
+			p.Logger.Debug(delErr)
+		}
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, schema.AdminUser{
+		Username: user.Username,
+		Email:    user.Email,
+		Points:   user.Points,
+	})
 }

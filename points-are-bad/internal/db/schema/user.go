@@ -24,6 +24,13 @@ type AdminUpdatePassword struct {
 	NewPassword string `json:"new_password"`
 }
 
+type AdminCreateUser struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	IsAdmin  bool   `json:"is_admin"`
+}
+
 type AdminUser struct {
 	Username string `json:"username"`
 	Email    string `json:"email"`
