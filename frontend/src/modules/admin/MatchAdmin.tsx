@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 
 import Loading from '../shared/Loading';
-import Error from '../shared/Error';
+import ErrorComponent from '../shared/Error';
 import {
   createMatch,
   deleteMatch,
@@ -218,7 +218,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   };
 
   if (isError) {
-    return <Error />
+    return <ErrorComponent />
   }
 
   return (
