@@ -53,6 +53,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
             <DropdownButton text='Settings' onClick={() => router.push('/settings')} />
             <DropdownButton text='Predictions' onClick={() => router.push('/predictions')} />
             <DropdownButton text='Leaderboard' onClick={() => router.push('/leaderboard')} />
+            <DropdownButton text='Rules' onClick={() => router.push('/rules')} />
             {
               isAdmin && (
               <DropdownButton text='Admin' onClick={() => router.push('/admin')} />

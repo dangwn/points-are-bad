@@ -1,0 +1,66 @@
+import React from 'react';
+
+import Header from '../shared/Header';
+import withUser from '../auth/withUser';
+
+import {
+  NULL_PREDICTION_PENALTY,
+  PREDICTION_CUTOFF_TIMESTAMP_UTC
+} from '@/lib/constants';
+import styles from '@/styles/RulesPage.module.css';
+
+interface RulesPageProps {
+  username: string,
+  isAdmin: boolean
+}
+
+const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
+  return (
+    <div>
+      <Header isAdmin={isAdmin} />
+      <main className={styles.container}>
+        <section className={styles.card}>
+          <h1 className={styles.title}>Rules</h1>
+          <p className={styles.intro}>
+            Predict match scores before kickoff day closes, keep your total as low as possible,
+            and climb the leaderboard.
+          </p>
+
+          <h2 className={styles.heading}>How To Play</h2>
+          <ul className={styles.list}>
+            <li>Enter a home and away score for each match.</li>
+            <li>Predictions lock at <strong>{PREDICTION_CUTOFF_TIMESTAMP_UTC}</strong>.</li>
+            <li>Lower points are better.</li>
+          </ul>
+
+          <h2 className={styles.heading}>How Points Work</h2>
+          <p className={styles.bodyText}>
+            For each match, your points are how far your prediction is from the real score.
+            We compare both teams, then add the two gaps together.
+          </p>
+          <p className={styles.bodyText}>
+            Exact prediction = <strong>0 points</strong> (best possible result).
+          </p>
+
+          <h3 className={styles.subHeading}>Example</h3>
+          <p className={styles.bodyText}>
+            You predict <strong>2-1</strong>. The match ends <strong>1-1</strong>.
+          </p>
+          <ul className={styles.list}>
+            <li>Home team gap: 1 goal</li>
+            <li>Away team gap: 0 goals</li>
+            <li>Total for that match: <strong>1 point</strong></li>
+          </ul>
+
+          <h2 className={styles.heading}>Missed Predictions</h2>
+          <p className={styles.bodyText}>
+            If you do not submit a prediction for a match, you receive a fixed penalty of{' '}
+            <strong>{NULL_PREDICTION_PENALTY}</strong> points for that match.
+          </p>
+        </section>
+      </main>
+    </div>
+  )
+}
+
+export default withUser(RulesPage);
