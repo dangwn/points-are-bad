@@ -19,6 +19,23 @@ type ComparePassword struct {
 	NewPassword     string `json:"new_password"`
 }
 
+type AdminUpdatePassword struct {
+	Email       string `json:"email"`
+	NewPassword string `json:"new_password"`
+}
+
+type AdminUser struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Points   int    `json:"points"`
+}
+
+type AdminUserQuery struct {
+	Limit  int    `json:"limit" query:"limit" form:"limit"`
+	Offset int    `json:"offset" query:"offset" form:"offset"`
+	Search string `json:"search" query:"search" form:"search"`
+}
+
 type SessionUser struct {
 	Id       string `json:"user_id" gorm:"primarykey;column:user_id"`
 	Username string `json:"username"`

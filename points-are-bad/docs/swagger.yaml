@@ -14,6 +14,22 @@ definitions:
       id:
         type: string
     type: object
+  schema.AdminUpdatePassword:
+    properties:
+      email:
+        type: string
+      new_password:
+        type: string
+    type: object
+  schema.AdminUser:
+    properties:
+      email:
+        type: string
+      points:
+        type: integer
+      username:
+        type: string
+    type: object
   schema.ComparePassword:
     properties:
       new_password:
@@ -132,6 +148,80 @@ info:
   title: Points Are Bad API
   version: "1.0"
 paths:
+  /admin/users:
+    get:
+      parameters:
+      - description: Result limit
+        in: query
+        name: limit
+        type: integer
+      - description: Result offset
+        in: query
+        name: offset
+        type: integer
+      - description: Regex search for username/email
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.AdminUser'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get admin users
+      tags:
+      - admin
+  /admin/users/password:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Admin password update payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.AdminUpdatePassword'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Admin update user password
+      tags:
+      - admin
   /auth/create:
     post:
       consumes:

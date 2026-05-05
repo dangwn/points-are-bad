@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import { useMutation, useQueryClient } from 'react-query';
 
 import { deleteAccessToken } from '@/lib/accessToken';
-import { CLIENT_HOST } from '@/lib/constants';
 import styles from '@/styles/Header.module.css';
 
 interface DropdownButtonProps {
@@ -56,7 +55,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
             <DropdownButton text='Leaderboard' onClick={() => router.push('/leaderboard')} />
             {
               isAdmin && (
-              <DropdownButton text='Admin' onClick={() => window.open(`${CLIENT_HOST}/admin`,'_blank')} />
+              <DropdownButton text='Admin' onClick={() => router.push('/admin')} />
             )}
             <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>Logout</button>
           </div>

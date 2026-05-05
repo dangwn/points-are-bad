@@ -34,6 +34,10 @@ repos:
         name: go-build
         entry: bash -c 'cd points-are-bad && go build ./...'
       - <<: *go_hook
+        id: swagger-docs
+        name: swagger-docs
+        entry: bash -c 'cd points-are-bad && swag init -g main.go -o docs'
+      - <<: *go_hook
         id: golangci-lint
         name: golangci-lint
         entry: bash -c 'cd points-are-bad && golangci-lint run'

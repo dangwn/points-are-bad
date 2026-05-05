@@ -74,6 +74,8 @@ All routes are registered in `gateway/router.go`:
 | POST | /points/calculate | Admin | Recalculate all points |
 | GET | /prediction | JWT | Get current user's predictions |
 | PUT | /prediction | JWT | Update predictions |
+| GET | /admin/users | Admin | List users (username, email, points) with regex search + pagination |
+| PUT | /admin/users/password | Admin | Update a user's password by email |
 | GET | /healthz | No | Health check |
 | GET | /swagger/*any | No | Swagger UI |
 

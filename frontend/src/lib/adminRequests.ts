@@ -1,4 +1,5 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
+import type { AdminUser, AdminUsersApiResponse } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
@@ -110,4 +111,69 @@ export const deleteMatch = async (matchId: number): Promise<void> => {
   if (!response.ok) {
     throw new Error('Could not delete match');
   };
+}
+
+export const getAdminUsers = async (pageIndex: number, pageSize: number, search: string): Promise<AdminUsersApiResponse> => {
+  const accessToken: string = getAccessToken();
+  const offset: number = pageIndex * pageSize;
+  const queryParamsString: string = new URLSearchParams({
+    limit: String(pageSize),
+    offset: String(offset),
+    search
+  }).toString();
+
+  const response: Response = await fetch(
+    `${API_HOST}/admin/users?${queryParamsString}`,
+    {
+      headers: {
+        'Authorization': `${accessToken}`,
+        'accept': 'application/json'
+      },
+      credentials: 'include'
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Error fetching admin users');
+  }
+
+  const data: AdminUser[] = await response.json();
+  return {
+    data,
+    hasMore: data.length >= pageSize,
+    pageIndex
+  }
+}
+
+export const updateAdminUserPassword = async (email: string, newPassword: string): Promise<void> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(
+    `${API_HOST}/admin/users/password`,
+    {
+      method: 'PUT',
+      headers: {
+        'Authorization': `${accessToken}`,
+        'Content-Type': 'application/json',
+        'accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email,
+        new_password: newPassword
+      }),
+      credentials: 'include'
+    }
+  );
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error('Invalid email or password format');
+    }
+    if (response.status === 403) {
+      throw new Error('Unable to update password for this user');
+    }
+    if (response.status === 401) {
+      throw new Error('Admin access required');
+    }
+    throw new Error('Unable to change user password');
+  }
 }

@@ -4,6 +4,7 @@ import { useQuery } from 'react-query';
 
 import withUser from '../auth/withUser';
 import MatchAdmin from './MatchAdmin';
+import UserAdmin from './UserAdmin';
 import Error from '../shared/Error';
 import Loading from '../shared/Loading';
 import { getSessionUser } from '@/lib/requests';
@@ -74,6 +75,10 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
       {
         (adminState === 'match') &&
         <MatchAdmin />
+      }
+      {
+        (adminState === 'user') &&
+        <UserAdmin />
       }
       {showPointsUpdated && (
         <div className={styles.toast}>Points have been recalculated.</div>

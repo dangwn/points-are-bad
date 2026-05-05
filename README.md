@@ -1,126 +1,90 @@
 # Points Are Bad
 
-A score-prediction web app where users predict football match scores, earn points, and compete on a leaderboard.
+![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white) ![Next.js](https://img.shields.io/badge/Next.js-13-000000?logo=nextdotjs&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 
-## Architecture
+Predict scores. Climb the table. Defend your bragging rights.
 
-| Component | Directory | Tech |
-|---|---|---|
-| **API** | `points-are-bad/` | Go, Gin, GORM, PostgreSQL, Redis |
-| **Frontend** | `frontend/` | Next.js, TypeScript, React Query |
-| **Deploy** | `pab-deploy/` | CloudFormation, Kubernetes, Docker Compose |
+Points Are Bad is a football score-prediction app where users forecast match results, earn points, and compete on the leaderboard.
 
-## Running Locally
+---
 
-### Prerequisites
+## Repo Layout
 
-- Docker and Docker Compose
-- Go 1.26+ (for development)
-- Node.js (for frontend development)
-- [pre-commit](https://pre-commit.com/) (for git hooks)
+- `frontend/` - Next.js client app
+- `points-are-bad/` - Go API (Gin + Postgres + Redis)
+- `pab-deploy/` - deploy + infra assets (K8s, CloudFormation, local scripts)
 
-### Docker Compose
+---
 
-Start all services (API on port 8000, Postgres, Redis, Adminer):
+## Quick Start (Local)
+
+Prereqs: Docker, Node.js, Go.
+
+1) Start the local stack (API + Postgres + Redis + Adminer):
 
 ```bash
 docker compose up --build
 ```
 
-This will:
-- Build the Go API from `points-are-bad/Dockerfile`
-- Start PostgreSQL (port 5432) and run the schema init script
-- Start Redis (port 6379)
-- Start Adminer (port 8888) for database inspection
-- Wait for all dependencies to be healthy before starting the API
+2) Open:
 
-The API will be available at `http://localhost:8000`. Swagger docs at `http://localhost:8000/swagger/index.html`.
+- API: `http://localhost:8000`
+- Swagger: `http://localhost:8000/swagger/index.html`
+- Adminer: `http://localhost:8888`
 
-To stop:
+3) Stop:
 
 ```bash
 docker compose down
 ```
 
-To stop and remove persisted data:
+Remove data too:
 
 ```bash
 docker compose down -v
 ```
 
-### Default Credentials
+Default admin login: `admin@points-are-bad.com` / `password`
 
-| Service | Username | Password |
-|---|---|---|
-| PostgreSQL | `test` | `password` |
-| Admin user | `admin@points-are-bad.com` | `password` |
+---
 
-## Integration Testing
+## Integration Test
 
-The repository includes a full-stack API integration script at `scripts/integration_test.py`.
-
-### What it covers
-
-- Logs in first and reuses both the access token and refresh cookie across requests
-- Exercises auth, match, points, prediction, and platform endpoints
-- Verifies multiple expected response codes per endpoint (for example: unauthorized, bad request, success)
-- Skips signup/email verification endpoints (`/auth/verify`, `/auth/create`)
-- Includes `auth/delete` coverage and verifies deleting the only admin user is forbidden
-
-### Run the integration script
-
-Start the stack first:
+Run after the stack is up:
 
 ```bash
-docker compose up --build
+uv run --with requests python scripts/integration_test.py
 ```
 
-Then run:
+The script validates auth, matches, points, predictions, and admin endpoints.
+
+---
+
+## Common Dev Commands
+
+Frontend (`frontend/`):
 
 ```bash
-python scripts/integration_test.py
+npm run dev
+npm run lint
 ```
 
-The script exits with code `0` on success and non-zero on failure.
-
-### Optional environment variables
-
-- `API_BASE_URL` (default: `http://localhost:8000`)
-- `ADMIN_EMAIL` (default: `admin@points-are-bad.com`)
-- `ADMIN_PASSWORD` (default: `password`)
-- `REFRESH_COOKIE_NAME` (default: `X-Refresh-Token`)
-- `REQUEST_TIMEOUT_SECONDS` (default: `10`)
-
-## Pre-commit Hooks
-
-### Setup
+API (`points-are-bad/`):
 
 ```bash
-pip install pre-commit
+go build ./...
+go vet ./...
+```
+
+---
+
+## Pre-commit
+
+Install hooks:
+
+```bash
 pre-commit install
 ```
-
-### Required Tools
-
-The Go hooks need these tools installed locally:
-
-```bash
-go install golang.org/x/tools/cmd/goimports@latest
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-```
-
-### Hooks
-
-Hooks run automatically on `git commit` for staged Go files:
-
-| Hook | Description |
-|---|---|
-| `go-fmt` | Formats Go source with `gofmt` |
-| `go-imports` | Organizes imports with `goimports` |
-| `go-mod-tidy` | Cleans up `go.mod` / `go.sum` |
-| `go-vet` | Static analysis |
-| `go-build` | Verifies compilation |
-| `golangci-lint` | Lints with `.golangci.yml` config |
 
 Run all hooks manually:
 
@@ -128,8 +92,4 @@ Run all hooks manually:
 pre-commit run --all-files
 ```
 
-Run a specific hook:
-
-```bash
-pre-commit run go-vet --all-files
-```
+Hooks include Go formatting/lint/build checks and Swagger docs generation.

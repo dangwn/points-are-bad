@@ -58,3 +58,5 @@ Defined in `src/lib/constants.ts`:
 - **Path aliases**: `@/*` maps to `./src/*`.
 - **Types**: API shapes in `src/types/`. PascalCase names, snake_case fields matching the backend.
 - **Admin gating**: Admin pages check `is_admin` from the session user and render an error component if not admin.
+- **Admin users UI**: `src/modules/admin/UserAdmin.tsx` supports regex search, paged loading in groups of 5, and admin password updates via modal popup.
+- **Header admin nav**: The menu `Admin` action uses in-app navigation (`router.push('/admin')`) instead of opening a new tab.

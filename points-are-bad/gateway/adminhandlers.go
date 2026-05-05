@@ -1,0 +1,103 @@
+package gateway
+
+import (
+	"net/http"
+	"regexp"
+
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/gin-gonic/gin"
+)
+
+const maxAdminUserSearchLength = 256
+
+// getAdminUsersHandler returns paginated users for admin tooling with optional regex search.
+// @Summary Get admin users
+// @Tags admin
+// @Security ApiKeyAuth
+// @Produce json
+// @Param limit query int false "Result limit"
+// @Param offset query int false "Result offset"
+// @Param search query string false "Regex search for username/email"
+// @Success 200 {array} schema.AdminUser
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /admin/users [get]
+func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
+	user, err := GetCurrentUser(c)
+	if err != nil || !user.IsAdmin {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	var query schema.AdminUserQuery
+	if err := c.BindQuery(&query); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if query.Limit == 0 {
+		query.Limit = 5
+	}
+	if query.Search != "" {
+		if len(query.Search) > maxAdminUserSearchLength {
+			c.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		if _, err := regexp.Compile(query.Search); err != nil {
+			c.AbortWithStatus(http.StatusBadRequest)
+			p.Logger.Debug(err)
+			return
+		}
+	}
+
+	adminUsers, err := p.Driver.GetAdminUsers(query.Limit, query.Offset, query.Search)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, adminUsers)
+}
+
+// updateAdminUserPasswordHandler updates a user's password by email for admin tooling.
+// @Summary Admin update user password
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept json
+// @Param payload body schema.AdminUpdatePassword true "Admin password update payload"
+// @Success 202 {string} string
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 403 {string} string
+// @Router /admin/users/password [put]
+func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
+	user, err := GetCurrentUser(c)
+	if err != nil || !user.IsAdmin {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	var payload schema.AdminUpdatePassword
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if payload.Email == "" || payload.NewPassword == "" {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	if err := p.Driver.UpdatePasswordByEmail(payload.Email, payload.NewPassword); err != nil {
+		c.AbortWithStatus(http.StatusForbidden)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.Status(http.StatusAccepted)
+}

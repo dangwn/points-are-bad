@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import uuid
 from dataclasses import dataclass
@@ -238,6 +239,131 @@ def test_auth_delete(ctx: TestContext) -> None:
         url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
     )
     expect_status(forbidden, 403, "DELETE /auth/delete only-admin deletion blocked")
+
+
+def test_admin_users(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/users"
+
+    unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(unauthorized, 401, "GET /admin/users no auth")
+
+    valid = ctx.session.get(
+        url,
+        params={"limit": 5, "offset": 0},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "GET /admin/users valid query")
+
+    try:
+        users = valid.json()
+    except ValueError as exc:
+        raise TestFailure(
+            f"GET /admin/users valid query: response body is not valid JSON: {valid.text!r}"
+        ) from exc
+
+    if not isinstance(users, list):
+        raise TestFailure("GET /admin/users valid query: expected JSON array")
+    if len(users) > 5:
+        raise TestFailure(
+            "GET /admin/users valid query: returned more than requested limit"
+        )
+
+    for user in users:
+        if not isinstance(user, dict):
+            raise TestFailure("GET /admin/users valid query: user row is not an object")
+        if "username" not in user or "email" not in user or "points" not in user:
+            raise TestFailure(
+                "GET /admin/users valid query: missing username/email/points fields"
+            )
+
+    regex_query = re.escape(ctx.admin_email)
+    filtered = ctx.session.get(
+        url,
+        params={"limit": 5, "offset": 0, "search": regex_query},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(filtered, 200, "GET /admin/users regex filter")
+    filtered_users = filtered.json()
+    if not isinstance(filtered_users, list):
+        raise TestFailure("GET /admin/users regex filter: expected JSON array")
+    if not any(
+        isinstance(user, dict) and user.get("email") == ctx.admin_email
+        for user in filtered_users
+    ):
+        raise TestFailure(
+            "GET /admin/users regex filter: expected admin user in results"
+        )
+
+    invalid_regex = ctx.session.get(
+        url,
+        params={"search": "("},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(invalid_regex, 400, "GET /admin/users invalid regex")
+
+    paged = ctx.session.get(
+        url,
+        params={"limit": 1, "offset": 1},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(paged, 200, "GET /admin/users pagination query")
+
+
+def test_admin_update_user_password(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/users/password"
+    temporary_password = f"password-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.put(
+        url,
+        json={"email": ctx.admin_email, "new_password": temporary_password},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "PUT /admin/users/password no auth")
+
+    malformed = ctx.session.put(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, 400, "PUT /admin/users/password malformed JSON")
+
+    changed = ctx.session.put(
+        url,
+        json={"email": ctx.admin_email, "new_password": temporary_password},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(changed, 202, "PUT /admin/users/password valid update")
+
+    login_with_new = requests.post(
+        f"{ctx.base_url}/auth/login",
+        json={"email": ctx.admin_email, "password": temporary_password},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(login_with_new, 202, "POST /auth/login with admin-reset password")
+
+    reverted = ctx.session.put(
+        url,
+        json={
+            "email": ctx.admin_email,
+            "new_password": ctx.original_admin_password,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(reverted, 202, "PUT /admin/users/password revert update")
+
+    login_with_original = requests.post(
+        f"{ctx.base_url}/auth/login",
+        json={"email": ctx.admin_email, "password": ctx.original_admin_password},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(login_with_original, 202, "POST /auth/login with reverted password")
 
 
 def test_match_get(ctx: TestContext) -> None:
@@ -494,6 +620,8 @@ def main() -> int:
         ("auth_update_username", test_auth_update_username),
         ("auth_update_password", test_auth_update_password),
         ("auth_delete", test_auth_delete),
+        ("admin_users", test_admin_users),
+        ("admin_update_user_password", test_admin_update_user_password),
         ("match_get", test_match_get),
         ("match_create", test_match_create),
         ("match_update", test_match_update),
