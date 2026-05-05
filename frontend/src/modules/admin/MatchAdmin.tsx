@@ -1,23 +1,217 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 
-import MatchEditingTable from './match/MatchEditingTable';
-import CreateMatchPanel from './match/CreateMatchPanel';
 import Loading from '../shared/Loading';
 import Error from '../shared/Error';
-import { getFullMatches } from '@/lib/adminRequests';
+import {
+  createMatch,
+  deleteMatch,
+  getFullMatches,
+  updateMatch
+} from '@/lib/adminRequests';
 import { QUERY_OPTIONS } from '@/lib/constants';
 import styles from '@/styles/admin/MatchAdmin.module.css';
-import type { MatchWithId } from '@/types/match';
+import type { MatchWithId, MatchWithoutGoals } from '@/types/match';
 
 interface MatchAdminProps {}
 
+type MatchEditForm = {
+  match_id: number,
+  home: string,
+  away: string,
+  match_date: string,
+  home_goals: string,
+  away_goals: string
+}
+
+const buildEditForm = (match: MatchWithId): MatchEditForm => {
+  return {
+    match_id: match.match_id,
+    home: match.home,
+    away: match.away,
+    match_date: match.match_date,
+    home_goals: (match.home_goals === null || Number.isNaN(match.home_goals)) ? '' : String(match.home_goals),
+    away_goals: (match.away_goals === null || Number.isNaN(match.away_goals)) ? '' : String(match.away_goals)
+  }
+}
+
+const parseGoalsInput = (value: string): number|null => {
+  const trimmedValue = value.trim();
+  if (trimmedValue === '') {
+    return null;
+  }
+
+  const parsedValue = Number(trimmedValue);
+  if (!Number.isInteger(parsedValue) || parsedValue < 0) {
+    throw new Error('Goals must be a whole number or empty.');
+  }
+
+  return parsedValue;
+}
+
 const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
+  const [matches, setMatches] = useState<MatchWithId[]>([]);
+  const [searchInput, setSearchInput] = useState<string>('');
+  const [searchRegex, setSearchRegex] = useState<string>('');
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [selectedMatchForm, setSelectedMatchForm] = useState<MatchEditForm|null>(null);
+  const [newMatchForm, setNewMatchForm] = useState<MatchWithoutGoals>({
+    home: '',
+    away: '',
+    match_date: ''
+  });
+  const [message, setMessage] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState<string>('');
+
   const { data, isLoading, isError } = useQuery(
     'allMatches',
     async () => getFullMatches(),
     QUERY_OPTIONS
   );
+
+  useEffect(() => {
+    setMatches(data || []);
+  }, [data]);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setSearchRegex(searchInput);
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!isEditModalOpen && !isCreateModalOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsEditModalOpen(false);
+        setIsCreateModalOpen(false);
+        setSelectedMatchForm(null);
+        setErrorMessage('');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isEditModalOpen, isCreateModalOpen]);
+
+  const regexValidation = useMemo(() => {
+    if (searchRegex === '') {
+      return { isValid: true, error: '' }
+    }
+
+    try {
+      new RegExp(searchRegex, 'i');
+      return { isValid: true, error: '' }
+    } catch {
+      return { isValid: false, error: 'Invalid regex pattern' }
+    }
+  }, [searchRegex]);
+
+  const filteredMatches = useMemo(() => {
+    if (!regexValidation.isValid || searchRegex === '') {
+      return matches;
+    }
+
+    const regex = new RegExp(searchRegex, 'i');
+    return matches.filter((match) => {
+      return regex.test(match.home) || regex.test(match.away) || regex.test(match.match_date);
+    });
+  }, [matches, regexValidation.isValid, searchRegex]);
+
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setSelectedMatchForm(null);
+    setErrorMessage('');
+  }
+
+  const closeCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setNewMatchForm({ home: '', away: '', match_date: '' });
+    setErrorMessage('');
+  }
+
+  const showToast = (newMessage: string) => {
+    setMessage(newMessage);
+    setTimeout(() => setMessage(''), 3500);
+  }
+
+  const handleOpenEditModal = (match: MatchWithId) => {
+    setSelectedMatchForm(buildEditForm(match));
+    setErrorMessage('');
+    setIsEditModalOpen(true);
+  }
+
+  const handleUpdateMatch = async () => {
+    if (!selectedMatchForm) {
+      return;
+    }
+
+    if (!selectedMatchForm.home.trim() || !selectedMatchForm.away.trim() || !selectedMatchForm.match_date) {
+      setErrorMessage('Please fill all required fields.');
+      return;
+    }
+
+    try {
+      const payload: MatchWithId = {
+        match_id: selectedMatchForm.match_id,
+        home: selectedMatchForm.home.trim(),
+        away: selectedMatchForm.away.trim(),
+        match_date: selectedMatchForm.match_date,
+        home_goals: parseGoalsInput(selectedMatchForm.home_goals),
+        away_goals: parseGoalsInput(selectedMatchForm.away_goals)
+      };
+
+      const updatedMatch = await updateMatch(payload);
+      setMatches((prev) => prev.map((match) => (
+        match.match_id === updatedMatch.match_id ? updatedMatch : match
+      )));
+      closeEditModal();
+      showToast('Match updated successfully.');
+    } catch (e: any) {
+      setErrorMessage(e?.message || 'Could not update match.');
+    }
+  }
+
+  const handleDeleteMatch = async () => {
+    if (!selectedMatchForm) {
+      return;
+    }
+
+    try {
+      await deleteMatch(selectedMatchForm.match_id);
+      setMatches((prev) => prev.filter((match) => match.match_id !== selectedMatchForm.match_id));
+      closeEditModal();
+      showToast('Match deleted successfully.');
+    } catch {
+      setErrorMessage('Could not delete match.');
+    }
+  }
+
+  const handleCreateMatch = async () => {
+    if (!newMatchForm.home.trim() || !newMatchForm.away.trim() || !newMatchForm.match_date) {
+      setErrorMessage('Please fill all required fields.');
+      return;
+    }
+
+    try {
+      const createdMatch = await createMatch({
+        home: newMatchForm.home.trim(),
+        away: newMatchForm.away.trim(),
+        match_date: newMatchForm.match_date
+      });
+      setMatches((prev) => [createdMatch, ...prev]);
+      closeCreateModal();
+      showToast('Match created successfully.');
+    } catch {
+      setErrorMessage('Could not create match.');
+    }
+  }
 
   if (isLoading) {
     return <Loading />
@@ -27,13 +221,160 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     return <Error />
   }
 
-  const Matches: MatchWithId[] = data || [];
-
   return (
     <div className={styles.container}>
-      <MatchEditingTable inputMatchData={Matches} />
-      <hr className={styles.hr}></hr>
-      <CreateMatchPanel />
+      <h2 className={styles.tableTitle}>Matches</h2>
+
+      <div className={styles.actionsRow}>
+        <input
+          className={styles.searchInput}
+          type='text'
+          placeholder='Search matches by regex (home/away/date)'
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <button
+          className={styles.button}
+          onClick={() => {
+            setErrorMessage('');
+            setIsCreateModalOpen(true);
+          }}
+        >
+          Create Match
+        </button>
+      </div>
+
+      {regexValidation.error && <p className={styles.errorText}>{regexValidation.error}</p>}
+
+      <div className={styles.tableWrapper}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th className={styles.tableHead}>Home</th>
+              <th className={styles.tableHead}>Home Goals</th>
+              <th className={styles.tableHead}>Match Date</th>
+              <th className={styles.tableHead}>Away Goals</th>
+              <th className={styles.tableHead}>Away</th>
+              <th className={styles.tableHead}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredMatches.map((match) => (
+              <tr key={match.match_id}>
+                <td className={styles.tableElement}>{match.home}</td>
+                <td className={styles.tableElement}>{match.home_goals ?? '-'}</td>
+                <td className={styles.tableElement}>{match.match_date}</td>
+                <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
+                <td className={styles.tableElement}>{match.away}</td>
+                <td className={styles.tableElement}>
+                  <button className={styles.button} onClick={() => handleOpenEditModal(match)}>
+                    Edit Match
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {filteredMatches.length === 0 && regexValidation.isValid && (
+        <p className={styles.empty}>No matches found.</p>
+      )}
+
+      {message && (
+        <div className={styles.toast}>{message}</div>
+      )}
+
+      {isEditModalOpen && selectedMatchForm && (
+        <div className={styles.modalBackdrop}>
+          <div className={styles.modal}>
+            <h3 className={styles.modalTitle}>Edit Match</h3>
+            <div className={styles.formGrid}>
+              <input
+                className={styles.input}
+                type='text'
+                placeholder='Home'
+                value={selectedMatchForm.home}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, home: e.target.value } : null)}
+              />
+              <input
+                className={styles.input}
+                type='number'
+                min={0}
+                placeholder='Home goals'
+                value={selectedMatchForm.home_goals}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, home_goals: e.target.value } : null)}
+              />
+              <input
+                className={styles.input}
+                type='date'
+                value={selectedMatchForm.match_date}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, match_date: e.target.value } : null)}
+              />
+              <input
+                className={styles.input}
+                type='number'
+                min={0}
+                placeholder='Away goals'
+                value={selectedMatchForm.away_goals}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, away_goals: e.target.value } : null)}
+              />
+              <input
+                className={styles.input}
+                type='text'
+                placeholder='Away'
+                value={selectedMatchForm.away}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, away: e.target.value } : null)}
+              />
+            </div>
+
+            {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
+
+            <div className={styles.modalActions}>
+              <button className={styles.button} onClick={handleUpdateMatch}>Save Changes</button>
+              <button className={styles.button} onClick={handleDeleteMatch}>Delete Match</button>
+              <button className={styles.button} onClick={closeEditModal}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isCreateModalOpen && (
+        <div className={styles.modalBackdrop}>
+          <div className={styles.modal}>
+            <h3 className={styles.modalTitle}>Create Match</h3>
+            <div className={styles.formGrid}>
+              <input
+                className={styles.input}
+                type='text'
+                placeholder='Home'
+                value={newMatchForm.home}
+                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, home: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='date'
+                value={newMatchForm.match_date}
+                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, match_date: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='text'
+                placeholder='Away'
+                value={newMatchForm.away}
+                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, away: e.target.value }))}
+              />
+            </div>
+
+            {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
+
+            <div className={styles.modalActions}>
+              <button className={styles.button} onClick={handleCreateMatch}>Create</button>
+              <button className={styles.button} onClick={closeCreateModal}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
