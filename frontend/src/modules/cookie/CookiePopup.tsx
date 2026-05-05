@@ -22,13 +22,16 @@ const CookiePopup = () => {
   return showPopup ? (
     <div className={styles.cookiePopup}>
       <div className={styles.cookiePopupContainer}>
-        <p className={styles.p}>
+        <h2 className={styles.title}>Cookie Notice</h2>
+        <p className={styles.text}>
           Points are Bad only uses necessary cookies.
         </p>
-        <p className={styles.p}>
-          Click &quot;Accept&quot; to continue.
+        <p className={styles.text}>
+          Click &quot;Accept&quot; to continue using the site.
         </p>
-        <button className={styles.button} onClick={handleAcceptCookies}>Accept</button>
+        <div className={styles.actions}>
+          <button className={styles.button} onClick={handleAcceptCookies}>Accept</button>
+        </div>
       </div>
     </div>
   ) : null;
