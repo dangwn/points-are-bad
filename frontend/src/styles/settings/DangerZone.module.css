@@ -12,7 +12,7 @@
 
 .button {
   background-color: #ab0000;
-  color: white;
+  color: var(--text-color);
   padding: 10px;
   border-radius: 5px;
   border: none;
@@ -27,7 +27,7 @@ background-color: #890101;
 }
 
 .h2 {
-  color: white;
+  color: var(--text-color);
   margin-top: 10px;
   font-size: 30px;
   text-align: center;
@@ -59,7 +59,7 @@ background-color: #890101;
 
 .popupButton {
   background-color: #ab0000;
-  color: white;
+  color: var(--text-color);
   padding: 15px;
   border-radius: 5px;
   border: none;

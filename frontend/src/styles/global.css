@@ -2,27 +2,38 @@
 @import url(https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap);
 @import url(https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap);
 
+:root {
+    --bg-color: #455e60;
+    --surface-color: #6f8583;
+    --surface-focus-color: #d5dddc;
+    --primary-color: #6e8784;
+    --primary-hover-color: #7f9a97;
+    --text-color: #f5f7f7;
+    --muted-text-color: #d5dddc;
+    --border-color: #d5dddc;
+}
+
 * {
-    background-color: #1F2933;
+    background-color: var(--bg-color);
     font-family: 'inter', 'arial';
-    color: #FFFFFF
+    color: var(--text-color)
 }
 
 ::placeholder {
-    color: #FFFFFF;
+    color: var(--muted-text-color);
 }
 :-ms-input-placeholder {
-    color: #FFFFFF
+    color: var(--muted-text-color)
 }
 ::-ms-input-placeholder {
-    color: #FFFFFF
+    color: var(--muted-text-color)
 }
 ::placeholder:focus {
-    color: black;
+    color: var(--bg-color);
 }
 :-ms-input-placeholder focus {
-    color: black;
+    color: var(--bg-color);
 }
 ::-ms-input-placeholderfocus {
-    color: black;
+    color: var(--bg-color);
 }

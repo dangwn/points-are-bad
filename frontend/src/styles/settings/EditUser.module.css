@@ -11,8 +11,8 @@
 }
 
 .button {
-  background-color: #6699FC;
-  color: white;
+  background-color: var(--primary-color);
+  color: var(--text-color);
   padding: 10px;
   border-radius: 5px;
   border: none;
@@ -23,11 +23,11 @@
   min-width: 100px;
 }
 .button:hover{
-background-color: #4c87fe;
+background-color: var(--primary-hover-color);
 }
 
 .h2 {
-  color: white;
+  color: var(--text-color);
   margin-top: 10px;
   font-size: 30px;
   text-align: center;
@@ -41,9 +41,9 @@ background-color: #4c87fe;
 }
 
 .input {
-  background-color: #7e7d7d;
-  color: #e6e6e6;
-  border-color: #e6e6e6;
+  background-color: var(--surface-color);
+  color: var(--muted-text-color);
+  border-color: var(--muted-text-color);
   border-radius: 5px;
   padding: 10px;
   margin-top: 5px;
@@ -53,15 +53,15 @@ background-color: #4c87fe;
   width: 40%
 }
 .input::placeholder {
-  color: #dadada;
+  color: var(--muted-text-color);
   text-align: center;
 }
 .input:-ms-input-placeholder {
-  color: #dadada;
+  color: var(--muted-text-color);
   text-align: center;
 }
 .input::-ms-input-placeholder {
-  color: #dadada;
+  color: var(--muted-text-color);
   text-align: center;
 }
 

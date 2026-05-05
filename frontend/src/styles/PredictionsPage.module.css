@@ -13,7 +13,7 @@
 
   .tableTitle {
     font-size: 3em;
-    color: white;
+    color: var(--text-color);
     margin-bottom: 20px;
     text-align: center;
     font-weight: bold;
@@ -26,7 +26,7 @@
   }
 
   .th {
-    color: white;
+    color: var(--text-color);
     font-weight: bold;
     padding: 10px;
     text-align: center;
@@ -46,32 +46,32 @@
     text-align: center;
     font-size: clamp(0.6em, 2vw, 0.8em);
     width: calc(100% /1.5);
-    background-color: #7e7d7d;
-    color: #e6e6e6;
-    border-color: #e6e6e6;
+    background-color: var(--surface-color);
+    color: var(--muted-text-color);
+    border-color: var(--muted-text-color);
     border-radius: 5px;
     border: solid;
   }
   .tableInput::placeholder {
-    color: #dadada;
+    color: var(--muted-text-color);
     text-align: center;
   }
   .tableInput:-ms-input-placeholder {
-    color: #dadada;
+    color: var(--muted-text-color);
     text-align: center;
   }
   .tableInput::-ms-input-placeholder {
-    color: #dadada;
+    color: var(--muted-text-color);
     text-align: center;
   }
   .tableInput:focus {
-        background-color: #e6e6e6;
-        color: #7e7d7d;
+        background-color: var(--muted-text-color);
+        color: var(--surface-color);
     }
 
   .button {
-      background-color: #6699FC;
-      color: white;
+      background-color: var(--primary-color);
+      color: var(--text-color);
       padding: 10px;
       border-radius: 5px;
       border: none;
@@ -81,7 +81,7 @@
       width: calc(100% / 3)
   }
   .button:hover{
-    background-color: #4c87fe;
+    background-color: var(--primary-hover-color);
   }
 
   .predictionError{

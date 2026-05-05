@@ -14,7 +14,7 @@
 }
 
 .cookiePopupContainer {
-    background-color: #7e7d7d;
+    background-color: var(--surface-color);
     padding: 20px;
     border-radius: 5px;
     display: flex;
@@ -26,8 +26,8 @@
 }
 
 .button {
-    background-color: #6699FC;
-    color: white;
+    background-color: var(--primary-color);
+    color: var(--text-color);
     padding: 10px;
     border-radius: 5px;
     border: none;
@@ -36,12 +36,12 @@
     font-size: 1.5em
 }
 .button:hover{
-    background-color: #4c87fe;
+    background-color: var(--primary-hover-color);
 }
 
 .p {
-    color: #e6e6e6;
-    background-color: #7e7d7d;
+    color: var(--muted-text-color);
+    background-color: var(--surface-color);
     margin-top: 10px;
     font-size: 1em;
 }

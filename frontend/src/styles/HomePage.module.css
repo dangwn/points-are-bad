@@ -49,7 +49,7 @@
 
 .upcomingMatchesTableTitle {
     font-size: 2em;
-    color: white;
+    color: var(--text-color);
     margin-bottom: 20px;
     text-align: center;
     font-weight: bold;
@@ -62,7 +62,7 @@
   }
 
   .upcomingMatchesTh {
-    color: #f8f8f8;
+    color: var(--text-color);
     font-weight: bold;
     padding: 10px;
     text-align: center;
