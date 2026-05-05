@@ -9,6 +9,7 @@ type AbstractEmailService interface {
 
 type emptyEmailService struct{}
 
+// SendEmail is a no-op sender used outside production SES wiring.
 func (e *emptyEmailService) SendEmail(*ses.SendEmailInput) (*ses.SendEmailOutput, error) {
 	return nil, nil
 }

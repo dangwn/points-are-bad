@@ -23,6 +23,14 @@ go.work
 .DS_Store
 points-are-bad/points-are-bad
 
+# Production secrets and backups
+pab-local/.env.production
+pab-local/backups/
+
+# Nix
+result
+.direnv/
+
 # Python
 __pycache__/
 *.py[cod]

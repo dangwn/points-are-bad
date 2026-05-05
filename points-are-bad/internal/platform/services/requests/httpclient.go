@@ -32,22 +32,27 @@ func (c *HTTPClient) sendRequest(method, url string, data interface{}, headers m
 	return c.send(request)
 }
 
+// Get sends an HTTP GET request.
 func (c *HTTPClient) Get(url string, headers map[string]string) *Response {
 	return c.sendRequest("GET", url, nil, headers)
 }
 
+// Post sends an HTTP POST request.
 func (c *HTTPClient) Post(url string, data interface{}, headers map[string]string) *Response {
 	return c.sendRequest("POST", url, data, headers)
 }
 
+// Put sends an HTTP PUT request.
 func (c *HTTPClient) Put(url string, data interface{}, headers map[string]string) *Response {
 	return c.sendRequest("PUT", url, data, headers)
 }
 
+// Delete sends an HTTP DELETE request.
 func (c *HTTPClient) Delete(url string, headers map[string]string) *Response {
 	return c.sendRequest("DELETE", url, nil, headers)
 }
 
+// Options sends an HTTP OPTIONS request.
 func (c *HTTPClient) Options(url string, headers map[string]string) *Response {
 	return c.sendRequest("OPTIONS", url, nil, headers)
 }

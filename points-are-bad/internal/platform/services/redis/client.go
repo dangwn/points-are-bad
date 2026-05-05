@@ -35,14 +35,17 @@ func NewClient(config *RedisConfig) *RedisClient {
 	}
 }
 
+// Get returns the value associated with key.
 func (c *RedisClient) Get(key string) (string, error) {
 	return c.client.Get(c.ctx, key).Result()
 }
 
+// Set stores key with the provided value and expiration.
 func (c *RedisClient) Set(key string, value interface{}, exp time.Duration) error {
 	return c.client.Set(c.ctx, key, value, exp).Err()
 }
 
+// Del removes all provided keys.
 func (c *RedisClient) Del(keys ...string) error {
 	num, err := c.client.Del(c.ctx, keys...).Result()
 	if int(num) != len(keys) && err == nil {

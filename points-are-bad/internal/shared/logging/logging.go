@@ -30,10 +30,17 @@ func NewLogger() *Logger {
 	return &Logger{}
 }
 
-func (l *Logger) Debug(message interface{})   { l.log(DebugLevel, message) }
-func (l *Logger) Info(message interface{})    { l.log(InfoLevel, message) }
+// Debug logs a debug-level message.
+func (l *Logger) Debug(message interface{}) { l.log(DebugLevel, message) }
+
+// Info logs an info-level message.
+func (l *Logger) Info(message interface{}) { l.log(InfoLevel, message) }
+
+// Warning logs a warning-level message.
 func (l *Logger) Warning(message interface{}) { l.log(WarnLevel, message) }
-func (l *Logger) Error(message interface{})   { l.log(ErrorLevel, message) }
+
+// Error logs an error-level message.
+func (l *Logger) Error(message interface{}) { l.log(ErrorLevel, message) }
 
 func (l *Logger) log(level LogLevel, message interface{}) {
 	log.Printf("%v | %s | %v\n", time.Now().Format("2006-01-02 15:04:05"), logLevelStrings[level], message)

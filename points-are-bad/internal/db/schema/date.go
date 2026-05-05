@@ -15,6 +15,7 @@ type DateRange struct {
 	EndDate   *Date `json:"end_date" query:"end_date" form:"end_date"`
 }
 
+// UnmarshalJSON parses a JSON date string in YYYY-MM-DD format.
 func (d *Date) UnmarshalJSON(bs []byte) error {
 	if len(bs) == 2 {
 		*d = Date{}
@@ -28,6 +29,7 @@ func (d *Date) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// MarshalJSON encodes Date as a JSON YYYY-MM-DD string.
 func (d *Date) MarshalJSON() ([]byte, error) {
 	b := make([]byte, 0, len(dateFormat)+2)
 	b = append(b, '"')
@@ -54,6 +56,7 @@ func (d *Date) Scan(v interface{}) error {
 	return nil
 }
 
+// String returns Date formatted as YYYY-MM-DD.
 func (d Date) String() string {
 	return time.Time(d).Format(dateFormat)
 }
