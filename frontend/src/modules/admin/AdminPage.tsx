@@ -9,6 +9,7 @@ import Loading from '../shared/Loading';
 import { getSessionUser } from '@/lib/requests';
 import { QUERY_OPTIONS } from '@/lib/constants';
 import { SessionUser } from '@/types/user';
+import styles from '@/styles/admin/AdminPage.module.css';
 
 import { updatePoints } from '@/lib/adminRequests';
 
@@ -23,11 +24,16 @@ interface NavigationButtonProps {
 }
 
 const NavigationButton: React.FC<NavigationButtonProps> = ({text, onClick}) => {
-  return <button onClick={onClick}>{text}</button>
+  return (
+    <button className={styles.navButton} onClick={onClick}>
+      {text}
+    </button>
+  )
 }
 
 const AdminPage: React.FC<AdminPageProps> = ({}) => {
   const [adminState, setAdminState] = useState<string>('');
+  const [showPointsUpdated, setShowPointsUpdated] = useState<boolean>(false);
   const router = useRouter();
 
   const { data, isLoading, isError } = useQuery<SessionUser>(
@@ -45,25 +51,33 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
   };
 
   return (
-    <div>
-      <NavigationButton text='PAB Home' onClick={() => router.push('/')} />
-      <NavigationButton text='Users' onClick={() => setAdminState('user')} />
-      <NavigationButton text='Matches' onClick={() => setAdminState('match')} />
-      <button
-        onClick={async () => {
-          try {
-            await updatePoints()
-          } catch (e) {
-            console.log(e);
-          }
-        }}
-      >
-        Update Points
-      </button>
+    <div className={styles.page}>
+      <div className={styles.navActions}>
+        <NavigationButton text='PAB Home' onClick={() => router.push('/')} />
+        <NavigationButton text='Users' onClick={() => setAdminState('user')} />
+        <NavigationButton text='Matches' onClick={() => setAdminState('match')} />
+        <button
+          className={styles.navButton}
+          onClick={async () => {
+            try {
+              await updatePoints()
+              setShowPointsUpdated(true)
+              setTimeout(() => setShowPointsUpdated(false), 3500)
+            } catch (e) {
+              console.log(e);
+            }
+          }}
+        >
+          Update Points
+        </button>
+      </div>
       {
         (adminState === 'match') &&
         <MatchAdmin />
       }
+      {showPointsUpdated && (
+        <div className={styles.toast}>Points have been recalculated.</div>
+      )}
     </div>
   )
 };
