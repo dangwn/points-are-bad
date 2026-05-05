@@ -1,4 +1,4 @@
-# CLAUDE.md - pab-deploy
+# AGENTS.md - pab-deploy
 
 ## Project Overview
 

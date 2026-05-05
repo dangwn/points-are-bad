@@ -1,4 +1,4 @@
-# CLAUDE.md - Points Are Bad Frontend
+# AGENTS.md - Points Are Bad Frontend
 
 ## Project Overview
 

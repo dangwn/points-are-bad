@@ -25,5 +25,5 @@
 - `pab-deploy/k8s/teardown.sh` contains a hardcoded absolute path (`/Users/dan/...`) and a destructive `rm -rf`; do not run unedited.
 
 ## Existing instruction files worth reading first
-- `frontend/CLAUDE.md`
-- `pab-deploy/CLAUDE.md`
+- `frontend/AGENTS.md`
+- `pab-deploy/AGENTS.md`

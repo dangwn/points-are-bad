@@ -1,4 +1,4 @@
-# CLAUDE.md - Points Are Bad (Go API)
+# AGENTS.md - Points Are Bad (Go API)
 
 ## Project Overview
 
