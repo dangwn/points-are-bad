@@ -57,6 +57,16 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
             If you do not submit a prediction for a match, you receive a fixed penalty of{' '}
             <strong>{NULL_PREDICTION_PENALTY}</strong> points for that match.
           </p>
+
+          <h2 className={styles.heading}>Leaderboard Ordering</h2>
+          <p className={styles.bodyText}>
+            If players are close, the leaderboard is sorted using these tiebreakers in order:
+          </p>
+          <ol className={styles.list}>
+            <li><strong>Points</strong> (lowest)</li>
+            <li><strong>Correct Scores</strong> (highest)</li>
+            <li><strong>Largest Error</strong> (lowest)</li>
+          </ol>
         </section>
       </main>
     </div>

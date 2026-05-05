@@ -33,7 +33,7 @@ const NavigationButton: React.FC<NavigationButtonProps> = ({text, onClick}) => {
 }
 
 const AdminPage: React.FC<AdminPageProps> = ({}) => {
-  const [adminState, setAdminState] = useState<string>('');
+  const [adminState, setAdminState] = useState<string>('user');
   const [showPointsUpdated, setShowPointsUpdated] = useState<boolean>(false);
   const router = useRouter();
 

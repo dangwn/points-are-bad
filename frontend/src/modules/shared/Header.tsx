@@ -50,10 +50,10 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
         {showDropdown && (
           <div className={styles.dropdown}>
             <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>Home</button>
-            <DropdownButton text='Settings' onClick={() => router.push('/settings')} />
+            <DropdownButton text='Rules' onClick={() => router.push('/rules')} />
             <DropdownButton text='Predictions' onClick={() => router.push('/predictions')} />
             <DropdownButton text='Leaderboard' onClick={() => router.push('/leaderboard')} />
-            <DropdownButton text='Rules' onClick={() => router.push('/rules')} />
+            <DropdownButton text='Settings' onClick={() => router.push('/settings')} />
             {
               isAdmin && (
               <DropdownButton text='Admin' onClick={() => router.push('/admin')} />
