@@ -16,6 +16,23 @@
     align-items: center;
   }
 
+.matchDayFilterRow {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+    width: 100%;
+    justify-content: center;
+}
+
+.matchDayFilterSelect {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: var(--background-color);
+    color: var(--text-color);
+    font-size: 0.95rem;
+}
+
 .pointsTable {
     display: flex;
     justify-content: center;

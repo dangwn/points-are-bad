@@ -20,6 +20,7 @@ type MatchEditForm = {
   home: string,
   away: string,
   match_date: string,
+  match_day: number,
   home_goals: string,
   away_goals: string
 }
@@ -30,6 +31,7 @@ const buildEditForm = (match: MatchWithId): MatchEditForm => {
     home: match.home,
     away: match.away,
     match_date: match.match_date,
+    match_day: match.match_day,
     home_goals: (match.home_goals === null || Number.isNaN(match.home_goals)) ? '' : String(match.home_goals),
     away_goals: (match.away_goals === null || Number.isNaN(match.away_goals)) ? '' : String(match.away_goals)
   }
@@ -59,7 +61,8 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   const [newMatchForm, setNewMatchForm] = useState<MatchWithoutGoals>({
     home: '',
     away: '',
-    match_date: ''
+    match_date: '',
+    match_day: -1
   });
   const [message, setMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -132,7 +135,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
   const closeCreateModal = () => {
     setIsCreateModalOpen(false);
-    setNewMatchForm({ home: '', away: '', match_date: '' });
+    setNewMatchForm({ home: '', away: '', match_date: '', match_day: -1 });
     setErrorMessage('');
   }
 
@@ -157,12 +160,18 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       return;
     }
 
+    if (!Number.isInteger(selectedMatchForm.match_day) || selectedMatchForm.match_day < -1) {
+      setErrorMessage('Match day must be a whole number greater than or equal to -1.');
+      return;
+    }
+
     try {
       const payload: MatchWithId = {
         match_id: selectedMatchForm.match_id,
         home: selectedMatchForm.home.trim(),
         away: selectedMatchForm.away.trim(),
         match_date: selectedMatchForm.match_date,
+        match_day: selectedMatchForm.match_day,
         home_goals: parseGoalsInput(selectedMatchForm.home_goals),
         away_goals: parseGoalsInput(selectedMatchForm.away_goals)
       };
@@ -199,11 +208,17 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       return;
     }
 
+    if (!Number.isInteger(newMatchForm.match_day) || newMatchForm.match_day < -1) {
+      setErrorMessage('Match day must be a whole number greater than or equal to -1.');
+      return;
+    }
+
     try {
       const createdMatch = await createMatch({
         home: newMatchForm.home.trim(),
         away: newMatchForm.away.trim(),
-        match_date: newMatchForm.match_date
+        match_date: newMatchForm.match_date,
+        match_day: newMatchForm.match_day
       });
       setMatches((prev) => [createdMatch, ...prev]);
       closeCreateModal();
@@ -252,6 +267,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             <tr>
               <th className={styles.tableHead}>Home</th>
               <th className={styles.tableHead}>Home Goals</th>
+              <th className={styles.tableHead}>Match Day</th>
               <th className={styles.tableHead}>Match Date</th>
               <th className={styles.tableHead}>Away Goals</th>
               <th className={styles.tableHead}>Away</th>
@@ -263,6 +279,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <tr key={match.match_id}>
                 <td className={styles.tableElement}>{match.home}</td>
                 <td className={styles.tableElement}>{match.home_goals ?? '-'}</td>
+                <td className={styles.tableElement}>{match.match_day}</td>
                 <td className={styles.tableElement}>{match.match_date}</td>
                 <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
                 <td className={styles.tableElement}>{match.away}</td>
@@ -314,6 +331,14 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <input
                 className={styles.input}
                 type='number'
+                min={-1}
+                placeholder='Match day'
+                value={selectedMatchForm.match_day}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, match_day: Number(e.target.value) } : null)}
+              />
+              <input
+                className={styles.input}
+                type='number'
                 min={0}
                 placeholder='Away goals'
                 value={selectedMatchForm.away_goals}
@@ -350,6 +375,14 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 placeholder='Home'
                 value={newMatchForm.home}
                 onChange={(e) => setNewMatchForm((prev) => ({ ...prev, home: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='number'
+                min={-1}
+                placeholder='Match day'
+                value={newMatchForm.match_day}
+                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, match_day: Number(e.target.value) }))}
               />
               <input
                 className={styles.input}

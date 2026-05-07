@@ -478,6 +478,11 @@ def test_match_get(ctx: TestContext) -> None:
     )
     expect_status(invalid_date, 400, "GET /match invalid date")
 
+    filtered = requests.get(
+        url, params={"match_day": 99999}, timeout=ctx.timeout_seconds
+    )
+    expect_status(filtered, 200, "GET /match with match_day filter")
+
 
 def test_match_create(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
@@ -510,6 +515,8 @@ def test_match_create(ctx: TestContext) -> None:
     match_id = body.get("match_id")
     if not isinstance(match_id, str) or not match_id:
         raise TestFailure("POST /match valid create: missing match_id")
+    if body.get("match_day") != -1:
+        raise TestFailure("POST /match valid create: expected default match_day -1")
     ctx.created_match_id = match_id
 
 
@@ -557,6 +564,10 @@ def test_match_update(ctx: TestContext) -> None:
     )
     expect_status(updated, 202, "PUT /match valid update")
 
+    updated_body = expect_json_object(updated, "PUT /match valid update")
+    if updated_body.get("match_day") != -1:
+        raise TestFailure("PUT /match valid update: expected preserved match_day -1")
+
 
 def test_match_full(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match/full"
@@ -574,6 +585,25 @@ def test_match_full(ctx: TestContext) -> None:
 
     valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
     expect_status(valid, 200, "GET /match/full valid request")
+
+
+def test_match_day_current_next(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/match/day/current-next"
+
+    valid = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(valid, 200, "GET /match/day/current-next")
+
+    body = expect_json_object(valid, "GET /match/day/current-next")
+    required_keys = {"current_match_day", "next_match_day", "selected_match_day"}
+    if set(body.keys()) != required_keys:
+        raise TestFailure(
+            "GET /match/day/current-next: expected current_match_day/next_match_day/selected_match_day"
+        )
+
+    if body.get("selected_match_day") is not None and not isinstance(
+        body.get("selected_match_day"), int
+    ):
+        raise TestFailure("GET /match/day/current-next: selected_match_day must be int or null")
 
 
 def test_points_get(ctx: TestContext) -> None:
@@ -729,6 +759,7 @@ def main() -> int:
         ("match_create", test_match_create),
         ("match_update", test_match_update),
         ("match_full", test_match_full),
+        ("match_day_current_next", test_match_day_current_next),
         ("points_get", test_points_get),
         ("points_leaderboard", test_points_leaderboard),
         ("points_calculate", test_points_calculate),

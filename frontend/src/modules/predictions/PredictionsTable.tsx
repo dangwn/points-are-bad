@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation } from 'react-query';
 import { useRouter } from 'next/router';
 
@@ -9,14 +9,21 @@ import styles from '@/styles/PredictionsPage.module.css';
 import type { UserPrediction, NewPrediction } from '@/types/predictions';
 
 interface PredictionTableProps {
-  predictions: UserPrediction[]
+  predictions: UserPrediction[],
+  filterControl?: React.ReactNode
 }
 
-const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
+const PredictionsTable: React.FC<PredictionTableProps> = ({predictions, filterControl}) => {
   const [predictionsData, setPredictionsData] = useState<UserPrediction[]>(predictions);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [predictionError, setPredictionError] = useState<string>('');
   const router = useRouter();
+
+  useEffect(() => {
+    setPredictionsData(predictions);
+    setIsEditing(false);
+    setPredictionError('');
+  }, [predictions]);
 
   const submitEditedPredictions = useMutation(async () => {
     // Reduce data to new prediction type, and remove nulls and NaNs
@@ -67,6 +74,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions}) => {
   return (
     <div className={styles.container}>
       <div className={styles.tableTitle}>Predictions</div>
+      {filterControl}
       <table className={styles.table}>
         <thead>
           <tr>

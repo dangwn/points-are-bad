@@ -5,13 +5,40 @@ import { MatchWithoutGoals } from '@/types/match';
 import styles from '@/styles/HomePage.module.css'
 
 interface UpcomingMatchesProps {
-  matchData: MatchWithoutGoals[]
+  matchData: MatchWithoutGoals[],
+  selectedMatchDay: number|null,
+  availableMatchDays: number[],
+  onChangeMatchDay: (matchDay: number|null) => void
 }
 
-const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({ matchData }) => {
+const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
+  matchData,
+  selectedMatchDay,
+  availableMatchDays,
+  onChangeMatchDay
+}) => {
   return (
     <div className={styles.upcomingMatchesContainer}>
       <div className={styles.upcomingMatchesTableTitle}>Upcoming Fixtures</div>
+      <div className={styles.matchDayFilterRow}>
+        <select
+          id='matchDayFilter'
+          className={styles.matchDayFilterSelect}
+          value={selectedMatchDay ?? ''}
+          disabled={availableMatchDays.length === 0}
+          onChange={(e) => {
+            const nextValue = e.target.value;
+            onChangeMatchDay(nextValue === '' ? null : Number(nextValue));
+          }}
+        >
+          {availableMatchDays.length === 0 && (
+            <option value=''>No matchdays found</option>
+          )}
+          {availableMatchDays.map((matchDay) => (
+            <option key={matchDay} value={matchDay}>Match Day {matchDay}</option>
+          ))}
+        </select>
+      </div>
       <table className={styles.upcomingMatchesTable}>
         <thead>
           <tr>
@@ -21,6 +48,11 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({ matchData }) => {
           </tr>
         </thead>
         <tbody>
+          {matchData.length === 0 && (
+            <tr>
+              <td className={styles.upcomingMatchesTableElement} colSpan={3}>No upcoming fixtures found.</td>
+            </tr>
+          )}
           {matchData.map((match, index) => (
             <tr key={index}>
               <td className={styles.upcomingMatchesTableElement}>{match.home}</td>

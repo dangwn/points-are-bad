@@ -16,6 +16,7 @@ const (
 	TokenSize int = 40
 
 	MatchCacheKeyPrefix string = "match_cache__"
+	MatchDayCurrentNextCacheKeyPrefix string = "match_day_current_next_cache__"
 
 	RefreshTokenName   string = "X-Refresh-Token"
 	RefreshTokenMaxAge int    = 2592000 // 30 days

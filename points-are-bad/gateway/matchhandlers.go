@@ -3,12 +3,15 @@ package gateway
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/gin-gonic/gin"
 )
+
+const defaultMatchDay = -1
 
 func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	if len(d) == 0 {
@@ -17,12 +20,17 @@ func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	return json.Marshal(d)
 }
 
+func marshalMatchDaySelection(m schema.MatchDaySelection) ([]byte, error) {
+	return json.Marshal(m)
+}
+
 // getMatchesHandler returns match fixtures in a date range.
 // @Summary Get matches
 // @Tags match
 // @Produce json
 // @Param start_date query string false "Start date (YYYY-MM-DD)"
 // @Param end_date query string false "End date (YYYY-MM-DD)"
+// @Param match_day query int false "Match day"
 // @Success 200 {array} schema.MatchInfo
 // @Failure 400 {string} string
 // @Failure 500 {string} string
@@ -52,7 +60,7 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	matches, err := p.Driver.GetMatchInfoInDateRange(dr.StartDate, dr.EndDate)
+	matches, err := p.Driver.GetMatchInfoInDateRange(dr.StartDate, dr.EndDate, dr.MatchDay)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -63,6 +71,46 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 
 	if m, err := marshalMatchInfoArray(matches); err == nil {
 		if err := p.Redis.Set(dateRangeCacheKey, m, config.MatchCacheExpire); err != nil {
+			p.Logger.Debug("Error setting redis key:" + err.Error())
+		}
+	}
+}
+
+// getCurrentNextMatchDayHandler returns current/next match day selection for fixtures.
+// @Summary Get current or next match day
+// @Tags match
+// @Produce json
+// @Success 200 {object} schema.MatchDaySelection
+// @Failure 500 {string} string
+// @Router /match/day/current-next [get]
+func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
+	today := schema.Date(time.Now())
+	todayDate := time.Time(today).Format("2006-01-02")
+	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate
+
+	if cachedSelection, err := p.Redis.Get(cacheKey); err == nil {
+		var selection schema.MatchDaySelection
+		if err := json.Unmarshal([]byte(cachedSelection), &selection); err != nil {
+			p.Redis.Del(cacheKey)
+			c.AbortWithStatus(http.StatusInternalServerError)
+			p.Logger.Debug(err)
+			return
+		}
+		c.JSON(http.StatusOK, selection)
+		return
+	}
+
+	selection, err := p.Driver.GetMatchDaySelection(&today)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, selection)
+
+	if m, err := marshalMatchDaySelection(*selection); err == nil {
+		if err := p.Redis.Set(cacheKey, m, config.MatchCacheExpire); err != nil {
 			p.Logger.Debug("Error setting redis key:" + err.Error())
 		}
 	}
@@ -91,6 +139,10 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
+	}
+	if newMatch.MatchDay == nil {
+		matchDay := defaultMatchDay
+		newMatch.MatchDay = &matchDay
 	}
 
 	match, err := p.Driver.CreateMatch(newMatch)
@@ -133,6 +185,16 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
+	}
+
+	if updatedMatch.MatchDay == nil {
+		existingMatch, err := p.Driver.GetMatchById(updatedMatch.Id)
+		if err != nil {
+			c.AbortWithStatus(http.StatusInternalServerError)
+			p.Logger.Debug(err)
+			return
+		}
+		updatedMatch.MatchDay = existingMatch.MatchDay
 	}
 
 	if err := p.Driver.UpdateMatch(updatedMatch); err != nil {

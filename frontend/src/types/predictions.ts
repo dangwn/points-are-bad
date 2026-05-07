@@ -4,6 +4,7 @@ export type UserPrediction =   {
   away_goals: number|null,
   match: {
     match_date: string,
+    match_day: number,
     home: string,
     away: string,
     home_goals: number|null,

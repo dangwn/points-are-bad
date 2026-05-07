@@ -13,6 +13,16 @@ type Date time.Time
 type DateRange struct {
 	StartDate *Date `json:"start_date" query:"start_date" form:"start_date"`
 	EndDate   *Date `json:"end_date" query:"end_date" form:"end_date"`
+	MatchDay  *int  `json:"match_day" query:"match_day" form:"match_day"`
+}
+
+func (d *Date) parse(value string) error {
+	t, err := time.Parse(dateFormat, value)
+	if err != nil {
+		return err
+	}
+	*d = Date(t)
+	return nil
 }
 
 // UnmarshalJSON parses a JSON date string in YYYY-MM-DD format.
@@ -27,6 +37,16 @@ func (d *Date) UnmarshalJSON(bs []byte) error {
 	}
 	*d = Date(t)
 	return nil
+}
+
+// UnmarshalText parses a plain date string in YYYY-MM-DD format.
+func (d *Date) UnmarshalText(text []byte) error {
+	return d.parse(string(text))
+}
+
+// UnmarshalParam parses query/path date values for Gin binding.
+func (d *Date) UnmarshalParam(param string) error {
+	return d.parse(param)
 }
 
 // MarshalJSON encodes Date as a JSON YYYY-MM-DD string.

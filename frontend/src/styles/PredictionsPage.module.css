@@ -11,6 +11,28 @@
     font-family: 'inter';
   }
 
+.matchDayFilterRow {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0 10px;
+}
+
+.matchDayFilterSelect {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: var(--background-color);
+    color: var(--text-color);
+    font-size: 0.95rem;
+}
+
+.emptyPredictions {
+    text-align: center;
+    color: var(--muted-text-color);
+    margin: 8px 0 14px;
+    font-size: 0.95rem;
+}
+
   .tableTitle {
     font-size: 3em;
     color: var(--text-color);

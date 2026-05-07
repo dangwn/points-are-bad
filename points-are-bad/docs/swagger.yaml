@@ -14,6 +14,17 @@ definitions:
       id:
         type: string
     type: object
+  schema.AdminCreateUser:
+    properties:
+      email:
+        type: string
+      is_admin:
+        type: boolean
+      password:
+        type: string
+      username:
+        type: string
+    type: object
   schema.AdminUpdatePassword:
     properties:
       email:
@@ -76,8 +87,19 @@ definitions:
         type: integer
       match_date:
         type: string
+      match_day:
+        type: integer
       match_id:
         type: string
+    type: object
+  schema.MatchDaySelection:
+    properties:
+      current_match_day:
+        type: integer
+      next_match_day:
+        type: integer
+      selected_match_day:
+        type: integer
     type: object
   schema.MatchInfo:
     properties:
@@ -87,6 +109,8 @@ definitions:
         type: string
       match_date:
         type: string
+      match_day:
+        type: integer
     type: object
   schema.Score:
     properties:
@@ -187,6 +211,44 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get admin users
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Admin create user payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.AdminCreateUser'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/schema.AdminUser'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Admin create user
       tags:
       - admin
   /admin/users/password:
@@ -540,6 +602,10 @@ paths:
         in: query
         name: end_date
         type: string
+      - description: Match day
+        in: query
+        name: match_day
+        type: integer
       produces:
       - application/json
       responses:
@@ -626,6 +692,22 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Update match
+      tags:
+      - match
+  /match/day/current-next:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.MatchDaySelection'
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Get current or next match day
       tags:
       - match
   /match/full:

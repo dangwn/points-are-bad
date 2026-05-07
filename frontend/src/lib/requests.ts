@@ -2,7 +2,7 @@ import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
 import type { LeaderboardApiResponse, LeaderboardUser } from '../types/leaderboard';
-import type { Match, MatchWithoutGoals } from '../types/match';
+import type { Match, MatchWithoutGoals, MatchDaySelection } from '../types/match';
 import type { LeaderboardPoints } from '../types/points';
 import type { NewPrediction, UserPrediction } from '../types/predictions';
 import type { Token } from '../types/token';
@@ -113,11 +113,29 @@ export const getSessionUserPoints = async (): Promise<LeaderboardPoints> => {
   return response.json()
 };
 
-export const getUpcomingMatches = async (): Promise<MatchWithoutGoals[]> => {
-  const today: Date = new Date();
-  const todayDateString: string = today.toISOString().slice(0, 10);
+export const getMatchDaySelection = async (): Promise<MatchDaySelection> => {
+  const response: Response = await fetch(`${API_HOST}/match/day/current-next`);
+  if (!response.ok){
+    throw new Error('Error fetching match day selection');
+  };
+  return response.json();
+};
 
-  const response: Response = await fetch(`${API_HOST}/match?start_date="${todayDateString}"`);
+export const getUpcomingMatches = async (matchDay?: number): Promise<MatchWithoutGoals[]> => {
+  const today: Date = new Date();
+  const year: number = today.getFullYear();
+  const month: string = String(today.getMonth() + 1).padStart(2, '0');
+  const day: string = String(today.getDate()).padStart(2, '0');
+  const todayDateString: string = `${year}-${month}-${day}`;
+
+  const queryParams: Record<string, string> = {
+    start_date: todayDateString
+  };
+  if (matchDay !== undefined) {
+    queryParams.match_day = String(matchDay);
+  }
+  const queryParamsString: string = new URLSearchParams(queryParams).toString();
+  const response: Response = await fetch(`${API_HOST}/match?${queryParamsString}`);
   if (!response.ok){
     throw new Error('Error fetching upcoming matches');
   };

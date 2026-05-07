@@ -2,6 +2,7 @@ package db
 
 import (
 	"errors"
+	"time"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/google/uuid"
@@ -12,10 +13,11 @@ var matchPlaceholder s.Match
 // CreateMatch inserts a new match and returns it.
 func (d *Driver) CreateMatch(m s.MatchInfo) (*s.Match, error) {
 	match := &s.Match{
-		Id:   uuid.NewString(),
-		Date: m.Date,
-		Home: m.Home,
-		Away: m.Away,
+		Id:       uuid.NewString(),
+		Date:     m.Date,
+		Home:     m.Home,
+		Away:     m.Away,
+		MatchDay: m.MatchDay,
 	}
 
 	if result := d.db.Create(match); result.Error != nil {
@@ -48,10 +50,10 @@ func (d *Driver) GetMatchById(id string) (*s.Match, error) {
 	return &match, nil
 }
 
-// GetMatchInfoInDateRange returns match info (without goals) within the given date range.
-func (d *Driver) GetMatchInfoInDateRange(start, end *s.Date) ([]s.MatchInfo, error) {
+// GetMatchInfoInDateRange returns match info (without goals) within the given filters.
+func (d *Driver) GetMatchInfoInDateRange(start, end *s.Date, matchDay *int) ([]s.MatchInfo, error) {
 	var matches []s.MatchInfo
-	whereClause, args := createMatchDateWhereClause(start, end)
+	whereClause, args := createMatchWhereClause(start, end, matchDay)
 	result := d.db.Model(matchPlaceholder).Where(whereClause, args...).Order("match_date").Find(&matches)
 	return matches, result.Error
 }
@@ -59,9 +61,79 @@ func (d *Driver) GetMatchInfoInDateRange(start, end *s.Date) ([]s.MatchInfo, err
 // GetMatchesInDateRange returns full match records within the given date range.
 func (d *Driver) GetMatchesInDateRange(start, end *s.Date) ([]s.Match, error) {
 	var matches []s.Match
-	whereClause, args := createMatchDateWhereClause(start, end)
-	result := d.db.Where(whereClause, args...).Order("match_date").Find(&matches)
+	whereClause, args := createMatchWhereClause(start, end, nil)
+	result := d.db.Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Find(&matches)
 	return matches, result.Error
+}
+
+func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, error) {
+	todayDate, err := time.Parse("2006-01-02", today.String())
+	if err != nil {
+		return nil, err
+	}
+
+	var currentMatchDay *int
+	err = d.db.Model(matchPlaceholder).
+		Select("match_day").
+		Where("match_date <= ?", todayDate).
+		Where("match_day >= 0").
+		Order("match_day DESC").
+		Limit(1).
+		Scan(&currentMatchDay).Error
+	if err != nil {
+		return nil, err
+	}
+
+	if currentMatchDay == nil {
+		err = d.db.Model(matchPlaceholder).
+			Select("match_day").
+			Where("match_date >= ?", todayDate).
+			Where("match_day >= 0").
+			Order("match_day ASC").
+			Limit(1).
+			Scan(&currentMatchDay).Error
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	selection := &s.MatchDaySelection{
+		CurrentMatchDay: currentMatchDay,
+	}
+
+	if currentMatchDay == nil {
+		return selection, nil
+	}
+
+	var currentUpcomingCount int64
+	err = d.db.Model(matchPlaceholder).
+		Where("match_day = ?", *currentMatchDay).
+		Where("match_date >= ?", todayDate).
+		Count(&currentUpcomingCount).Error
+	if err != nil {
+		return nil, err
+	}
+
+	var nextMatchDay *int
+	err = d.db.Model(matchPlaceholder).
+		Select("match_day").
+		Where("match_day > ?", *currentMatchDay).
+		Where("match_date >= ?", todayDate).
+		Where("match_day >= 0").
+		Order("match_day ASC").
+		Limit(1).
+		Scan(&nextMatchDay).Error
+	if err != nil {
+		return nil, err
+	}
+
+	selection.NextMatchDay = nextMatchDay
+	if currentUpcomingCount > 0 {
+		selection.SelectedMatchDay = currentMatchDay
+	} else {
+		selection.SelectedMatchDay = nextMatchDay
+	}
+	return selection, nil
 }
 
 // UpdateMatch saves changes to an existing match.

@@ -34,6 +34,7 @@ ON CONFLICT (email) DO NOTHING;
 CREATE TABLE matches (
     match_id VARCHAR(36) PRIMARY KEY,
     match_date DATE NOT NULL,
+    match_day INTEGER NOT NULL DEFAULT -1,
     home VARCHAR(64) NOT NULL,
     away VARCHAR(64) NOT NULL,
     home_goals INTEGER DEFAULT NULL,

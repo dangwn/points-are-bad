@@ -19,6 +19,7 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)
 
 	router.AddHandler("GET", "/match", getMatchesHandler)
+	router.AddHandler("GET", "/match/day/current-next", getCurrentNextMatchDayHandler)
 	router.AddHandler("POST", "/match", createMatchHandler)
 	router.AddHandler("PUT", "/match", updateMatchHandler)
 	router.AddHandler("DELETE", "/match", deleteMatchHandler)

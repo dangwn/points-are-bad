@@ -78,6 +78,66 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Admin create user",
+                "parameters": [
+                    {
+                        "description": "Admin create user payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/schema.AdminCreateUser"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/schema.AdminUser"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
             }
         },
         "/admin/users/password": {
@@ -593,6 +653,12 @@ const docTemplate = `{
                         "description": "End date (YYYY-MM-DD)",
                         "name": "end_date",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Match day",
+                        "name": "match_day",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -763,6 +829,31 @@ const docTemplate = `{
                         "description": "Unauthorized",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/match/day/current-next": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "match"
+                ],
+                "summary": "Get current or next match day",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.MatchDaySelection"
                         }
                     },
                     "500": {
@@ -1067,6 +1158,23 @@ const docTemplate = `{
                 }
             }
         },
+        "schema.AdminCreateUser": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "is_admin": {
+                    "type": "boolean"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "schema.AdminUpdatePassword": {
             "type": "object",
             "properties": {
@@ -1163,8 +1271,25 @@ const docTemplate = `{
                 "match_date": {
                     "type": "string"
                 },
+                "match_day": {
+                    "type": "integer"
+                },
                 "match_id": {
                     "type": "string"
+                }
+            }
+        },
+        "schema.MatchDaySelection": {
+            "type": "object",
+            "properties": {
+                "current_match_day": {
+                    "type": "integer"
+                },
+                "next_match_day": {
+                    "type": "integer"
+                },
+                "selected_match_day": {
+                    "type": "integer"
                 }
             }
         },
@@ -1179,6 +1304,9 @@ const docTemplate = `{
                 },
                 "match_date": {
                     "type": "string"
+                },
+                "match_day": {
+                    "type": "integer"
                 }
             }
         },
