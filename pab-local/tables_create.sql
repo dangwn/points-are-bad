@@ -24,7 +24,7 @@ INSERT INTO users (
 ) VALUES (
     '00000000-0000-0000-0000-000000000001',
     'admin',
-    'admin@points-are-bad.com',
+    'admin@pointsarebad.com',
     '$2a$10$qvUWByDc/slaJk747IvD7u9nl76imUuHoFy0EZ5Sp4pwGJar24RFi', -- `password`
     TRUE
 )

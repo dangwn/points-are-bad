@@ -12,7 +12,7 @@ Points Are Bad is a football score-prediction app where users forecast match res
 
 - `frontend/` - Next.js client app
 - `points-are-bad/` - Go API (Gin + Postgres + Redis)
-- `pab-deploy/` - deploy + infra assets (K8s, CloudFormation, local scripts)
+- `pab-local/` - local self-hosted deployment environment (Nix + Docker Compose + Cloudflare Tunnel)
 
 ---
 
@@ -44,7 +44,7 @@ Remove data too:
 docker compose down -v
 ```
 
-Default admin login: `admin@points-are-bad.com` / `password`
+Default admin login: `admin@pointsarebad.com` / `password`
 
 ---
 

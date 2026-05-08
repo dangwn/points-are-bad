@@ -45,8 +45,8 @@ Defined in `src/lib/constants.ts`:
 
 | Variable | Default | Description |
 |---|---|---|
-| `NEXT_PUBLIC_CLIENT_HOST` | `https://points-are-bad.com` | Frontend base URL |
-| `NEXT_PUBLIC_API_HOST` | `https://api.points-are-bad.com` | Backend API base URL |
+| `NEXT_PUBLIC_CLIENT_HOST` | `https://pointsarebad.com` | Frontend base URL |
+| `NEXT_PUBLIC_API_HOST` | `https://api.pointsarebad.com` | Backend API base URL |
 | `NEXT_PUBLIC_NULL_PREDICTION_PENALTY` | `10` | Points penalty for missing predictions |
 
 ## Key Conventions

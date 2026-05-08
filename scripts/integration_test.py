@@ -725,7 +725,7 @@ def run(name: str, fn: TestFn, ctx: TestContext) -> None:
 
 def build_context() -> TestContext:
     base_url = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@points-are-bad.com")
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@pointsarebad.com")
     admin_password = os.getenv("ADMIN_PASSWORD", "password")
     refresh_cookie_name = os.getenv("REFRESH_COOKIE_NAME", "X-Refresh-Token")
     timeout_seconds = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "10"))
