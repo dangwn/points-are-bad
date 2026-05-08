@@ -103,7 +103,7 @@
           REFRESH_TOKEN_EXPIRE_DAYS=30
 
           # CORS / Cookies — update with your actual domains
-          FRONTEND_DOMAIN=https://pointsarebad.com
+          FRONTEND_DOMAIN=https://www.pointsarebad.com
           TOP_LEVEL_DOMAIN=.pointsarebad.com
           WEB_HOST_NAME=https://pointsarebad.com
 
