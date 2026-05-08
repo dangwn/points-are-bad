@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -8,10 +9,10 @@ import (
 	"github.com/google/uuid"
 )
 
-var matchPlaceholder s.Match
+var matchModel s.Match
 
 // CreateMatch inserts a new match and returns it.
-func (d *Driver) CreateMatch(m s.MatchInfo) (*s.Match, error) {
+func (d *Driver) CreateMatch(ctx context.Context, m s.MatchInfo) (*s.Match, error) {
 	match := &s.Match{
 		Id:       uuid.NewString(),
 		Date:     m.Date,
@@ -20,7 +21,7 @@ func (d *Driver) CreateMatch(m s.MatchInfo) (*s.Match, error) {
 		MatchDay: m.MatchDay,
 	}
 
-	if result := d.db.Create(match); result.Error != nil {
+	if result := d.db.WithContext(ctx).Create(match); result.Error != nil {
 		return nil, result.Error
 	} else if result.RowsAffected < 1 {
 		return nil, errors.New("no rows affected when creating new match")
@@ -30,50 +31,51 @@ func (d *Driver) CreateMatch(m s.MatchInfo) (*s.Match, error) {
 }
 
 // DeleteMatchById removes a match by its ID.
-func (d *Driver) DeleteMatchById(id string) error {
-	result := d.db.Delete(&s.Match{Id: id})
+func (d *Driver) DeleteMatchByID(ctx context.Context, id string) error {
+	result := d.db.WithContext(ctx).Delete(&s.Match{Id: id})
 	if err := result.Error; err != nil {
 		return err
 	}
 	if result.RowsAffected < 1 {
-		return errors.New("row not deleted")
+		return errors.New("no rows deleted")
 	}
 	return nil
 }
 
 // GetMatchById returns a single match by ID.
-func (d *Driver) GetMatchById(id string) (*s.Match, error) {
+func (d *Driver) GetMatchByID(ctx context.Context, id string) (*s.Match, error) {
 	var match s.Match
-	if err := d.db.First(&match, "match_id = ?", id).Error; err != nil {
+	if err := d.db.WithContext(ctx).First(&match, "match_id = ?", id).Error; err != nil {
 		return nil, err
 	}
 	return &match, nil
 }
 
 // GetMatchInfoInDateRange returns match info (without goals) within the given filters.
-func (d *Driver) GetMatchInfoInDateRange(start, end *s.Date, matchDay *int) ([]s.MatchInfo, error) {
+func (d *Driver) GetMatchInfoInDateRange(ctx context.Context, start, end *s.Date, matchDay *int) ([]s.MatchInfo, error) {
 	var matches []s.MatchInfo
 	whereClause, args := createMatchWhereClause(start, end, matchDay)
-	result := d.db.Model(matchPlaceholder).Where(whereClause, args...).Order("match_date").Find(&matches)
+	result := d.db.WithContext(ctx).Model(matchModel).Where(whereClause, args...).Order("match_date").Find(&matches)
 	return matches, result.Error
 }
 
 // GetMatchesInDateRange returns full match records within the given date range.
-func (d *Driver) GetMatchesInDateRange(start, end *s.Date) ([]s.Match, error) {
+func (d *Driver) GetMatchesInDateRange(ctx context.Context, start, end *s.Date) ([]s.Match, error) {
 	var matches []s.Match
 	whereClause, args := createMatchWhereClause(start, end, nil)
-	result := d.db.Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Find(&matches)
+	result := d.db.WithContext(ctx).Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Find(&matches)
 	return matches, result.Error
 }
 
-func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, error) {
+// GetMatchDaySelection returns current, next, and selected match day values for today.
+func (d *Driver) GetMatchDaySelection(ctx context.Context, today *s.Date) (*s.MatchDaySelection, error) {
 	todayDate, err := time.Parse("2006-01-02", today.String())
 	if err != nil {
 		return nil, err
 	}
 
 	var currentMatchDay *int
-	err = d.db.Model(matchPlaceholder).
+	err = d.db.WithContext(ctx).Model(matchModel).
 		Select("match_day").
 		Where("match_date <= ?", todayDate).
 		Where("match_day >= 0").
@@ -85,7 +87,7 @@ func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, erro
 	}
 
 	if currentMatchDay == nil {
-		err = d.db.Model(matchPlaceholder).
+		err = d.db.WithContext(ctx).Model(matchModel).
 			Select("match_day").
 			Where("match_date >= ?", todayDate).
 			Where("match_day >= 0").
@@ -106,7 +108,7 @@ func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, erro
 	}
 
 	var currentUpcomingCount int64
-	err = d.db.Model(matchPlaceholder).
+	err = d.db.WithContext(ctx).Model(matchModel).
 		Where("match_day = ?", *currentMatchDay).
 		Where("match_date >= ?", todayDate).
 		Count(&currentUpcomingCount).Error
@@ -115,7 +117,7 @@ func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, erro
 	}
 
 	var nextMatchDay *int
-	err = d.db.Model(matchPlaceholder).
+	err = d.db.WithContext(ctx).Model(matchModel).
 		Select("match_day").
 		Where("match_day > ?", *currentMatchDay).
 		Where("match_date >= ?", todayDate).
@@ -137,13 +139,13 @@ func (d *Driver) GetMatchDaySelection(today *s.Date) (*s.MatchDaySelection, erro
 }
 
 // UpdateMatch saves changes to an existing match.
-func (d *Driver) UpdateMatch(m s.Match) error {
-	result := d.db.Save(&m)
+func (d *Driver) UpdateMatch(ctx context.Context, m s.Match) error {
+	result := d.db.WithContext(ctx).Save(&m)
 	if err := result.Error; err != nil {
 		return err
 	}
 	if result.RowsAffected < 1 {
-		return errors.New("rows affected less than one")
+		return errors.New("no rows updated")
 	}
 	return nil
 }

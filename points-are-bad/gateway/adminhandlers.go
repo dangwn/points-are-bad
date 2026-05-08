@@ -52,7 +52,7 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 		}
 	}
 
-	adminUsers, err := p.Driver.GetAdminUsers(query.Limit, query.Offset, query.Search)
+	adminUsers, err := p.Driver.GetAdminUsers(c.Request.Context(), query.Limit, query.Offset, query.Search)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -91,7 +91,7 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdatePasswordByEmail(payload.Email, payload.NewPassword); err != nil {
+	if err := p.Driver.UpdatePasswordByEmail(c.Request.Context(), payload.Email, payload.NewPassword); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
@@ -131,15 +131,15 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	user, err := p.Driver.CreateAdminUser(payload.Username, payload.Email, payload.Password, payload.IsAdmin)
+	user, err := p.Driver.CreateAdminUser(c.Request.Context(), payload.Username, payload.Email, payload.Password, payload.IsAdmin)
 	if err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
 	}
 
-	if err := p.Driver.PopulatePredictionsByUserId(user.Id); err != nil {
-		if delErr := p.Driver.DeleteUserById(user.Id); delErr != nil {
+	if err := p.Driver.PopulatePredictionsByUserID(c.Request.Context(), user.Id); err != nil {
+		if delErr := p.Driver.DeleteUserByID(c.Request.Context(), user.Id); delErr != nil {
 			p.Logger.Debug(delErr)
 		}
 		c.AbortWithStatus(http.StatusInternalServerError)

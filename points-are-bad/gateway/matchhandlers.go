@@ -60,7 +60,7 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	matches, err := p.Driver.GetMatchInfoInDateRange(dr.StartDate, dr.EndDate, dr.MatchDay)
+	matches, err := p.Driver.GetMatchInfoInDateRange(c.Request.Context(), dr.StartDate, dr.EndDate, dr.MatchDay)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -100,7 +100,7 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	selection, err := p.Driver.GetMatchDaySelection(&today)
+	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), &today)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -145,15 +145,15 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 		newMatch.MatchDay = &matchDay
 	}
 
-	match, err := p.Driver.CreateMatch(newMatch)
+	match, err := p.Driver.CreateMatch(c.Request.Context(), newMatch)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
 	}
 
-	if err := p.Driver.PopulatePredictionsByMatchId(match.Id); err != nil {
-		p.Driver.DeleteMatchById(match.Id)
+	if err := p.Driver.PopulatePredictionsByMatchID(c.Request.Context(), match.Id); err != nil {
+		p.Driver.DeleteMatchByID(c.Request.Context(), match.Id)
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
@@ -188,7 +188,7 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	if updatedMatch.MatchDay == nil {
-		existingMatch, err := p.Driver.GetMatchById(updatedMatch.Id)
+		existingMatch, err := p.Driver.GetMatchByID(c.Request.Context(), updatedMatch.Id)
 		if err != nil {
 			c.AbortWithStatus(http.StatusInternalServerError)
 			p.Logger.Debug(err)
@@ -197,7 +197,7 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 		updatedMatch.MatchDay = existingMatch.MatchDay
 	}
 
-	if err := p.Driver.UpdateMatch(updatedMatch); err != nil {
+	if err := p.Driver.UpdateMatch(c.Request.Context(), updatedMatch); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
@@ -229,7 +229,7 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.DeleteMatchById(matchID.Id); err != nil {
+	if err := p.Driver.DeleteMatchByID(c.Request.Context(), matchID.Id); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
@@ -263,7 +263,7 @@ func getFullMatchesHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	matches, err := p.Driver.GetMatchesInDateRange(dr.StartDate, dr.EndDate)
+	matches, err := p.Driver.GetMatchesInDateRange(c.Request.Context(), dr.StartDate, dr.EndDate)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)

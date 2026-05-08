@@ -1,9 +1,11 @@
 package email
 
+import c "github.com/dangwn/points-are-bad/points-are-bad/config"
+
 func createEmailBody(token string) string {
-	return emailBase + signupTokenURL + token
+	return c.EmailBase + c.SignupTokenURL + token
 }
 
 func createEmailHTML(token string) string {
-	return "<p>" + emailBase + "<a href=\"" + signupTokenURL + token + "\">" + "Verify Email</a></p>"
+	return "<p>" + c.EmailBase + "<a href=\"" + c.SignupTokenURL + token + "\">" + "Verify Email</a></p>"
 }

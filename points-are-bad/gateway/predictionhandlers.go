@@ -25,7 +25,7 @@ func getPlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	preds, err := p.Driver.GetUserPredictionsById(user.Id)
+	preds, err := p.Driver.GetUserPredictionsByID(c.Request.Context(), user.Id)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -61,7 +61,7 @@ func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdateUserPredictions(user.Id, preds); err != nil {
+	if err := p.Driver.UpdateUserPredictions(c.Request.Context(), user.Id, preds); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return

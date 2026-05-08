@@ -1,14 +1,16 @@
 package db
 
 import (
+	"context"
+
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/google/uuid"
 )
 
 // PopulatePredictionsByUserId creates empty predictions for every match for the given user.
-func (d *Driver) PopulatePredictionsByUserId(userID string) error {
+func (d *Driver) PopulatePredictionsByUserID(ctx context.Context, userID string) error {
 	var matchIDs []s.MatchIdOnly
-	if err := d.db.Model(matchPlaceholder).Find(&matchIDs).Error; err != nil {
+	if err := d.db.WithContext(ctx).Model(matchModel).Find(&matchIDs).Error; err != nil {
 		return err
 	}
 
@@ -25,13 +27,13 @@ func (d *Driver) PopulatePredictionsByUserId(userID string) error {
 		}
 	}
 
-	return d.db.Create(&preds).Error
+	return d.db.WithContext(ctx).Create(&preds).Error
 }
 
 // PopulatePredictionsByMatchId creates empty predictions for every user for the given match.
-func (d *Driver) PopulatePredictionsByMatchId(matchID string) error {
+func (d *Driver) PopulatePredictionsByMatchID(ctx context.Context, matchID string) error {
 	var userIDs []s.UserId
-	if err := d.db.Model(userPlaceholder).Find(&userIDs).Error; err != nil {
+	if err := d.db.WithContext(ctx).Model(userModel).Find(&userIDs).Error; err != nil {
 		return err
 	}
 
@@ -48,5 +50,5 @@ func (d *Driver) PopulatePredictionsByMatchId(matchID string) error {
 		}
 	}
 
-	return d.db.Create(&preds).Error
+	return d.db.WithContext(ctx).Create(&preds).Error
 }

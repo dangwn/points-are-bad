@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"errors"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
@@ -8,9 +9,9 @@ import (
 )
 
 // GetAdminUsers returns paginated users for admin views with optional regex search.
-func (d *Driver) GetAdminUsers(limit, offset int, search string) ([]s.AdminUser, error) {
+func (d *Driver) GetAdminUsers(ctx context.Context, limit, offset int, search string) ([]s.AdminUser, error) {
 	users := []s.AdminUser{}
-	query := d.db.Model(&s.User{}).Select("username", "email", "points").Order("username")
+	query := d.db.WithContext(ctx).Model(&s.User{}).Select("username", "email", "points").Order("username")
 
 	if search != "" {
 		query = query.Where("username ~* ? OR email ~* ?", search, search)
@@ -21,13 +22,13 @@ func (d *Driver) GetAdminUsers(limit, offset int, search string) ([]s.AdminUser,
 }
 
 // UpdatePasswordByEmail updates a user's password using their email address.
-func (d *Driver) UpdatePasswordByEmail(email, new string) error {
+func (d *Driver) UpdatePasswordByEmail(ctx context.Context, email, new string) error {
 	newHash, err := hashPassword(new)
 	if err != nil {
 		return err
 	}
 
-	result := d.db.Model(&s.User{}).Where("email = ?", email).Update("hashed_password", newHash)
+	result := d.db.WithContext(ctx).Model(&s.User{}).Where("email = ?", email).Update("hashed_password", newHash)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -39,8 +40,8 @@ func (d *Driver) UpdatePasswordByEmail(email, new string) error {
 }
 
 // CreateAdminUser creates a new user with a caller-supplied admin flag.
-func (d *Driver) CreateAdminUser(username, email, password string, isAdmin bool) (*s.User, error) {
-	if err := d.verifyNewUser(username, email); err != nil {
+func (d *Driver) CreateAdminUser(ctx context.Context, username, email, password string, isAdmin bool) (*s.User, error) {
+	if err := d.verifyNewUser(ctx, username, email); err != nil {
 		return nil, err
 	}
 
@@ -57,7 +58,7 @@ func (d *Driver) CreateAdminUser(username, email, password string, isAdmin bool)
 		IsAdmin:        isAdmin,
 	}
 
-	if result := d.db.Create(user); result.Error != nil {
+	if result := d.db.WithContext(ctx).Create(user); result.Error != nil {
 		return nil, result.Error
 	} else if result.RowsAffected < 1 {
 		return nil, errors.New("no rows affected when creating admin user")

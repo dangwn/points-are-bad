@@ -26,7 +26,7 @@ func getPlayerPointsHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	points, err := p.Driver.GetPointsByUserId(currentUser.Id)
+	points, err := p.Driver.GetPointsByUserID(c.Request.Context(), currentUser.Id)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -58,7 +58,7 @@ func getLeaderboardHandler(p *platform.PABApi, c *gin.Context) {
 		limOff.Limit = 10
 	}
 
-	leaderboard, err := p.Driver.GetLeaderboard(limOff.Limit, limOff.Offset)
+	leaderboard, err := p.Driver.GetLeaderboard(c.Request.Context(), limOff.Limit, limOff.Offset)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -82,7 +82,7 @@ func calculatePointsHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdatePoints(config.NullPredictionPenalty); err != nil {
+	if err := p.Driver.UpdatePoints(c.Request.Context(), config.NullPredictionPenalty); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return

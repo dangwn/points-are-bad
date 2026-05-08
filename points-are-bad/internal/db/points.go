@@ -1,27 +1,28 @@
 package db
 
 import (
+	"context"
 	"time"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 )
 
 // GetPointsByUserId returns the score for a single user.
-func (d *Driver) GetPointsByUserId(id string) (*s.Score, error) {
+func (d *Driver) GetPointsByUserID(ctx context.Context, id string) (*s.Score, error) {
 	var points s.Score
-	result := d.db.Model(userPlaceholder).Where("user_id = ?", id).First(&points)
+	result := d.db.WithContext(ctx).Model(userModel).Where("user_id = ?", id).First(&points)
 	return &points, result.Error
 }
 
 // GetLeaderboard returns a paginated leaderboard sorted by position.
-func (d *Driver) GetLeaderboard(limit, offset int) ([]s.LeaderboardUser, error) {
+func (d *Driver) GetLeaderboard(ctx context.Context, limit, offset int) ([]s.LeaderboardUser, error) {
 	var leaderboard []s.LeaderboardUser
-	result := d.db.Model(userPlaceholder).Order("position").Order("username").Limit(limit).Offset(offset).Find(&leaderboard)
+	result := d.db.WithContext(ctx).Model(userModel).Order("position").Order("username").Limit(limit).Offset(offset).Find(&leaderboard)
 	return leaderboard, result.Error
 }
 
 // UpdatePoints recalculates and stores points for all users.
-func (d *Driver) UpdatePoints(nullPredictionsPenalty int) error {
+func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) error {
 	todayDate := time.Now().Format("2006-01-02")
 
 	query := `UPDATE users
@@ -50,5 +51,5 @@ func (d *Driver) UpdatePoints(nullPredictionsPenalty int) error {
         ) as new_points
         WHERE users.user_id = new_points.user_id`
 
-	return d.db.Exec(query, nullPredictionsPenalty, todayDate).Error
+	return d.db.WithContext(ctx).Exec(query, nullPredictionsPenalty, todayDate).Error
 }

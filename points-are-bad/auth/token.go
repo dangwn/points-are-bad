@@ -4,13 +4,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/golang-jwt/jwt"
 )
 
 var keyFuncMap = map[string]jwt.Keyfunc{
-	"access":  func(*jwt.Token) (interface{}, error) { return accessTokenSecret, nil },
-	"refresh": func(*jwt.Token) (interface{}, error) { return refreshTokenSecret, nil },
+	"access":  func(*jwt.Token) (interface{}, error) { return config.AccessTokenSecret, nil },
+	"refresh": func(*jwt.Token) (interface{}, error) { return config.RefreshTokenSecret, nil },
 }
 
 // CreateAccessToken returns a signed JWT access token for the given user.
@@ -20,8 +21,8 @@ func CreateAccessToken(user *schema.User) (string, error) {
 		"username": user.Username,
 		"is_admin": user.IsAdmin,
 		"iat":      time.Now().Unix(),
-		"exp":      time.Now().Add(accessTokenExp).Unix(),
-	}, accessTokenSecret)
+		"exp":      time.Now().Add(config.AccessTokenExp).Unix(),
+	}, config.AccessTokenSecret)
 }
 
 // CreateRefreshToken returns a signed JWT refresh token for the given user ID.
@@ -29,8 +30,8 @@ func CreateRefreshToken(userID string) (string, error) {
 	return jwtEncode(jwt.MapClaims{
 		"sub": userID,
 		"iat": time.Now().Unix(),
-		"exp": time.Now().Add(refreshTokenExp).Unix(),
-	}, refreshTokenSecret)
+		"exp": time.Now().Add(config.RefreshTokenExp).Unix(),
+	}, config.RefreshTokenSecret)
 }
 
 // JwtDecode parses a JWT token string and returns the subject claim.

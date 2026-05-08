@@ -18,7 +18,7 @@ linters:
         - (io.Closer).Close
         - (*os.File).Close
         - (*net/http.Response).Body.Close
-        - (*github.com/dangwn/points-are-bad/points-are-bad/internal/db.Driver).DeleteMatchById
-        - (*github.com/dangwn/points-are-bad/points-are-bad/internal/db.Driver).DeleteUserById
+        - (*github.com/dangwn/points-are-bad/points-are-bad/internal/db.Driver).DeleteMatchByID
+        - (*github.com/dangwn/points-are-bad/points-are-bad/internal/db.Driver).DeleteUserByID
         - (github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis.AbstractRedisClient).Del
         - (*github.com/dangwn/points-are-bad/points-are-bad/internal/platform.PABApi).addHandler

@@ -29,7 +29,7 @@ func loginHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	user, err := p.Driver.VerifyUserCredentials(loginUser.Email, loginUser.Password)
+	user, err := p.Driver.VerifyUserCredentials(c.Request.Context(), loginUser.Email, loginUser.Password)
 	if err != nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)
@@ -91,7 +91,7 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	user, err := p.Driver.GetUserById(userID)
+	user, err := p.Driver.GetUserByID(c.Request.Context(), userID)
 	if err != nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)
@@ -137,7 +137,14 @@ func sendVerificationEmailHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if p.Driver.EmailExists(email.Email) {
+	exists, err := p.Driver.EmailExists(c.Request.Context(), email.Email)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if exists {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -178,15 +185,15 @@ func createUserHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	user, err := p.Driver.CreateUser(tokenUser.Username, email, tokenUser.Password)
+	user, err := p.Driver.CreateUser(c.Request.Context(), tokenUser.Username, email, tokenUser.Password)
 	if err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
 	}
 
-	if err := p.Driver.PopulatePredictionsByUserId(user.Id); err != nil {
-		p.Driver.DeleteUserById(user.Id)
+	if err := p.Driver.PopulatePredictionsByUserID(c.Request.Context(), user.Id); err != nil {
+		p.Driver.DeleteUserByID(c.Request.Context(), user.Id)
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
@@ -231,7 +238,7 @@ func deleteUserHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.DeleteUserById(currentUser.Id); err != nil {
+	if err := p.Driver.DeleteUserByID(c.Request.Context(), currentUser.Id); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
@@ -289,7 +296,7 @@ func updateUsernameHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdateUsernameByUserId(currentUser.Id, username.Username); err != nil {
+	if err := p.Driver.UpdateUsernameByUserID(c.Request.Context(), currentUser.Id, username.Username); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
@@ -324,7 +331,7 @@ func updatePasswordHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if err := p.Driver.UpdatePasswordByUserId(currentUser.Id, password.CurrentPassword, password.NewPassword); err != nil {
+	if err := p.Driver.UpdatePasswordByUserID(c.Request.Context(), currentUser.Id, password.CurrentPassword, password.NewPassword); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return

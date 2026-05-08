@@ -4,10 +4,6 @@ import (
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 )
 
-func createMatchDateWhereClause(start, end *s.Date) (string, []interface{}) {
-	return createMatchWhereClause(start, end, nil)
-}
-
 func createMatchWhereClause(start, end *s.Date, matchDay *int) (string, []interface{}) {
 	if matchDay != nil {
 		switch {

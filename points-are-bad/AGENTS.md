@@ -21,7 +21,7 @@ Monolithic Go API server for "Points Are Bad", a score-prediction web app where 
 points-are-bad/
   main.go               # Entry point - wires config, services, routes, swagger
   Dockerfile            # Multi-stage Alpine build (CGO enabled for librdkafka)
-  config/               # Centralized env-var config (all packages read from here)
+  config/               # Centralized env-var config split by concern (app/auth/sql/redis/aws)
   auth/                 # JWT token creation and decoding
   email/                # Email verification handler (buffered queue worker, SES sender, Redis token store)
   gateway/              # HTTP handlers, CORS middleware, route registration
@@ -45,7 +45,7 @@ points-are-bad/
 ```bash
 go build ./...          # Build all packages
 go vet ./...            # Static analysis
-go test ./...           # Run tests (none exist yet)
+go test ./...           # Run unit tests (includes internal/db utility tests)
 golangci-lint run       # Lint (config in repo root .golangci.yml)
 ```
 
@@ -82,9 +82,11 @@ All routes are registered in `gateway/router.go`:
 ## Key Conventions
 
 - **Handler signature**: All route handlers take `(*platform.PABApi, *gin.Context)` - the PABApi provides access to all services (DB, Redis, email verifier, Logger).
-- **Config**: All environment variables are read once in `config/config.go` using the generic `functools.GetEnv` helper. Other packages import from `config`.
+- **Config**: Environment variables are read once in the `config/` package using `functools.GetEnv`, split across files by concern (`app.go`, `auth.go`, `sql.go`, `redis.go`, `aws.go`). Other packages import from `config`.
 - **Naming**: Go MixedCaps convention. Initialisms are uppercase (`SQL`, `HTTP`, `API`, `URL`, `JWT`).
 - **Doc comments**: Public functions and types have concise doc comments. No inline comments unless the "why" is non-obvious.
+- **Context propagation**: DB methods accept `context.Context`; handlers pass `c.Request.Context()` so request cancellation/timeouts flow to DB queries.
+- **DB startup behavior**: SQL driver initialization is fail-fast. `NewDriver` opens GORM, obtains `*sql.DB`, pings Postgres with a timeout, and panics on failure.
 - **Error handling**: Typed errors in `internal/platform/errors/`. Errcheck exclusions for fire-and-forget operations are in `.golangci.yml`.
 - **Async verification**: `/auth/verify` enqueues work to an internal buffered channel processed by a goroutine; token storage remains in Redis.
 - **First user is admin**: `CreateUser` automatically makes the first registered user an admin.

@@ -7,6 +7,7 @@ import (
 	"github.com/aws/aws-sdk-go/aws/credentials"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/ses"
+	c "github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
 )
@@ -30,12 +31,12 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 		redisClient = redis.NewClient(config)
 	}
 
-	if isProd {
+	if c.IsProd {
 		sess, err := session.NewSession(&aws.Config{
 			Credentials: credentials.NewStaticCredentials(
-				awsAccessKeyID, awsSecretAccessKey, awsSessionToken,
+				c.AWSAccessKeyID, c.AWSSecretAccessKey, c.AWSSessionToken,
 			),
-			Region: aws.String(awsRegion),
+			Region: aws.String(c.AWSRegion),
 		})
 		if err != nil {
 			return nil, err
@@ -44,7 +45,7 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 			emailService: ses.New(sess),
 			redis:        redisClient,
 			logger:       logging.NewLogger(),
-			queue:        make(chan string, emailBufferSize),
+			queue:        make(chan string, c.EmailBufferSize),
 		}, nil
 	}
 
@@ -52,7 +53,7 @@ func NewEmailDeliveryHandler(config *redis.RedisConfig) (*EmailDeliveryHandler, 
 		emailService: &emptyEmailService{},
 		redis:        redisClient,
 		logger:       logging.NewLogger(),
-		queue:        make(chan string, emailBufferSize),
+		queue:        make(chan string, c.EmailBufferSize),
 	}, nil
 }
 
@@ -77,10 +78,10 @@ func (h *EmailDeliveryHandler) sendEmail(token, recipientEmail string) error {
 			},
 			Subject: &ses.Content{
 				Charset: aws.String("UTF-8"),
-				Data:    aws.String(emailSubject),
+				Data:    aws.String(c.EmailSubject),
 			},
 		},
-		Source: aws.String(senderEmail),
+		Source: aws.String(c.SenderEmail),
 	}
 	_, err := h.emailService.SendEmail(input)
 	return err
@@ -121,18 +122,18 @@ func (h *EmailDeliveryHandler) process(email string) {
 	}
 
 	token := h.createUserToken()
-	if err := h.redis.Set(token, email, tokenRedisExpiry); err != nil {
+	if err := h.redis.Set(token, email, c.TokenRedisExpTime); err != nil {
 		h.logger.Error("Error sending to redis: " + err.Error())
 		return
 	}
 
-	if isProd {
+	if c.IsProd {
 		if err := h.sendEmail(token, email); err != nil {
 			h.logger.Error(err)
 			return
 		}
 		h.logger.Info("Token email sent")
 	} else {
-		h.logger.Info("Signup link for [" + email + "]: " + signupTokenURL + token)
+		h.logger.Info("Signup link for [" + email + "]: " + c.SignupTokenURL + token)
 	}
 }
