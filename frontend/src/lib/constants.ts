@@ -12,5 +12,3 @@ export const PREDICTION_CUTOFF_TIMESTAMP_UTC: string =
 export const QUERY_OPTIONS = {
   refetchOnWindowFocus: false
 }
-
-console.log(CLIENT_HOST, API_HOST)
