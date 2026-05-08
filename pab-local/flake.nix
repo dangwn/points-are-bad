@@ -103,15 +103,15 @@
           REFRESH_TOKEN_EXPIRE_DAYS=30
 
           # CORS / Cookies — update with your actual domains
-          FRONTEND_DOMAIN=https://points-are-bad.com
-          TOP_LEVEL_DOMAIN=.points-are-bad.com
-          WEB_HOST_NAME=https://points-are-bad.com
+          FRONTEND_DOMAIN=https://pointsarebad.com
+          TOP_LEVEL_DOMAIN=.pointsarebad.com
+          WEB_HOST_NAME=https://pointsarebad.com
 
           # Points
           NULL_PREDICTION_PENALTY=10
 
           # Email (AWS SES)
-          SENDER_EMAIL=noreply@example.com
+          SENDER_EMAIL=noreply@pointsarebad.com
           AWS_ACCESS_KEY_ID=
           AWS_SECRET_ACCESS_KEY=
           AWS_REGION=us-east-1

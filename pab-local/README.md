@@ -8,7 +8,7 @@ Step-by-step guide to deploy the Points Are Bad API on a local machine using Clo
 
 - **Nix** installed with flakes enabled (`experimental-features = nix-command flakes` in `~/.config/nix/nix.conf`)
 - **Docker Desktop** installed and running (Nix cannot install this — it's a GUI app with a Linux VM)
-- A domain name (e.g., `example.com`) currently managed in AWS Route 53
+- A domain name (e.g., `pointsarebad.com`) currently managed in AWS Route 53
 - A Cloudflare account (free tier)
 - AWS credentials for SES email sending
 
@@ -24,13 +24,13 @@ nix --version  # should output nix 2.x+
 ### Step 1.1: Add Domain to Cloudflare
 
 1. Log in to [Cloudflare Dashboard](https://dash.cloudflare.com)
-2. Click "Add a site" → enter `example.com` → select the **Free** plan
+2. Click "Add a site" → enter `pointsarebad.com` → select the **Free** plan
 3. Cloudflare will scan existing DNS records from Route 53. Confirm they match.
 4. Cloudflare provides two nameservers (e.g., `alice.ns.cloudflare.com`, `bob.ns.cloudflare.com`)
 
 ### Step 1.2: Migrate Nameservers from Route 53 to Cloudflare
 
-1. Go to AWS Route 53 → **Registered Domains** → `example.com` → "Add or edit name servers"
+1. Go to AWS Route 53 → **Registered Domains** → `pointsarebad.com` → "Add or edit name servers"
 2. Replace the existing nameservers with the two Cloudflare nameservers
 3. Wait for propagation (typically ~1 hour, can take up to 48 hours)
 4. Cloudflare dashboard will show status "Active" once propagation completes
@@ -41,7 +41,7 @@ Once Cloudflare is active, ensure these records exist (Cloudflare usually import
 
 | Name | Type | Value | Proxy |
 |------|------|-------|-------|
-| `example.com` | CNAME or A | Points to Netlify | DNS-only (grey cloud) — Netlify manages TLS |
+| `pointsarebad.com` | CNAME or A | Points to Netlify | DNS-only (grey cloud) — Netlify manages TLS |
 | `www` | CNAME | Points to Netlify | DNS-only (grey cloud) |
 
 The `api` subdomain record will be created automatically in Phase 2.
@@ -73,7 +73,7 @@ Copy the token value (everything after `--token `). This becomes the `TUNNEL_TOK
 2. Click "Add a public hostname"
 3. Configure:
    - **Subdomain:** `api`
-   - **Domain:** `example.com`
+   - **Domain:** `pointsarebad.com`
    - **Type:** HTTP
    - **URL:** `points-are-bad:8000`
 4. Under "Additional application settings" → "HTTP Settings":
@@ -81,7 +81,7 @@ Copy the token value (everything after `--token `). This becomes the `TUNNEL_TOK
    - **HTTP Host Header:** Leave blank
 5. Save
 
-This automatically creates a proxied CNAME record: `api.example.com → <tunnel-id>.cfargotunnel.com`
+This automatically creates a proxied CNAME record: `api.pointsarebad.com → <tunnel-id>.cfargotunnel.com`
 
 ---
 
@@ -100,13 +100,13 @@ This automatically creates a proxied CNAME record: `api.example.com → <tunnel-
 2. Create two rules:
 
 **Rule 1: Auth endpoints (strict)**
-- If: URI Path contains `/auth/` AND hostname equals `api.example.com`
+- If: URI Path contains `/auth/` AND hostname equals `api.pointsarebad.com`
 - Rate limit: 20 requests per 1 minute per IP
 - Action: Block for 60 seconds
 - Response: 429 with body `{"error": "Rate limit exceeded"}`
 
 **Rule 2: General API (moderate)**
-- If: Hostname equals `api.example.com`
+- If: Hostname equals `api.pointsarebad.com`
 - Rate limit: 200 requests per 1 minute per IP
 - Action: Block for 60 seconds
 - Response: 429 with body `{"error": "Rate limit exceeded"}`
@@ -198,8 +198,8 @@ Edit `.env.production` and fill in:
 
 1. **`TUNNEL_TOKEN`** — paste the token from Phase 2, Step 2.2
 2. **`AWS_ACCESS_KEY_ID`** and **`AWS_SECRET_ACCESS_KEY`** — for SES email
-3. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://points-are-bad.com`)
-4. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.points-are-bad.com`)
+3. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
+4. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
 5. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
 
 All other values (database passwords, JWT secrets) were auto-generated and can be left as-is.
@@ -247,12 +247,12 @@ Shows container health and local API reachability.
 In Netlify → Site settings → Environment variables, set:
 
 ```
-NEXT_PUBLIC_API_HOST=https://api.example.com
-NEXT_PUBLIC_CLIENT_HOST=https://points-are-bad.com
+NEXT_PUBLIC_API_HOST=https://api.pointsarebad.com
+NEXT_PUBLIC_CLIENT_HOST=https://pointsarebad.com
 NEXT_PUBLIC_NULL_PREDICTION_PENALTY=10
 ```
 
-If your domain is literally `points-are-bad.com`, these match the defaults in `frontend/src/lib/constants.ts` and no Netlify configuration is needed.
+If your domain is literally `pointsarebad.com`, these match the defaults in `frontend/src/lib/constants.ts` and no Netlify configuration is needed.
 
 ### Step 6.2: Redeploy Frontend
 
@@ -266,17 +266,17 @@ Trigger a redeploy on Netlify (or push a commit) so the environment variables ta
 
 ```bash
 # Health check
-curl -v https://api.example.com/healthz
+curl -v https://api.pointsarebad.com/healthz
 
 # Verify Cloudflare headers present
-curl -I https://api.example.com/healthz
+curl -I https://api.pointsarebad.com/healthz
 # Should include: cf-ray, server: cloudflare
 ```
 
 ### Step 7.2: Test Auth Flow
 
 ```bash
-curl -X POST https://api.example.com/auth/login \
+curl -X POST https://api.pointsarebad.com/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "test@test.com", "password": "wrong"}'
 # Expected: 401 (confirms API is reachable and processing requests)
@@ -287,7 +287,7 @@ curl -X POST https://api.example.com/auth/login \
 ```bash
 for i in $(seq 1 25); do
   echo "Request $i: $(curl -s -o /dev/null -w '%{http_code}' \
-    https://api.example.com/auth/login -X POST \
+    https://api.pointsarebad.com/auth/login -X POST \
     -H 'Content-Type: application/json' -d '{}')"
 done
 # Expected: first ~20 return 400/401, last ~5 return 429
@@ -298,7 +298,7 @@ done
 1. Open your frontend in a browser
 2. Open DevTools → Network tab
 3. Attempt to log in
-4. Verify requests go to `https://api.example.com` with valid responses
+4. Verify requests go to `https://api.pointsarebad.com` with valid responses
 5. Check refresh token cookie is set on the correct domain
 
 ---
@@ -348,7 +348,7 @@ pab-logs points-are-bad       # Check API logs
 
 ### Cookies not being set
 
-- `TOP_LEVEL_DOMAIN` must start with a dot (e.g., `.points-are-bad.com`)
+- `TOP_LEVEL_DOMAIN` must start with a dot (e.g., `.pointsarebad.com`)
 - Frontend and API must share a parent domain
 - "Always Use HTTPS" must be ON in Cloudflare (cookies with `Secure` flag require HTTPS)
 

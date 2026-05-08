@@ -41,3 +41,9 @@ repos:
         id: golangci-lint
         name: golangci-lint
         entry: bash -c 'cd points-are-bad && golangci-lint run'
+      - id: nix-flake-check
+        name: nix-flake-check
+        entry: bash -c 'cd pab-local && nix flake check'
+        language: system
+        pass_filenames: false
+        files: ^pab-local/
