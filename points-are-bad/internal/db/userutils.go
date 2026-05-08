@@ -27,7 +27,8 @@ func (d *Driver) emailIsUnique(ctx context.Context, email string) (bool, error) 
 	return false, nil
 }
 
-func (d *Driver) usernameIsUnique(ctx context.Context, username string) (bool, error) {
+// UsernameIsUnique returns true if no user exists with the provided username.
+func (d *Driver) UsernameIsUnique(ctx context.Context, username string) (bool, error) {
 	err := d.db.WithContext(ctx).First(&s.User{}, "username = ?", username).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return true, nil
@@ -52,7 +53,7 @@ func (d *Driver) verifyNewUser(ctx context.Context, username, email string) erro
 		return errors.New("email already exists in db")
 	}
 
-	usernameIsUnique, err := d.usernameIsUnique(ctx, username)
+	usernameIsUnique, err := d.UsernameIsUnique(ctx, username)
 	if err != nil {
 		return err
 	}

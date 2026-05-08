@@ -32,8 +32,8 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
       try {
         await updateUsername(newUsername);
         router.reload();
-      } catch {
-        setError('Unable to update username');
+      } catch (e: any) {
+        setError(e.message);
       }
   });
 

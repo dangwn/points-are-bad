@@ -246,6 +246,9 @@ export const updateUsername = async (newUsername: string): Promise<void> => {
    }
   );
   if (!response.ok){
+    if (response.status === 409) {
+      throw new Error('Username already exists');
+    }
     throw new Error('Could not update username');
   };
 }

@@ -296,6 +296,22 @@ func updateUsernameHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
+	if username.Username == currentUser.Username {
+		c.Status(http.StatusAccepted)
+		return
+	}
+
+	usernameIsUnique, err := p.Driver.UsernameIsUnique(c.Request.Context(), username.Username)
+	if err != nil {
+		c.AbortWithStatus(http.StatusForbidden)
+		p.Logger.Debug(err)
+		return
+	}
+	if !usernameIsUnique {
+		c.JSON(http.StatusConflict, gin.H{"error": "username already exists"})
+		return
+	}
+
 	if err := p.Driver.UpdateUsernameByUserID(c.Request.Context(), currentUser.Id, username.Username); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
