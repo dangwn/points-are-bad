@@ -1,6 +1,9 @@
 package platform
 
-// EmailVerifier enqueues verification email work for asynchronous delivery.
-type EmailVerifier interface {
+// VerificationSender enqueues asynchronous verification delivery work.
+type VerificationSender interface {
+	VerifyRecipient(string) error
 	Enqueue(string) error
+	IsAuthenticated() bool
+	PairingStatus() (string, int)
 }

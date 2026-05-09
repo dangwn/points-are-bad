@@ -8,7 +8,7 @@ import (
 
 // PABConfig holds the configuration for the PAB API.
 type PABConfig struct {
-	EmailVerifier EmailVerifier
+	VerificationSender VerificationSender
 
 	UseRedis    bool
 	RedisConfig *redis.RedisConfig
@@ -21,8 +21,8 @@ type PABConfig struct {
 
 // Validate checks that required sub-configs are present when their features are enabled.
 func (c *PABConfig) Validate() error {
-	if c.EmailVerifier == nil {
-		return errors.PABConfigError("email verifier not defined")
+	if c.VerificationSender == nil {
+		return errors.PABConfigError("verification sender not defined")
 	}
 	if c.UseRedis && c.RedisConfig == nil {
 		return errors.PABConfigError("Redis enabled but redis config not defined")

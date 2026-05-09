@@ -31,7 +31,7 @@ type PABApi struct {
 
 	Client *requests.HTTPClient
 
-	EmailVerifier EmailVerifier
+	VerificationSender VerificationSender
 
 	Redis redis.AbstractRedisClient
 

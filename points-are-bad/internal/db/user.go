@@ -21,8 +21,8 @@ func (d *Driver) userExists(ctx context.Context) (bool, error) {
 }
 
 // CreateUser registers a new user, making the first user an admin.
-func (d *Driver) CreateUser(ctx context.Context, username, email, password string) (*s.User, error) {
-	if err := d.verifyNewUser(ctx, username, email); err != nil {
+func (d *Driver) CreateUser(ctx context.Context, username, phoneNumber, password string) (*s.User, error) {
+	if err := d.verifyNewUser(ctx, username, phoneNumber); err != nil {
 		return nil, err
 	}
 
@@ -39,7 +39,7 @@ func (d *Driver) CreateUser(ctx context.Context, username, email, password strin
 	user := &s.User{
 		Id:             uuid.NewString(),
 		Username:       username,
-		Email:          email,
+		PhoneNumber:    phoneNumber,
 		HashedPassword: hashedPassword,
 		IsAdmin:        !usersExist,
 	}
@@ -82,9 +82,17 @@ func (d *Driver) GetUserByID(ctx context.Context, id string) (*s.User, error) {
 	return &user, nil
 }
 
-func (d *Driver) getUserByEmail(ctx context.Context, email string) (*s.User, error) {
+func (d *Driver) getUserByPhoneNumber(ctx context.Context, phoneNumber string) (*s.User, error) {
 	var user s.User
-	if err := d.db.WithContext(ctx).First(&user, "email = ?", email).Error; err != nil {
+	if err := d.db.WithContext(ctx).First(&user, "phone_number = ?", phoneNumber).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (d *Driver) getUserByUsername(ctx context.Context, username string) (*s.User, error) {
+	var user s.User
+	if err := d.db.WithContext(ctx).First(&user, "username = ?", username).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil

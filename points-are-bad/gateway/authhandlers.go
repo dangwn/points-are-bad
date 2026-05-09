@@ -1,12 +1,15 @@
 package gateway
 
 import (
+	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/auth"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/whatsapp"
 	"github.com/gin-gonic/gin"
 )
 
@@ -29,7 +32,13 @@ func loginHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	user, err := p.Driver.VerifyUserCredentials(c.Request.Context(), loginUser.Email, loginUser.Password)
+	username := strings.TrimSpace(loginUser.Username)
+	if username == "" {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	user, err := p.Driver.VerifyUserCredentials(c.Request.Context(), username, loginUser.Password)
 	if err != nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)
@@ -119,25 +128,30 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 	})
 }
 
-// sendVerificationEmailHandler sends a verification message to a user email.
-// @Summary Send verification email
+// sendVerificationWhatsAppHandler sends a verification message to a user phone number.
+// @Summary Send verification WhatsApp
 // @Tags auth
 // @Accept json
-// @Param email body schema.EmailAddress true "Email address"
+// @Param phone_number body schema.PhoneNumber true "Phone number"
 // @Success 202 {string} string
 // @Failure 400 {string} string
 // @Failure 403 {string} string
 // @Failure 500 {string} string
 // @Router /auth/verify [post]
-func sendVerificationEmailHandler(p *platform.PABApi, c *gin.Context) {
-	var email schema.EmailAddress
-	if err := c.BindJSON(&email); err != nil {
+func sendVerificationWhatsAppHandler(p *platform.PABApi, c *gin.Context) {
+	var payload schema.PhoneNumber
+	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
 	}
+	phoneNumber := canonicalizePhoneNumber(payload.PhoneNumber)
+	if !isValidCanonicalPhoneNumber(phoneNumber) {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
 
-	exists, err := p.Driver.EmailExists(c.Request.Context(), email.Email)
+	exists, err := p.Driver.PhoneNumberExists(c.Request.Context(), phoneNumber)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -148,8 +162,17 @@ func sendVerificationEmailHandler(p *platform.PABApi, c *gin.Context) {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
+	if err := p.VerificationSender.VerifyRecipient(phoneNumber); err != nil {
+		if errors.Is(err, whatsapp.ErrPhoneNumberNotOnWhatsApp) {
+			c.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
 
-	if err := p.EmailVerifier.Enqueue(email.Email); err != nil {
+	if err := p.VerificationSender.Enqueue(phoneNumber); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
@@ -178,14 +201,18 @@ func createUserHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	email, err := p.Redis.Get(tokenUser.Token)
+	phoneNumber, err := p.Redis.Get(tokenUser.Token)
 	if err != nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)
 		return
 	}
+	if !isValidCanonicalPhoneNumber(phoneNumber) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
 
-	user, err := p.Driver.CreateUser(c.Request.Context(), tokenUser.Username, email, tokenUser.Password)
+	user, err := p.Driver.CreateUser(c.Request.Context(), tokenUser.Username, phoneNumber, tokenUser.Password)
 	if err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
@@ -220,6 +247,32 @@ func createUserHandler(p *platform.PABApi, c *gin.Context) {
 		AccessToken: accessToken,
 		TokenType:   "Bearer",
 	})
+}
+
+func canonicalizePhoneNumber(phoneNumber string) string {
+	var b strings.Builder
+	b.Grow(len(phoneNumber))
+	for _, r := range phoneNumber {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+
+	return b.String()
+}
+
+func isValidCanonicalPhoneNumber(phoneNumber string) bool {
+	if phoneNumber == "" || len(phoneNumber) > 32 {
+		return false
+	}
+
+	for _, r := range phoneNumber {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+
+	return true
 }
 
 // deleteUserHandler deletes the authenticated user.

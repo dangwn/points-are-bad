@@ -10,7 +10,7 @@ Step-by-step guide to deploy the Points Are Bad API on a local machine using Clo
 - **Docker Desktop** installed and running (Nix cannot install this — it's a GUI app with a Linux VM)
 - A domain name (e.g., `pointsarebad.com`) currently managed in AWS Route 53
 - A Cloudflare account (free tier)
-- AWS credentials for SES email sending
+- WhatsApp sender authentication storage for verification delivery
 
 To verify Nix is ready:
 ```bash
@@ -189,7 +189,7 @@ This creates `.env.production` with:
 - Cryptographically random Redis password
 - Cryptographically random JWT access/refresh token secrets
 - Placeholder for `TUNNEL_TOKEN`
-- Placeholder for AWS SES credentials
+- WhatsApp verification defaults
 - Default domain values
 
 ### Step 4.4: Configure Secrets
@@ -197,10 +197,12 @@ This creates `.env.production` with:
 Edit `.env.production` and fill in:
 
 1. **`TUNNEL_TOKEN`** — paste the token from Phase 2, Step 2.2
-2. **`AWS_ACCESS_KEY_ID`** and **`AWS_SECRET_ACCESS_KEY`** — for SES email
-3. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
-4. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
-5. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
+2. **`WHATSAPP_ENABLED`** — set `true` in environments where WhatsApp sender is configured
+3. **`WHATSAPP_AUTH_DB_PATH`** — persistent path for WhatsApp auth session DB
+4. **`WHATSAPP_INTERNAL_TOKEN`** — internal API token for trusted machine calls
+5. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
+6. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
+7. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
 
 All other values (database passwords, JWT secrets) were auto-generated and can be left as-is.
 
@@ -278,7 +280,7 @@ curl -I https://api.pointsarebad.com/healthz
 ```bash
 curl -X POST https://api.pointsarebad.com/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "test@test.com", "password": "wrong"}'
+  -d '{"phone_number": "447700900000", "password": "wrong"}'
 # Expected: 401 (confirms API is reachable and processing requests)
 ```
 
@@ -368,7 +370,7 @@ Install Docker Desktop from https://www.docker.com/products/docker-desktop/ — 
 | 4 | Create tunnel, copy token | Cloudflare Zero Trust | Yes |
 | 5 | Configure WAF + rate limiting | Cloudflare Dashboard | Yes |
 | 6 | `nix develop` then `pab-init-env` | `pab-local/` | Yes |
-| 7 | Edit `.env.production` (tunnel token, AWS creds) | `pab-local/` | Yes |
+| 7 | Edit `.env.production` (tunnel token, WhatsApp envs) | `pab-local/` | Yes |
 | 8 | `pab-deploy` | `pab-local/` | Each start |
 | 9 | Set Netlify env vars, redeploy | Netlify Dashboard | Yes |
 | 10 | Test end-to-end | Browser + curl | Once |

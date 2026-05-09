@@ -13,7 +13,7 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("POST", "/auth/login", loginHandler)
 	router.AddHandler("DELETE", "/auth/logout", logoutHandler)
 	router.AddHandler("POST", "/auth/refresh", refreshTokensHandler)
-	router.AddHandler("POST", "/auth/verify", sendVerificationEmailHandler)
+	router.AddHandler("POST", "/auth/verify", sendVerificationWhatsAppHandler)
 	router.AddHandler("GET", "/auth/display", displayUserHandler)
 	router.AddHandler("PUT", "/auth/update/username", updateUsernameHandler)
 	router.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)
@@ -35,6 +35,10 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("GET", "/admin/users", getAdminUsersHandler)
 	router.AddHandler("POST", "/admin/users", createAdminUserHandler)
 	router.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
+	router.AddHandler("GET", "/admin/whatsapp/status", getWhatsAppStatusHandler)
+	router.AddHandler("GET", "/admin/whatsapp/qr", getWhatsAppQRHandler)
+
+	router.AddHandler("POST", "/internal/whatsapp/verify", internalWhatsAppVerifyHandler)
 
 	return router
 }

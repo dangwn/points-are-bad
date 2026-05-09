@@ -1,7 +1,7 @@
 CREATE TABLE users (
     user_id VARCHAR(36) PRIMARY KEY,
     username VARCHAR(30) UNIQUE NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
+    phone_number VARCHAR(32) UNIQUE NOT NULL,
     hashed_password VARCHAR(255) NOT NULL,
     is_admin BOOLEAN NOT NULL DEFAULT FALSE,
     points INTEGER NOT NULL DEFAULT 0,
@@ -18,17 +18,17 @@ CREATE INDEX idx_users_position ON users (position);
 INSERT INTO users (
     user_id,
     username,
-    email,
+    phone_number,
     hashed_password,
     is_admin
 ) VALUES (
     '00000000-0000-0000-0000-000000000001',
     'admin',
-    'admin@pointsarebad.com',
+    '447700900000',
     '$2a$10$qvUWByDc/slaJk747IvD7u9nl76imUuHoFy0EZ5Sp4pwGJar24RFi', -- `password`
     TRUE
 )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (phone_number) DO NOTHING;
 
 
 CREATE TABLE matches (

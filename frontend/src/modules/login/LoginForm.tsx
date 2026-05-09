@@ -13,15 +13,20 @@ type LoginFormProps = {
 
 const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const [formData, setFormData] = useState<LoginData>({
-    email: '',
+    username: '',
     password: '',
   });
   const [logInError, setLogInError] = useState<string>('');
 
   const mutation = useMutation(
     async () => {
+      const username = formData.username.trim();
+      if (!username) {
+        throw new Error('Please enter your username.');
+      }
+
       const token: Token = await logUserIn(
-        formData.email,
+        username,
         formData.password
       );
 
@@ -50,11 +55,11 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
       <form className={styles.loginForm} onSubmit={handleSubmit}>
         <input
           className={styles.input}
-          type='email'
-          name='email'
-          value={formData.email}
+          type='text'
+          name='username'
+          value={formData.username}
           onChange={handleChange}
-          placeholder='Email'
+          placeholder='Username'
         />
         <input
           className={styles.input}

@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from 'react-query';
 
 import Error from '../shared/Error';
-import { createAdminUser, getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
+import {
+  createAdminUser,
+  getAdminUsers,
+  updateAdminUserPassword,
+} from '@/lib/adminRequests';
+import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
 import type { AdminCreateUserPayload, AdminUser } from '@/types/user';
 import styles from '@/styles/admin/UserAdmin.module.css';
 
@@ -14,7 +19,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
   const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState<string>('');
   const [searchRegex, setSearchRegex] = useState<string>('');
-  const [selectedUserEmail, setSelectedUserEmail] = useState<string>('');
+  const [selectedUserPhoneNumber, setSelectedUserPhoneNumber] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [isCreateUserModalOpen, setIsCreateUserModalOpen] = useState<boolean>(false);
@@ -22,7 +27,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
   const [createUserError, setCreateUserError] = useState<string>('');
   const [newUserForm, setNewUserForm] = useState<AdminCreateUserPayload>({
     username: '',
-    email: '',
+    phone_number: '',
     password: '',
     is_admin: false
   });
@@ -77,10 +82,6 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     }
   );
 
-  if (isError) {
-    return <Error />;
-  }
-
   const users: AdminUser[] = data ? data.pages.flatMap((page) => page.data) : [];
 
   const handlePasswordUpdate = async () => {
@@ -92,7 +93,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     }
 
     try {
-      await updateAdminUserPassword(selectedUserEmail, newPassword);
+      await updateAdminUserPassword(selectedUserPhoneNumber, newPassword);
       closePasswordModal();
       showToast('User password changed successfully.');
     } catch (e: any) {
@@ -102,20 +103,20 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
   const closePasswordModal = () => {
     setIsPasswordModalOpen(false);
-    setSelectedUserEmail('');
+    setSelectedUserPhoneNumber('');
     setNewPassword('');
     setPasswordError('');
   };
 
   const closeCreateUserModal = () => {
     setIsCreateUserModalOpen(false);
-    setCreateUserError('');
-    setNewUserForm({
-      username: '',
-      email: '',
-      password: '',
-      is_admin: false
-    });
+      setCreateUserError('');
+      setNewUserForm({
+        username: '',
+        phone_number: '',
+        password: '',
+        is_admin: false
+      });
   };
 
   const showToast = (message: string) => {
@@ -123,9 +124,9 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  const openPasswordModal = (email: string) => {
+  const openPasswordModal = (phoneNumber: string) => {
     setPasswordError('');
-    setSelectedUserEmail(email);
+    setSelectedUserPhoneNumber(phoneNumber);
     setNewPassword('');
     setIsPasswordModalOpen(true);
   };
@@ -134,16 +135,16 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     setCreateUserError('');
 
     const username = newUserForm.username.trim();
-    const email = newUserForm.email.trim();
+    const phoneNumber = newUserForm.phone_number.trim();
     const password = newUserForm.password;
 
-    if (!username || !email || !password) {
+    if (!username || !phoneNumber || !password) {
       setCreateUserError('Please fill all required fields.');
       return;
     }
 
-    if (!email.includes('@')) {
-      setCreateUserError('Please enter a valid email address.');
+    if (!isCanonicalPhoneNumber(phoneNumber)) {
+      setCreateUserError('Please enter a valid canonical phone number.');
       return;
     }
 
@@ -155,7 +156,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     try {
       await createAdminUser({
         username,
-        email,
+        phone_number: phoneNumber,
         password,
         is_admin: newUserForm.is_admin
       });
@@ -167,6 +168,10 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     }
   };
 
+  if (isError) {
+    return <Error />;
+  }
+
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Users</h2>
@@ -174,7 +179,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         <input
           className={styles.searchInput}
           type='text'
-          placeholder='Search users by regex (username/email)'
+          placeholder='Search users by regex (username/phone)'
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
@@ -194,21 +199,21 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         <thead>
           <tr>
             <th className={styles.th}>Username</th>
-            <th className={styles.th}>Email</th>
+            <th className={styles.th}>Phone number</th>
             <th className={styles.th}>Points</th>
             <th className={styles.th}>Password</th>
           </tr>
         </thead>
         <tbody>
           {users.map((user, index) => (
-            <tr key={`${user.email}-${index}`}>
+            <tr key={`${user.phone_number}-${index}`}>
               <td className={styles.tableElement}>{user.username}</td>
-              <td className={styles.tableElement}>{user.email}</td>
+              <td className={styles.tableElement}>{user.phone_number}</td>
               <td className={styles.tableElement}>{user.points}</td>
               <td className={styles.tableElement}>
                 <button
                   className={styles.button}
-                  onClick={() => openPasswordModal(user.email)}
+                  onClick={() => openPasswordModal(user.phone_number)}
                 >
                   Change Password
                 </button>
@@ -235,12 +240,11 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
       {toastMessage && (
         <div className={styles.toast}>{toastMessage}</div>
       )}
-
       {isPasswordModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Update User Password</h3>
-            <p className={styles.modalText}>{selectedUserEmail}</p>
+            <p className={styles.modalText}>{selectedUserPhoneNumber}</p>
             <input
               className={styles.passwordInput}
               type='password'
@@ -281,10 +285,13 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
               />
               <input
                 className={styles.input}
-                type='email'
-                placeholder='Email'
-                value={newUserForm.email}
-                onChange={(e) => setNewUserForm((prev) => ({ ...prev, email: e.target.value }))}
+                type='tel'
+                placeholder='Phone number (digits only)'
+                value={newUserForm.phone_number}
+                onChange={(e) => {
+                  const normalized = normalizePhoneNumber('', e.target.value);
+                  setNewUserForm((prev) => ({ ...prev, phone_number: normalized }));
+                }}
               />
               <input
                 className={styles.input}

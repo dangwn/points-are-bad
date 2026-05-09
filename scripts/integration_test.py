@@ -21,7 +21,8 @@ class TestFailure(Exception):
 @dataclass
 class TestContext:
     base_url: str
-    admin_email: str
+    admin_username: str
+    admin_phone_number: str
     admin_password: str
     original_admin_password: str
     refresh_cookie_name: str
@@ -100,14 +101,14 @@ def test_auth_login(ctx: TestContext) -> None:
 
     invalid_credentials = ctx.session.post(
         url,
-        json={"email": ctx.admin_email, "password": "definitely-wrong"},
+        json={"username": ctx.admin_username, "password": "definitely-wrong"},
         timeout=ctx.timeout_seconds,
     )
     expect_status(invalid_credentials, 401, "POST /auth/login wrong credentials")
 
     valid = ctx.session.post(
         url,
-        json={"email": ctx.admin_email, "password": ctx.admin_password},
+        json={"username": ctx.admin_username, "password": ctx.admin_password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(valid, 202, "POST /auth/login valid credentials")
@@ -164,7 +165,7 @@ def test_auth_display(ctx: TestContext) -> None:
 
 def test_auth_update_username(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/update/username"
-    original_username = "admin"
+    original_username = ctx.admin_username
     temporary_username = f"admin-{uuid.uuid4().hex[:8]}"
 
     unauthorized = requests.put(
@@ -227,7 +228,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
 
     login_with_new = ctx.session.post(
         f"{ctx.base_url}/auth/login",
-        json={"email": ctx.admin_email, "password": temporary_password},
+        json={"username": ctx.admin_username, "password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(login_with_new, 202, "POST /auth/login with updated password")
@@ -298,12 +299,12 @@ def test_admin_users(ctx: TestContext) -> None:
     for user in users:
         if not isinstance(user, dict):
             raise TestFailure("GET /admin/users valid query: user row is not an object")
-        if "username" not in user or "email" not in user or "points" not in user:
+        if "username" not in user or "phone_number" not in user or "points" not in user:
             raise TestFailure(
-                "GET /admin/users valid query: missing username/email/points fields"
+                "GET /admin/users valid query: missing username/phone_number/points fields"
             )
 
-    regex_query = re.escape(ctx.admin_email)
+    regex_query = re.escape(ctx.admin_phone_number)
     filtered = ctx.session.get(
         url,
         params={"limit": 5, "offset": 0, "search": regex_query},
@@ -315,7 +316,7 @@ def test_admin_users(ctx: TestContext) -> None:
     if not isinstance(filtered_users, list):
         raise TestFailure("GET /admin/users regex filter: expected JSON array")
     if not any(
-        isinstance(user, dict) and user.get("email") == ctx.admin_email
+        isinstance(user, dict) and user.get("phone_number") == ctx.admin_phone_number
         for user in filtered_users
     ):
         raise TestFailure(
@@ -345,7 +346,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     unauthorized = requests.put(
         url,
-        json={"email": ctx.admin_email, "new_password": temporary_password},
+        json={"phone_number": ctx.admin_phone_number, "new_password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(unauthorized, 401, "PUT /admin/users/password no auth")
@@ -360,7 +361,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     changed = ctx.session.put(
         url,
-        json={"email": ctx.admin_email, "new_password": temporary_password},
+        json={"phone_number": ctx.admin_phone_number, "new_password": temporary_password},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
@@ -368,7 +369,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     login_with_new = requests.post(
         f"{ctx.base_url}/auth/login",
-        json={"email": ctx.admin_email, "password": temporary_password},
+        json={"username": ctx.admin_username, "password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(login_with_new, 202, "POST /auth/login with admin-reset password")
@@ -376,7 +377,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
     reverted = ctx.session.put(
         url,
         json={
-            "email": ctx.admin_email,
+            "phone_number": ctx.admin_phone_number,
             "new_password": ctx.original_admin_password,
         },
         headers=auth_headers(ctx),
@@ -386,7 +387,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     login_with_original = requests.post(
         f"{ctx.base_url}/auth/login",
-        json={"email": ctx.admin_email, "password": ctx.original_admin_password},
+        json={"username": ctx.admin_username, "password": ctx.original_admin_password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(login_with_original, 202, "POST /auth/login with reverted password")
@@ -395,14 +396,14 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 def test_admin_create_user(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/admin/users"
     username = f"admin-created-{uuid.uuid4().hex[:8]}"
-    email = f"{username}@example.com"
+    phone_number = f"447700{uuid.uuid4().int % 10**6:06d}"
     password = f"password-{uuid.uuid4().hex[:8]}"
 
     unauthorized = requests.post(
         url,
         json={
             "username": username,
-            "email": email,
+            "phone_number": phone_number,
             "password": password,
             "is_admin": False,
         },
@@ -422,7 +423,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         url,
         json={
             "username": username,
-            "email": email,
+            "phone_number": phone_number,
             "password": password,
             "is_admin": False,
         },
@@ -432,14 +433,14 @@ def test_admin_create_user(ctx: TestContext) -> None:
     expect_status(created, 201, "POST /admin/users valid create")
 
     created_body = expect_json_object(created, "POST /admin/users valid create")
-    if created_body.get("username") != username or created_body.get("email") != email:
+    if created_body.get("username") != username or created_body.get("phone_number") != phone_number:
         raise TestFailure(
-            "POST /admin/users valid create: expected username/email in response"
+            "POST /admin/users valid create: expected username/phone_number in response"
         )
 
     login_created = requests.post(
         f"{ctx.base_url}/auth/login",
-        json={"email": email, "password": password},
+        json={"username": username, "password": password},
         timeout=ctx.timeout_seconds,
     )
     expect_status(login_created, 202, "POST /auth/login with admin-created user")
@@ -448,7 +449,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         url,
         json={
             "username": username,
-            "email": email,
+            "phone_number": phone_number,
             "password": password,
             "is_admin": False,
         },
@@ -725,14 +726,16 @@ def run(name: str, fn: TestFn, ctx: TestContext) -> None:
 
 def build_context() -> TestContext:
     base_url = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@pointsarebad.com")
+    admin_username = os.getenv("ADMIN_USERNAME", "admin")
+    admin_phone_number = os.getenv("ADMIN_PHONE_NUMBER", "447700900000")
     admin_password = os.getenv("ADMIN_PASSWORD", "password")
     refresh_cookie_name = os.getenv("REFRESH_COOKIE_NAME", "X-Refresh-Token")
     timeout_seconds = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "10"))
 
     return TestContext(
         base_url=base_url,
-        admin_email=admin_email,
+        admin_username=admin_username,
+        admin_phone_number=admin_phone_number,
         admin_password=admin_password,
         original_admin_password=admin_password,
         refresh_cookie_name=refresh_cookie_name,

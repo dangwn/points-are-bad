@@ -20,21 +20,21 @@ type ComparePassword struct {
 }
 
 type AdminUpdatePassword struct {
-	Email       string `json:"email"`
+	PhoneNumber string `json:"phone_number"`
 	NewPassword string `json:"new_password"`
 }
 
 type AdminCreateUser struct {
-	Username string `json:"username"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	IsAdmin  bool   `json:"is_admin"`
+	Username    string `json:"username"`
+	PhoneNumber string `json:"phone_number"`
+	Password    string `json:"password"`
+	IsAdmin     bool   `json:"is_admin"`
 }
 
 type AdminUser struct {
-	Username string `json:"username"`
-	Email    string `json:"email"`
-	Points   int    `json:"points"`
+	Username    string `json:"username"`
+	PhoneNumber string `json:"phone_number"`
+	Points      int    `json:"points"`
 }
 
 type AdminUserQuery struct {
@@ -52,7 +52,7 @@ type SessionUser struct {
 type User struct {
 	Id             string `json:"user_id" gorm:"primarykey;column:user_id"`
 	Username       string `json:"username"`
-	Email          string `json:"email"`
+	PhoneNumber    string `json:"phone_number"`
 	HashedPassword string `json:"hashed_password"`
 	IsAdmin        bool   `json:"is_admin"`
 
@@ -63,13 +63,27 @@ type User struct {
 }
 
 type NewUser struct {
-	Email    string `json:"email"`
-	Username string `json:"username"`
-	Password string `json:"password"`
+	PhoneNumber string `json:"phone_number"`
+	Username    string `json:"username"`
+	Password    string `json:"password"`
 }
 
 type VerifyUser struct {
 	Token    string `json:"verification_token"`
 	Username string `json:"username"`
 	Password string `json:"password"`
+}
+
+type WhatsAppStatus struct {
+	Authenticated bool `json:"authenticated"`
+}
+
+type WhatsAppQR struct {
+	QR               string `json:"qr"`
+	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
+
+type InternalWhatsAppVerify struct {
+	PhoneNumber       string `json:"phone_number"`
+	VerificationToken string `json:"verification_token"`
 }

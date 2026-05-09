@@ -42,24 +42,25 @@ export const deleteCurrentUser = async (): Promise<Response> => {
   })
 }
 
-export const sendVerificationEmail = async (email: string): Promise<void> => {
+export const sendVerificationWhatsApp = async (phoneNumber: string): Promise<void> => {
   const response = await fetch(
-    `${API_HOST}/auth/verify?email=${email}`,
+    `${API_HOST}/auth/verify`,
     {
       method: 'POST',
       body: JSON.stringify({
-        email: email
+        phone_number: phoneNumber
       }),
       headers: {
+        'Content-Type': 'application/json',
         'accept': 'application/json'
       }
     }
   );
   if (!response.ok){
     if (response.status === 403){
-      throw new Error('Email already in use!');
+      throw new Error('Phone number already in use!');
     } else if (response.status === 400) {
-      throw new Error('Email address not valid');
+      throw new Error('Phone number invalid or not on WhatsApp');
     }
     throw new Error('Error creating verification token.');
   };
@@ -177,7 +178,7 @@ export const getMatchesWithGoals = async (startDate?: string, endDate?: string):
   return response.json();
 };
 
-export const logUserIn = async (email: string, password: string): Promise<Token> => {
+export const logUserIn = async (username: string, password: string): Promise<Token> => {
   const response: Response = await fetch(
     `${API_HOST}/auth/login`,
     {
@@ -187,7 +188,7 @@ export const logUserIn = async (email: string, password: string): Promise<Token>
         'accept': 'application/json'
       },
       body: JSON.stringify({
-        email: email,
+        username: username,
         password: password
       }),
       credentials: 'include'

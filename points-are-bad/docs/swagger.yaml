@@ -16,25 +16,25 @@ definitions:
     type: object
   schema.AdminCreateUser:
     properties:
-      email:
-        type: string
       is_admin:
         type: boolean
       password:
+        type: string
+      phone_number:
         type: string
       username:
         type: string
     type: object
   schema.AdminUpdatePassword:
     properties:
-      email:
-        type: string
       new_password:
+        type: string
+      phone_number:
         type: string
     type: object
   schema.AdminUser:
     properties:
-      email:
+      phone_number:
         type: string
       points:
         type: integer
@@ -48,11 +48,6 @@ definitions:
       old_password:
         type: string
       user_id:
-        type: string
-    type: object
-  schema.EmailAddress:
-    properties:
-      email:
         type: string
     type: object
   schema.LeaderboardUser:
@@ -70,9 +65,9 @@ definitions:
     type: object
   schema.LoginUser:
     properties:
-      email:
-        type: string
       password:
+        type: string
+      username:
         type: string
     type: object
   schema.Match:
@@ -111,6 +106,11 @@ definitions:
         type: string
       match_day:
         type: integer
+    type: object
+  schema.PhoneNumber:
+    properties:
+      phone_number:
+        type: string
     type: object
   schema.Score:
     properties:
@@ -166,6 +166,18 @@ definitions:
       verification_token:
         type: string
     type: object
+  schema.WhatsAppQR:
+    properties:
+      expires_in_seconds:
+        type: integer
+      qr:
+        type: string
+    type: object
+  schema.WhatsAppStatus:
+    properties:
+      authenticated:
+        type: boolean
+    type: object
 info:
   contact: {}
   description: API for authentication, matches, predictions, and points.
@@ -183,7 +195,7 @@ paths:
         in: query
         name: offset
         type: integer
-      - description: Regex search for username/email
+      - description: Regex search for username/phone number
         in: query
         name: search
         type: string
@@ -282,6 +294,50 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Admin update user password
+      tags:
+      - admin
+  /admin/whatsapp/qr:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.WhatsAppQR'
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "409":
+          description: Conflict
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get WhatsApp pairing QR
+      tags:
+      - admin
+  /admin/whatsapp/status:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.WhatsAppStatus'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get WhatsApp auth status
       tags:
       - admin
   /auth/create:
@@ -497,12 +553,12 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: Email address
+      - description: Phone number
         in: body
-        name: email
+        name: phone_number
         required: true
         schema:
-          $ref: '#/definitions/schema.EmailAddress'
+          $ref: '#/definitions/schema.PhoneNumber'
       responses:
         "202":
           description: Accepted
@@ -520,7 +576,7 @@ paths:
           description: Internal Server Error
           schema:
             type: string
-      summary: Send verification email
+      summary: Send verification WhatsApp
       tags:
       - auth
   /config:

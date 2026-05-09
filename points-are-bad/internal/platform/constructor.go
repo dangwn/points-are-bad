@@ -62,7 +62,7 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 
 		Client: requests.BasicClient(),
 
-		EmailVerifier: config.EmailVerifier,
+		VerificationSender: config.VerificationSender,
 
 		Redis: redisClient,
 

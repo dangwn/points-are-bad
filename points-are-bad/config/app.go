@@ -8,11 +8,10 @@ import (
 )
 
 const (
-	EmailSubject = "Points are Bad - Email Verification"
-	EmailBase    = `Welcome to Points are Bad! Please verify your email using the link below, and create your account:
+	VerificationMessageBase = `Welcome to Points are Bad! Please verify your account using the link below, and create your account:
 	`
 
-	EmailBufferSize = 1000
+	VerificationQueueSize = 1000
 
 	TokenSize = 40
 
@@ -36,6 +35,12 @@ var (
 	MatchCacheExpire time.Duration = 5 * time.Minute
 
 	SignupTokenURL string = createSignUpTokenURL()
+
+	WhatsAppEnabled            bool   = f.GetEnv("WHATSAPP_ENABLED", false)
+	WhatsAppAuthDBPath         string = f.GetEnv("WHATSAPP_AUTH_DB_PATH", "./auth.db")
+	WhatsAppInternalToken      string = f.GetEnv("WHATSAPP_INTERNAL_TOKEN", "")
+	WhatsAppQueueSize          int    = f.GetEnv("WHATSAPP_QUEUE_SIZE", VerificationQueueSize)
+	WhatsAppSendTimeoutSeconds int    = f.GetEnv("WHATSAPP_SEND_TIMEOUT", 10)
 )
 
 func createSignUpTokenURL() string {

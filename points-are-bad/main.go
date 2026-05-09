@@ -8,17 +8,22 @@
 package main
 
 import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	_ "github.com/dangwn/points-are-bad/points-are-bad/docs"
-	"github.com/dangwn/points-are-bad/points-are-bad/email"
 	"github.com/dangwn/points-are-bad/points-are-bad/gateway"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
+	"github.com/dangwn/points-are-bad/points-are-bad/whatsapp"
 )
 
 func init() {
@@ -30,20 +35,25 @@ func init() {
 }
 
 func main() {
-	emailHandler, err := email.NewEmailDeliveryHandler(&redis.RedisConfig{
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
+	whatsAppHandler, err := whatsapp.NewDeliveryHandler(ctx, &redis.RedisConfig{
 		Host:     config.RedisHost,
 		Port:     config.RedisPort,
 		Password: config.RedisPassword,
 		DB:       config.RedisDB,
 	})
 	if err != nil {
-		panic("failed to create email handler: " + err.Error())
+		panic("failed to create whatsapp handler: " + err.Error())
 	}
-	emailHandler.Run()
+	if err := whatsAppHandler.Run(ctx); err != nil {
+		panic("failed to run whatsapp handler: " + err.Error())
+	}
 
 	pabConfig := &platform.PABConfig{
-		EmailVerifier: emailHandler,
-		UseRedis:      true,
+		VerificationSender: whatsAppHandler,
+		UseRedis:           true,
 		RedisConfig: &redis.RedisConfig{
 			Host:     config.RedisHost,
 			Port:     config.RedisPort,

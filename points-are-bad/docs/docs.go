@@ -44,7 +44,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Regex search for username/email",
+                        "description": "Regex search for username/phone number",
                         "name": "search",
                         "in": "query"
                     }
@@ -186,6 +186,78 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/whatsapp/qr": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Get WhatsApp pairing QR",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.WhatsAppQR"
+                        }
+                    },
+                    "204": {
+                        "description": "No Content",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/whatsapp/status": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Get WhatsApp auth status",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.WhatsAppStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "type": "string"
                         }
@@ -531,15 +603,15 @@ const docTemplate = `{
                 "tags": [
                     "auth"
                 ],
-                "summary": "Send verification email",
+                "summary": "Send verification WhatsApp",
                 "parameters": [
                     {
-                        "description": "Email address",
-                        "name": "email",
+                        "description": "Phone number",
+                        "name": "phone_number",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/schema.EmailAddress"
+                            "$ref": "#/definitions/schema.PhoneNumber"
                         }
                     }
                 ],
@@ -1161,13 +1233,13 @@ const docTemplate = `{
         "schema.AdminCreateUser": {
             "type": "object",
             "properties": {
-                "email": {
-                    "type": "string"
-                },
                 "is_admin": {
                     "type": "boolean"
                 },
                 "password": {
+                    "type": "string"
+                },
+                "phone_number": {
                     "type": "string"
                 },
                 "username": {
@@ -1178,10 +1250,10 @@ const docTemplate = `{
         "schema.AdminUpdatePassword": {
             "type": "object",
             "properties": {
-                "email": {
+                "new_password": {
                     "type": "string"
                 },
-                "new_password": {
+                "phone_number": {
                     "type": "string"
                 }
             }
@@ -1189,7 +1261,7 @@ const docTemplate = `{
         "schema.AdminUser": {
             "type": "object",
             "properties": {
-                "email": {
+                "phone_number": {
                     "type": "string"
                 },
                 "points": {
@@ -1210,14 +1282,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "schema.EmailAddress": {
-            "type": "object",
-            "properties": {
-                "email": {
                     "type": "string"
                 }
             }
@@ -1245,10 +1309,10 @@ const docTemplate = `{
         "schema.LoginUser": {
             "type": "object",
             "properties": {
-                "email": {
+                "password": {
                     "type": "string"
                 },
-                "password": {
+                "username": {
                     "type": "string"
                 }
             }
@@ -1307,6 +1371,14 @@ const docTemplate = `{
                 },
                 "match_day": {
                     "type": "integer"
+                }
+            }
+        },
+        "schema.PhoneNumber": {
+            "type": "object",
+            "properties": {
+                "phone_number": {
+                    "type": "string"
                 }
             }
         },
@@ -1391,6 +1463,25 @@ const docTemplate = `{
                 },
                 "verification_token": {
                     "type": "string"
+                }
+            }
+        },
+        "schema.WhatsAppQR": {
+            "type": "object",
+            "properties": {
+                "expires_in_seconds": {
+                    "type": "integer"
+                },
+                "qr": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.WhatsAppStatus": {
+            "type": "object",
+            "properties": {
+                "authenticated": {
+                    "type": "boolean"
                 }
             }
         }

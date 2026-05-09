@@ -110,12 +110,12 @@
           # Points
           NULL_PREDICTION_PENALTY=10
 
-          # Email (AWS SES)
-          SENDER_EMAIL=noreply@pointsarebad.com
-          AWS_ACCESS_KEY_ID=
-          AWS_SECRET_ACCESS_KEY=
-          AWS_REGION=us-east-1
-          AWS_SESSION_TOKEN=
+          # WhatsApp verification
+          WHATSAPP_ENABLED=false
+          WHATSAPP_AUTH_DB_PATH=/data/whatsapp/auth.db
+          WHATSAPP_INTERNAL_TOKEN=$(${pkgs.openssl}/bin/openssl rand -hex 32)
+          WHATSAPP_QUEUE_SIZE=1000
+          WHATSAPP_SEND_TIMEOUT=10
           EOF
 
           # Strip leading whitespace from heredoc indentation
@@ -125,7 +125,7 @@
           echo ""
           echo "Next steps:"
           echo "  1. Set TUNNEL_TOKEN (from Cloudflare Zero Trust -> Tunnels)"
-          echo "  2. Set AWS SES credentials (for email verification)"
+          echo "  2. Set WhatsApp envs if you want live WhatsApp delivery"
           echo "  3. Update FRONTEND_DOMAIN / TOP_LEVEL_DOMAIN if your domain differs"
           echo "  4. Run 'pab-deploy' to start the stack"
         '';

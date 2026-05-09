@@ -1,5 +1,11 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
-import type { AdminCreateUserPayload, AdminUser, AdminUsersApiResponse } from '../types/user';
+import type {
+  AdminCreateUserPayload,
+  AdminUser,
+  AdminUsersApiResponse,
+  WhatsAppAuthStatus,
+  WhatsAppPairingQR,
+} from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
@@ -145,7 +151,7 @@ export const getAdminUsers = async (pageIndex: number, pageSize: number, search:
   }
 }
 
-export const updateAdminUserPassword = async (email: string, newPassword: string): Promise<void> => {
+export const updateAdminUserPassword = async (phoneNumber: string, newPassword: string): Promise<void> => {
   const accessToken: string = getAccessToken();
   const response: Response = await fetch(
     `${API_HOST}/admin/users/password`,
@@ -157,7 +163,7 @@ export const updateAdminUserPassword = async (email: string, newPassword: string
         'accept': 'application/json'
       },
       body: JSON.stringify({
-        email,
+        phone_number: phoneNumber,
         new_password: newPassword
       }),
       credentials: 'include'
@@ -166,7 +172,7 @@ export const updateAdminUserPassword = async (email: string, newPassword: string
 
   if (!response.ok) {
     if (response.status === 400) {
-      throw new Error('Invalid email or password format');
+      throw new Error('Invalid phone number or password format');
     }
     if (response.status === 403) {
       throw new Error('Unable to update password for this user');
@@ -196,16 +202,63 @@ export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<
 
   if (!response.ok) {
     if (response.status === 400) {
-      throw new Error('Please provide valid username, email, and password');
+      throw new Error('Please provide valid username, phone number, and password');
     }
     if (response.status === 401) {
       throw new Error('Admin access required');
     }
     if (response.status === 403) {
-      throw new Error('Could not create user (email or username may already exist)');
+      throw new Error('Could not create user (phone number or username may already exist)');
     }
     throw new Error('Unable to create user');
   }
 
   return response.json();
 }
+
+export const getWhatsAppAuthStatus = async (): Promise<WhatsAppAuthStatus> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/whatsapp/status`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Unable to fetch WhatsApp auth status');
+  }
+
+  return response.json();
+};
+
+export const getWhatsAppPairingQR = async (): Promise<WhatsAppPairingQR | null> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/whatsapp/qr`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (response.status === 204 || response.status === 409) {
+    return null;
+  }
+  if (response.status === 503) {
+    throw new Error('WhatsApp is disabled on the API (WHATSAPP_ENABLED=false)');
+  }
+  if (!response.ok) {
+    let reason = '';
+    try {
+      const body = await response.json();
+      reason = body?.reason ? ` (${body.reason})` : '';
+    } catch {
+      reason = '';
+    }
+    throw new Error(`Unable to fetch WhatsApp pairing QR${reason}`);
+  }
+
+  return response.json();
+};

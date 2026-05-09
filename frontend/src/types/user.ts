@@ -5,15 +5,24 @@ export type SessionUser = {
 
 export type AdminUser = {
   username: string,
-  email: string,
+  phone_number: string,
   points: number
 }
 
 export type AdminCreateUserPayload = {
   username: string,
-  email: string,
+  phone_number: string,
   password: string,
   is_admin: boolean
+}
+
+export type WhatsAppAuthStatus = {
+  authenticated: boolean,
+}
+
+export type WhatsAppPairingQR = {
+  qr: string,
+  expires_in_seconds: number,
 }
 
 export type AdminUsersApiResponse = {

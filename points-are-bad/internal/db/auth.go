@@ -7,9 +7,9 @@ import (
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 )
 
-// VerifyUserCredentials checks email/password and returns the user if valid.
-func (d *Driver) VerifyUserCredentials(ctx context.Context, email, password string) (*s.User, error) {
-	user, err := d.getUserByEmail(ctx, email)
+// VerifyUserCredentials checks username/password and returns the user if valid.
+func (d *Driver) VerifyUserCredentials(ctx context.Context, username, password string) (*s.User, error) {
+	user, err := d.getUserByUsername(ctx, username)
 	if err != nil {
 		return nil, err
 	}
@@ -21,10 +21,10 @@ func (d *Driver) VerifyUserCredentials(ctx context.Context, email, password stri
 	return user, nil
 }
 
-// EmailExists returns true if the email is already registered.
-func (d *Driver) EmailExists(ctx context.Context, email string) (bool, error) {
+// PhoneNumberExists returns true if the phone number is already registered.
+func (d *Driver) PhoneNumberExists(ctx context.Context, phoneNumber string) (bool, error) {
 	var count int64
-	err := d.db.WithContext(ctx).Model(&s.User{}).Where("email = ?", email).Count(&count).Error
+	err := d.db.WithContext(ctx).Model(&s.User{}).Where("phone_number = ?", phoneNumber).Count(&count).Error
 	if err != nil {
 		return false, err
 	}

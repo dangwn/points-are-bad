@@ -1,0 +1,80 @@
+.container {
+  width: min(1100px, 95%);
+  margin-top: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+  background-color: var(--surface-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.container * {
+  background-color: transparent;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 2em;
+}
+
+.text {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.button {
+  width: fit-content;
+  background-color: var(--primary-color);
+  color: var(--text-color);
+  padding: 9px 12px;
+  border-radius: 5px;
+  border: 1px solid #ffffff;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.button:hover {
+  background-color: var(--primary-hover-color);
+}
+
+.button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.qrPanel {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.qrImage {
+  width: 300px;
+  height: 300px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.countdown {
+  margin: 0;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.diagnostic {
+  margin: 6px 0 0;
+  color: var(--text-color);
+  font-size: 0.92em;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 10px;
+}

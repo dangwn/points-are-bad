@@ -1,9 +1,11 @@
 package gateway
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"regexp"
 
+	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/gin-gonic/gin"
@@ -18,7 +20,7 @@ const maxAdminUserSearchLength = 256
 // @Produce json
 // @Param limit query int false "Result limit"
 // @Param offset query int false "Result offset"
-// @Param search query string false "Regex search for username/email"
+// @Param search query string false "Regex search for username/phone number"
 // @Success 200 {array} schema.AdminUser
 // @Failure 400 {string} string
 // @Failure 401 {string} string
@@ -62,7 +64,7 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 	c.JSON(http.StatusOK, adminUsers)
 }
 
-// updateAdminUserPasswordHandler updates a user's password by email for admin tooling.
+// updateAdminUserPasswordHandler updates a user's password by phone number for admin tooling.
 // @Summary Admin update user password
 // @Tags admin
 // @Security ApiKeyAuth
@@ -86,12 +88,13 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if payload.Email == "" || payload.NewPassword == "" {
+	payload.PhoneNumber = canonicalizePhoneNumber(payload.PhoneNumber)
+	if payload.PhoneNumber == "" || payload.NewPassword == "" {
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 
-	if err := p.Driver.UpdatePasswordByEmail(c.Request.Context(), payload.Email, payload.NewPassword); err != nil {
+	if err := p.Driver.UpdatePasswordByPhoneNumber(c.Request.Context(), payload.PhoneNumber, payload.NewPassword); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
 		return
@@ -126,12 +129,13 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if payload.Username == "" || payload.Email == "" || payload.Password == "" {
+	payload.PhoneNumber = canonicalizePhoneNumber(payload.PhoneNumber)
+	if payload.Username == "" || payload.PhoneNumber == "" || payload.Password == "" {
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 
-	user, err := p.Driver.CreateAdminUser(c.Request.Context(), payload.Username, payload.Email, payload.Password, payload.IsAdmin)
+	user, err := p.Driver.CreateAdminUser(c.Request.Context(), payload.Username, payload.PhoneNumber, payload.Password, payload.IsAdmin)
 	if err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
 		p.Logger.Debug(err)
@@ -148,8 +152,106 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, schema.AdminUser{
-		Username: user.Username,
-		Email:    user.Email,
-		Points:   user.Points,
+		Username:    user.Username,
+		PhoneNumber: user.PhoneNumber,
+		Points:      user.Points,
 	})
+}
+
+// getWhatsAppStatusHandler returns WhatsApp sender authentication status.
+// @Summary Get WhatsApp auth status
+// @Tags admin
+// @Security ApiKeyAuth
+// @Produce json
+// @Success 200 {object} schema.WhatsAppStatus
+// @Failure 401 {string} string
+// @Router /admin/whatsapp/status [get]
+func getWhatsAppStatusHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	c.JSON(http.StatusOK, schema.WhatsAppStatus{Authenticated: p.VerificationSender.IsAuthenticated()})
+}
+
+// getWhatsAppQRHandler returns the active WhatsApp pairing QR payload.
+// @Summary Get WhatsApp pairing QR
+// @Tags admin
+// @Security ApiKeyAuth
+// @Produce json
+// @Success 200 {object} schema.WhatsAppQR
+// @Failure 204 {string} string
+// @Failure 401 {string} string
+// @Failure 409 {string} string
+// @Router /admin/whatsapp/qr [get]
+func getWhatsAppQRHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		p.Logger.Warning("admin whatsapp qr denied: non-admin request")
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	if !config.WhatsAppEnabled {
+		p.Logger.Warning("admin whatsapp qr unavailable: whatsapp disabled via config")
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "whatsapp disabled", "reason": "whatsapp_disabled"})
+		return
+	}
+
+	if p.VerificationSender.IsAuthenticated() {
+		p.Logger.Info("admin whatsapp qr not returned: already authenticated")
+		c.JSON(http.StatusConflict, gin.H{"error": "whatsapp already authenticated", "reason": "already_authenticated"})
+		return
+	}
+
+	qr, expiresIn := p.VerificationSender.PairingStatus()
+	if qr == "" || expiresIn <= 0 {
+		p.Logger.Warning("admin whatsapp qr unavailable: no qr payload after refresh attempt")
+		c.JSON(http.StatusNoContent, gin.H{"reason": "qr_unavailable"})
+		return
+	}
+
+	p.Logger.Info("admin whatsapp qr returned successfully")
+	c.JSON(http.StatusOK, schema.WhatsAppQR{QR: qr, ExpiresInSeconds: expiresIn})
+}
+
+// internalWhatsAppVerifyHandler allows internal verification enqueue by trusted callers.
+func internalWhatsAppVerifyHandler(p *platform.PABApi, c *gin.Context) {
+	auth := c.GetHeader("Authorization")
+	want := "Bearer " + config.WhatsAppInternalToken
+	if config.WhatsAppInternalToken == "" || subtle.ConstantTimeCompare([]byte(auth), []byte(want)) != 1 {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	var payload schema.InternalWhatsAppVerify
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	payload.PhoneNumber = canonicalizePhoneNumber(payload.PhoneNumber)
+	if !isValidCanonicalPhoneNumber(payload.PhoneNumber) {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	exists, err := p.Driver.PhoneNumberExists(c.Request.Context(), payload.PhoneNumber)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+	if exists {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+
+	if err := p.VerificationSender.Enqueue(payload.PhoneNumber); err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.Status(http.StatusAccepted)
 }

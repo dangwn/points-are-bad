@@ -5,12 +5,12 @@ type AuthTokens struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-type EmailAddress struct {
-	Email string `json:"email" form:"email"`
+type PhoneNumber struct {
+	PhoneNumber string `json:"phone_number" form:"phone_number"`
 }
 
 type LoginUser struct {
-	Email    string `json:"email" form:"email"`
+	Username string `json:"username" form:"username"`
 	Password string `json:"password"`
 }
 

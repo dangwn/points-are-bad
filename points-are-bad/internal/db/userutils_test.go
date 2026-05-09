@@ -2,22 +2,22 @@ package db
 
 import "testing"
 
-func TestEmailIsValidFormat(t *testing.T) {
+func TestPhoneNumberIsValidFormat(t *testing.T) {
 	tests := []struct {
-		name  string
-		email string
-		want  bool
+		name        string
+		phoneNumber string
+		want        bool
 	}{
-		{name: "valid address", email: "user@example.com", want: true},
-		{name: "missing domain", email: "user@", want: false},
-		{name: "missing local part", email: "@example.com", want: false},
-		{name: "missing at symbol", email: "user.example.com", want: false},
+		{name: "valid digits", phoneNumber: "447700900123", want: true},
+		{name: "contains spaces", phoneNumber: "44 7700 900123", want: false},
+		{name: "contains plus", phoneNumber: "+447700900123", want: false},
+		{name: "empty", phoneNumber: "", want: false},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := emailIsValidFormat(tc.email); got != tc.want {
-				t.Fatalf("emailIsValidFormat(%q) = %t, want %t", tc.email, got, tc.want)
+			if got := phoneNumberIsValidFormat(tc.phoneNumber); got != tc.want {
+				t.Fatalf("phoneNumberIsValidFormat(%q) = %t, want %t", tc.phoneNumber, got, tc.want)
 			}
 		})
 	}

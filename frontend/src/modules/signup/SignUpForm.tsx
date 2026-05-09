@@ -3,7 +3,8 @@ import { useRouter } from 'next/router';
 import { useMutation } from 'react-query';
 
 import { setAccessToken } from '@/lib/accessToken';
-import { createUser, sendVerificationEmail } from '@/lib/requests';
+import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
+import { createUser, sendVerificationWhatsApp } from '@/lib/requests';
 
 import styles from '@/styles/SignUpPage.module.css';
 import type { SignUpData } from '@/types/auth';
@@ -14,9 +15,10 @@ interface SignUpFormProps {
 }
 
 const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
-  const [email, setEmail] = useState<string>('');
+  const [countryCode, setCountryCode] = useState<string>('+44');
+  const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [verificationToken, setVerificationToken] = useState<string>('');
-  const [emailSent, setEmailSent] = useState<boolean>(false)
+  const [verificationSent, setVerificationSent] = useState<boolean>(false)
   const [formData, setFormData] = useState<SignUpData>({
     username:'',
     password:'',
@@ -31,15 +33,18 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
       // @TODO add token verification
       setVerificationToken(token);
     };
-    setEmailSent(false);
+    setVerificationSent(false);
   }, [router.query]);
 
   const createVerificationToken = useMutation(
     async () => {
       try {
-        console.log("Sent from here")
-        await sendVerificationEmail(email);
-        setEmailSent(true);
+        const normalizedPhone = normalizePhoneNumber(countryCode, phoneNumber);
+        if (!isCanonicalPhoneNumber(normalizedPhone)) {
+          throw new Error('Please enter a valid phone number.');
+        }
+        await sendVerificationWhatsApp(normalizedPhone);
+        setVerificationSent(true);
       } catch (e: any) {
         setSignUpError(e.message);
       }
@@ -86,10 +91,6 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
     signUpUser.mutate();
   };
 
-  const handleCreateVerificationTokenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value)
-  };
-
   const handleCreateUserChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -97,8 +98,8 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
     }));
   };
 
-  if (emailSent) {
-    return <h3>Verification Email Sent!</h3>
+  if (verificationSent) {
+    return <h3>Verification message sent to WhatsApp!</h3>
   }
 
   return (
@@ -109,18 +110,26 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
           <form className={styles.signUpForm} onSubmit={handleCreateVerificationTokenSubmit}>
             <input
               className={styles.input}
-              type='email'
-              name='email'
-              value={email}
-              onChange={handleCreateVerificationTokenChange}
-              placeholder='Email'
+              type='text'
+              name='countryCode'
+              value={countryCode}
+              onChange={(e) => setCountryCode(e.target.value)}
+              placeholder='Country code (+44)'
+            />
+            <input
+              className={styles.input}
+              type='tel'
+              name='phoneNumber'
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder='Phone number'
             />
             <button
               className={styles.button}
               type='submit'
               disabled={createVerificationToken.isLoading}
             >
-              {createVerificationToken.isLoading ? 'Loading...' : 'Verify Email'}
+              {createVerificationToken.isLoading ? 'Loading...' : 'Verify WhatsApp'}
             </button>
           </form>
           <hr className={styles.signUpHR}/>
