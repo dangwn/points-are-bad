@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sheep WhatsApp IO</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>Sheep</h1>
+      <p class="sub">WhatsApp IO control surface</p>
+    </header>
+
+    <section class="panel">
+      <h2>Status</h2>
+      <div id="state" class="badge">loading</div>
+      <pre id="diag">Waiting for status…</pre>
+    </section>
+
+    <section class="panel">
+      <h2>Pair Phone</h2>
+      <form id="pair-form">
+        <label for="phone">Phone number</label>
+        <input id="phone" name="phone" type="text" placeholder="15551234567" required>
+        <button type="submit">Generate Code</button>
+      </form>
+      <div class="code-wrap">
+        <div id="pair-code" class="pair-code">—</div>
+        <div id="pair-ttl" class="ttl"></div>
+      </div>
+    </section>
+
+    <section class="panel row">
+      <button id="reset">Reset Auth</button>
+      <button id="refresh">Refresh Status</button>
+    </section>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>

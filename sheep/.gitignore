@@ -1,0 +1,12 @@
+# Go build artifacts
+bin/
+dist/
+*.test
+*.out
+
+# Local binaries
+sheepd
+
+# Coverage and profiling outputs
+coverage.out
+*.prof
