@@ -1,16 +1,17 @@
-import Image from 'next/image';
 import React, { useCallback, useEffect, useState } from 'react';
 
-import { getWhatsAppAuthStatus, getWhatsAppPairingQR } from '@/lib/adminRequests';
+import { createWhatsAppPairCode, getWhatsAppAuthStatus, resetWhatsAppAuth } from '@/lib/adminRequests';
 import styles from '@/styles/admin/WhatsAppAuthAdmin.module.css';
 
 const WhatsAppAuthAdmin: React.FC = () => {
   const [whatsAppAuthenticated, setWhatsAppAuthenticated] = useState<boolean>(false);
-  const [whatsAppQR, setWhatsAppQR] = useState<string>('');
+  const [linkPhoneNumber, setLinkPhoneNumber] = useState<string>('');
+  const [pairCode, setPairCode] = useState<string>('');
   const [diagnosticMessage, setDiagnosticMessage] = useState<string>('');
-  const [qrExpiresAtMs, setQrExpiresAtMs] = useState<number>(0);
+  const [pairCodeExpiresAtMs, setPairCodeExpiresAtMs] = useState<number>(0);
   const [secondsRemaining, setSecondsRemaining] = useState<number>(0);
-  const [isFetchingQR, setIsFetchingQR] = useState<boolean>(false);
+  const [isGeneratingPairCode, setIsGeneratingPairCode] = useState<boolean>(false);
+  const [isResetting, setIsResetting] = useState<boolean>(false);
 
   const fetchWhatsAppStatus = useCallback(async () => {
     try {
@@ -18,12 +19,12 @@ const WhatsAppAuthAdmin: React.FC = () => {
       const status = await getWhatsAppAuthStatus();
       setWhatsAppAuthenticated(status.authenticated);
       if (status.authenticated) {
-        setWhatsAppQR('');
-        setQrExpiresAtMs(0);
+        setPairCode('');
+        setPairCodeExpiresAtMs(0);
         setSecondsRemaining(0);
-        setDiagnosticMessage('Status check complete: authenticated. QR is not required.');
+        setDiagnosticMessage('Status check complete: authenticated. Pairing is complete.');
       } else {
-        setDiagnosticMessage('Status check complete: not authenticated.');
+        setDiagnosticMessage('Status check complete: not authenticated. Generate a link code to continue.');
       }
     } catch (err: any) {
       setWhatsAppAuthenticated(false);
@@ -47,53 +48,74 @@ const WhatsAppAuthAdmin: React.FC = () => {
     return () => clearInterval(interval);
   }, [whatsAppAuthenticated, fetchWhatsAppStatus]);
 
-  const handleFetchWhatsAppQR = useCallback(async () => {
-    if (isFetchingQR) {
+  const handleGeneratePairCode = useCallback(async () => {
+    if (isGeneratingPairCode) {
       return;
     }
-    setIsFetchingQR(true);
-    setDiagnosticMessage('Requesting QR from /admin/whatsapp/qr...');
-    try {
-      const qrPayload = await getWhatsAppPairingQR();
-      if (!qrPayload?.qr) {
-        setWhatsAppQR('');
-        setQrExpiresAtMs(0);
-        setSecondsRemaining(0);
-        setDiagnosticMessage('QR request returned no QR payload (likely 204 no-content or 409 already-authenticated).');
-        await fetchWhatsAppStatus();
-        return;
-      }
-      setWhatsAppQR(qrPayload.qr);
-      const now = Date.now();
-      setQrExpiresAtMs(now + (qrPayload.expires_in_seconds * 1000));
-      setSecondsRemaining(qrPayload.expires_in_seconds);
-      setDiagnosticMessage(`QR received successfully. Expires in ${qrPayload.expires_in_seconds}s.`);
-    } catch (err: any) {
-      setWhatsAppQR('');
-      setQrExpiresAtMs(0);
-      setSecondsRemaining(0);
-      setDiagnosticMessage(`QR request failed: ${err?.message || 'unknown error'}`);
-    } finally {
-      setIsFetchingQR(false);
+    const normalized = linkPhoneNumber.replace(/\D/g, '');
+    if (!normalized) {
+      setDiagnosticMessage('Please enter an international phone number (digits only is fine).');
+      return;
     }
-  }, [fetchWhatsAppStatus, isFetchingQR]);
+
+    setIsGeneratingPairCode(true);
+    setDiagnosticMessage('Requesting pair code from /admin/whatsapp/pair-code...');
+    try {
+      const pairPayload = await createWhatsAppPairCode(normalized);
+      setPairCode(pairPayload.pair_code);
+      const now = Date.now();
+      setPairCodeExpiresAtMs(now + (pairPayload.expires_in_seconds * 1000));
+      setSecondsRemaining(pairPayload.expires_in_seconds);
+      setDiagnosticMessage('Pair code created. On your phone: WhatsApp > Linked Devices > Link with phone number, then enter this code.');
+    } catch (err: any) {
+      setPairCode('');
+      setPairCodeExpiresAtMs(0);
+      setSecondsRemaining(0);
+      setDiagnosticMessage(`Pair code request failed: ${err?.message || 'unknown error'}`);
+    } finally {
+      setIsGeneratingPairCode(false);
+    }
+  }, [isGeneratingPairCode, linkPhoneNumber]);
+
+  const handleResetWhatsAppAuth = useCallback(async () => {
+    if (isResetting) {
+      return;
+    }
+
+    setIsResetting(true);
+    setDiagnosticMessage('Resetting WhatsApp auth state on server...');
+
+    try {
+      await resetWhatsAppAuth();
+      setPairCode('');
+      setPairCodeExpiresAtMs(0);
+      setSecondsRemaining(0);
+      setWhatsAppAuthenticated(false);
+      setDiagnosticMessage('WhatsApp auth reset. Generate a new link code to re-authenticate.');
+      await fetchWhatsAppStatus();
+    } catch (err: any) {
+      setDiagnosticMessage(`Reset failed: ${err?.message || 'unknown error'}`);
+    } finally {
+      setIsResetting(false);
+    }
+  }, [fetchWhatsAppStatus, isResetting]);
 
   useEffect(() => {
-    if (!whatsAppQR || !qrExpiresAtMs || whatsAppAuthenticated) {
+    if (!pairCode || !pairCodeExpiresAtMs || whatsAppAuthenticated) {
       return;
     }
 
     const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((qrExpiresAtMs - Date.now()) / 1000));
+      const remaining = Math.max(0, Math.ceil((pairCodeExpiresAtMs - Date.now()) / 1000));
       setSecondsRemaining(remaining);
 
       if (remaining === 0) {
-        setDiagnosticMessage('QR has expired. Click "Fetch QR" to get a new one.');
+        setDiagnosticMessage('Pair code has expired. Generate a new code.');
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [whatsAppQR, qrExpiresAtMs, whatsAppAuthenticated]);
+  }, [pairCode, pairCodeExpiresAtMs, whatsAppAuthenticated]);
 
   return (
     <div className={styles.container}>
@@ -101,25 +123,32 @@ const WhatsAppAuthAdmin: React.FC = () => {
       <p className={styles.text}>
         Status: {whatsAppAuthenticated ? 'Authenticated' : 'Not authenticated'}
       </p>
+      <button className={styles.button} onClick={handleResetWhatsAppAuth} disabled={isResetting}>
+        {isResetting ? 'Resetting...' : 'Reset WhatsApp Auth'}
+      </button>
       {!whatsAppAuthenticated && (
-        <button className={styles.button} onClick={handleFetchWhatsAppQR} disabled={isFetchingQR}>
-          {isFetchingQR ? 'Fetching...' : 'Fetch QR'}
-        </button>
-      )}
-      {!whatsAppAuthenticated && !!whatsAppQR && (
-        <div className={styles.qrPanel}>
-          <Image
-            className={styles.qrImage}
-            src={whatsAppQR}
-            alt='WhatsApp pairing QR code'
-            width={300}
-            height={300}
-            unoptimized
+        <div className={styles.controls}>
+          <input
+            className={styles.input}
+            type='text'
+            value={linkPhoneNumber}
+            onChange={(event) => setLinkPhoneNumber(event.target.value)}
+            placeholder='Phone number (e.g. 61412345678)'
+            autoComplete='tel'
           />
+          <button className={styles.button} onClick={handleGeneratePairCode} disabled={isGeneratingPairCode}>
+            {isGeneratingPairCode ? 'Generating...' : 'Generate Link Code'}
+          </button>
+        </div>
+      )}
+      {!whatsAppAuthenticated && !!pairCode && (
+        <div className={styles.codePanel}>
+          <p className={styles.codeLabel}>Link Code</p>
+          <p className={styles.codeValue}>{pairCode}</p>
           <p className={styles.countdown}>
-            {secondsRemaining > 0 ? `QR expires in ${secondsRemaining}s` : 'QR expired'}
+            {secondsRemaining > 0 ? `Code expires in ${secondsRemaining}s` : 'Code expired'}
           </p>
-          <p className={styles.text}>Open WhatsApp on the paired phone, then scan this QR in Linked Devices.</p>
+          <p className={styles.text}>On your phone: WhatsApp {'>'} Linked Devices {'>'} Link with phone number, then enter the code above.</p>
         </div>
       )}
       {!!diagnosticMessage && <p className={styles.diagnostic}>{diagnosticMessage}</p>}

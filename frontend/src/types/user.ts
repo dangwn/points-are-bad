@@ -20,9 +20,13 @@ export type WhatsAppAuthStatus = {
   authenticated: boolean,
 }
 
-export type WhatsAppPairingQR = {
-  qr: string,
+export type WhatsAppPairCode = {
+  pair_code: string,
   expires_in_seconds: number,
+}
+
+export type WhatsAppPairCodeRequest = {
+  phone_number: string,
 }
 
 export type AdminUsersApiResponse = {

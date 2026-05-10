@@ -42,6 +42,15 @@
           ENV_FILE="''${PAB_LOCAL_DIR:-.}/.env.production"
           if [[ -f "$ENV_FILE" ]]; then
             echo "  OK: .env.production found"
+            auth_host_dir=$(grep '^WHATSAPP_AUTH_HOST_DIR=' "$ENV_FILE" | cut -d= -f2- || true)
+            auth_host_dir="''${auth_host_dir:-$HOME/.pab-local/whatsapp}"
+            mkdir -p "$auth_host_dir"
+            if [[ -w "$auth_host_dir" ]]; then
+              echo "  OK: WhatsApp auth persistence dir writable ($auth_host_dir)"
+            else
+              echo "FAIL: WhatsApp auth persistence dir is not writable: $auth_host_dir"
+              errors=$((errors + 1))
+            fi
             if grep -q "TUNNEL_TOKEN=<paste" "$ENV_FILE" 2>/dev/null; then
               echo "WARN: TUNNEL_TOKEN is not yet configured in .env.production"
             fi
@@ -112,7 +121,8 @@
 
           # WhatsApp verification
           WHATSAPP_ENABLED=false
-          WHATSAPP_AUTH_DB_PATH=/data/whatsapp/auth.db
+          WHATSAPP_AUTH_HOST_DIR=$HOME/.pab-local/whatsapp
+          WHATSAPP_AUTH_DB_PATH=/var/lib/pab/whatsapp/auth.db
           WHATSAPP_INTERNAL_TOKEN=$(${pkgs.openssl}/bin/openssl rand -hex 32)
           WHATSAPP_QUEUE_SIZE=1000
           WHATSAPP_SEND_TIMEOUT=10

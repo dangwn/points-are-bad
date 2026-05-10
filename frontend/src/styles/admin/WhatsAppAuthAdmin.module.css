@@ -48,7 +48,27 @@
   cursor: not-allowed;
 }
 
-.qrPanel {
+.controls {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.input {
+  min-width: 280px;
+  max-width: 360px;
+  width: 100%;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--text-color);
+  background-color: var(--surface-color);
+}
+
+.codePanel {
   margin-top: 4px;
   display: flex;
   flex-direction: column;
@@ -56,12 +76,20 @@
   gap: 8px;
 }
 
-.qrImage {
-  width: 300px;
-  height: 300px;
+.codeLabel {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 0.9em;
+}
+
+.codeValue {
+  margin: 0;
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 8px 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  background-color: #fff;
 }
 
 .countdown {

@@ -36,7 +36,8 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("POST", "/admin/users", createAdminUserHandler)
 	router.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
 	router.AddHandler("GET", "/admin/whatsapp/status", getWhatsAppStatusHandler)
-	router.AddHandler("GET", "/admin/whatsapp/qr", getWhatsAppQRHandler)
+	router.AddHandler("POST", "/admin/whatsapp/pair-code", postWhatsAppPairCodeHandler)
+	router.AddHandler("POST", "/admin/whatsapp/reset", postWhatsAppResetHandler)
 
 	router.AddHandler("POST", "/internal/whatsapp/verify", internalWhatsAppVerifyHandler)
 

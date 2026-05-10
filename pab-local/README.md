@@ -198,11 +198,15 @@ Edit `.env.production` and fill in:
 
 1. **`TUNNEL_TOKEN`** — paste the token from Phase 2, Step 2.2
 2. **`WHATSAPP_ENABLED`** — set `true` in environments where WhatsApp sender is configured
-3. **`WHATSAPP_AUTH_DB_PATH`** — persistent path for WhatsApp auth session DB
-4. **`WHATSAPP_INTERNAL_TOKEN`** — internal API token for trusted machine calls
-5. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
-6. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
-7. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
+3. **`WHATSAPP_AUTH_HOST_DIR`** — host directory where WhatsApp auth DB is persisted (survives container rebuilds/`down -v`)
+4. **`WHATSAPP_AUTH_DB_PATH`** — in-container path for WhatsApp auth session DB (default `/var/lib/pab/whatsapp/auth.db`)
+5. **`WHATSAPP_INTERNAL_TOKEN`** — internal API token for trusted machine calls
+6. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
+7. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
+8. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
+
+`WHATSAPP_AUTH_HOST_DIR` is bind-mounted into the API container, so linked-device authentication persists independently of Docker volumes.
+To intentionally force re-auth from disk, delete the contents of this host directory or use the admin reset action in the frontend.
 
 All other values (database passwords, JWT secrets) were auto-generated and can be left as-is.
 

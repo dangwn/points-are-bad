@@ -193,12 +193,15 @@ const docTemplate = `{
                 }
             }
         },
-        "/admin/whatsapp/qr": {
-            "get": {
+        "/admin/whatsapp/pair-code": {
+            "post": {
                 "security": [
                     {
                         "ApiKeyAuth": []
                     }
+                ],
+                "consumes": [
+                    "application/json"
                 ],
                 "produces": [
                     "application/json"
@@ -206,16 +209,27 @@ const docTemplate = `{
                 "tags": [
                     "admin"
                 ],
-                "summary": "Get WhatsApp pairing QR",
+                "summary": "Create WhatsApp phone-link pair code",
+                "parameters": [
+                    {
+                        "description": "WhatsApp pair code request",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/schema.WhatsAppPairCodeRequest"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/schema.WhatsAppQR"
+                            "$ref": "#/definitions/schema.WhatsAppPairCode"
                         }
                     },
-                    "204": {
-                        "description": "No Content",
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "type": "string"
                         }
@@ -228,6 +242,60 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "424": {
+                        "description": "Failed Dependency",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/whatsapp/reset": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Reset WhatsApp authentication",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/schema.WhatsAppResetResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "type": "string"
                         }
@@ -1466,13 +1534,29 @@ const docTemplate = `{
                 }
             }
         },
-        "schema.WhatsAppQR": {
+        "schema.WhatsAppPairCode": {
             "type": "object",
             "properties": {
                 "expires_in_seconds": {
                     "type": "integer"
                 },
-                "qr": {
+                "pair_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.WhatsAppPairCodeRequest": {
+            "type": "object",
+            "properties": {
+                "phone_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.WhatsAppResetResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
                     "type": "string"
                 }
             }

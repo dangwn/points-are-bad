@@ -2,17 +2,17 @@
 
 ## Project Overview
 
-Monolithic Go API server for "Points Are Bad", a score-prediction web app where users predict football match scores, earn points, and compete on a leaderboard. Handles authentication, match management, predictions, scoring, and email verification.
+Monolithic Go API server for "Points Are Bad", a score-prediction web app where users predict football match scores, earn points, and compete on a leaderboard. Handles authentication, match management, predictions, scoring, and WhatsApp verification.
 
 ## Tech Stack
 
 - **Language**: Go 1.26
 - **Web Framework**: Gin
 - **Database**: PostgreSQL via GORM
-- **Async processing**: In-process buffered channel for email verification delivery
+- **Async processing**: In-process buffered channel for WhatsApp verification delivery
 - **Cache**: Redis (go-redis/v9)
 - **Auth**: JWT (golang-jwt) with access + refresh tokens
-- **Email**: AWS SES
+- **WhatsApp**: WhatsMeow (session + verification delivery)
 - **Docs**: Swagger via swag/gin-swagger
 
 ## Directory Structure
@@ -23,7 +23,7 @@ points-are-bad/
   Dockerfile            # Multi-stage Alpine build (CGO enabled for librdkafka)
   config/               # Centralized env-var config split by concern (app/auth/sql/redis/aws)
   auth/                 # JWT token creation and decoding
-  email/                # Email verification handler (buffered queue worker, SES sender, Redis token store)
+  whatsapp/             # WhatsApp verification handler (buffered queue worker, session/pairing, Redis token store)
   gateway/              # HTTP handlers, CORS middleware, route registration
   docs/                 # Generated swagger docs
   internal/
@@ -58,7 +58,7 @@ All routes are registered in `gateway/router.go`:
 | POST | /auth/login | No | Login, returns access + refresh tokens |
 | DELETE | /auth/logout | No | Clears refresh token cookie |
 | POST | /auth/refresh | Cookie | Refreshes tokens via refresh cookie |
-| POST | /auth/verify | No | Sends verification email |
+| POST | /auth/verify | No | Sends verification WhatsApp |
 | POST | /auth/create | Token | Creates user from verification token |
 | DELETE | /auth/delete | JWT | Deletes current user |
 | GET | /auth/display | JWT | Returns current user info |

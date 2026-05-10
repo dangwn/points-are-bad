@@ -78,9 +78,17 @@ type WhatsAppStatus struct {
 	Authenticated bool `json:"authenticated"`
 }
 
-type WhatsAppQR struct {
-	QR               string `json:"qr"`
+type WhatsAppPairCodeRequest struct {
+	PhoneNumber string `json:"phone_number"`
+}
+
+type WhatsAppPairCode struct {
+	PairCode         string `json:"pair_code"`
 	ExpiresInSeconds int    `json:"expires_in_seconds"`
+}
+
+type WhatsAppResetResponse struct {
+	Status string `json:"status"`
 }
 
 type InternalWhatsAppVerify struct {

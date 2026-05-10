@@ -166,11 +166,21 @@ definitions:
       verification_token:
         type: string
     type: object
-  schema.WhatsAppQR:
+  schema.WhatsAppPairCode:
     properties:
       expires_in_seconds:
         type: integer
-      qr:
+      pair_code:
+        type: string
+    type: object
+  schema.WhatsAppPairCodeRequest:
+    properties:
+      phone_number:
+        type: string
+    type: object
+  schema.WhatsAppResetResponse:
+    properties:
+      status:
         type: string
     type: object
   schema.WhatsAppStatus:
@@ -296,17 +306,26 @@ paths:
       summary: Admin update user password
       tags:
       - admin
-  /admin/whatsapp/qr:
-    get:
+  /admin/whatsapp/pair-code:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: WhatsApp pair code request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.WhatsAppPairCodeRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/schema.WhatsAppQR'
-        "204":
-          description: No Content
+            $ref: '#/definitions/schema.WhatsAppPairCode'
+        "400":
+          description: Bad Request
           schema:
             type: string
         "401":
@@ -317,9 +336,43 @@ paths:
           description: Conflict
           schema:
             type: string
+        "424":
+          description: Failed Dependency
+          schema:
+            type: string
+        "503":
+          description: Service Unavailable
+          schema:
+            type: string
       security:
       - ApiKeyAuth: []
-      summary: Get WhatsApp pairing QR
+      summary: Create WhatsApp phone-link pair code
+      tags:
+      - admin
+  /admin/whatsapp/reset:
+    post:
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.WhatsAppResetResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+        "503":
+          description: Service Unavailable
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Reset WhatsApp authentication
       tags:
       - admin
   /admin/whatsapp/status:

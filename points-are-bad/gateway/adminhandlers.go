@@ -2,12 +2,14 @@ package gateway
 
 import (
 	"crypto/subtle"
+	"errors"
 	"net/http"
 	"regexp"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/whatsapp"
 	"github.com/gin-gonic/gin"
 )
 
@@ -175,43 +177,106 @@ func getWhatsAppStatusHandler(p *platform.PABApi, c *gin.Context) {
 	c.JSON(http.StatusOK, schema.WhatsAppStatus{Authenticated: p.VerificationSender.IsAuthenticated()})
 }
 
-// getWhatsAppQRHandler returns the active WhatsApp pairing QR payload.
-// @Summary Get WhatsApp pairing QR
+// postWhatsAppPairCodeHandler creates a phone-link pairing code.
+// @Summary Create WhatsApp phone-link pair code
 // @Tags admin
 // @Security ApiKeyAuth
+// @Accept json
 // @Produce json
-// @Success 200 {object} schema.WhatsAppQR
-// @Failure 204 {string} string
+// @Param payload body schema.WhatsAppPairCodeRequest true "WhatsApp pair code request"
+// @Success 200 {object} schema.WhatsAppPairCode
+// @Failure 503 {string} string
+// @Failure 400 {string} string
 // @Failure 401 {string} string
 // @Failure 409 {string} string
-// @Router /admin/whatsapp/qr [get]
-func getWhatsAppQRHandler(p *platform.PABApi, c *gin.Context) {
+// @Failure 424 {string} string
+// @Router /admin/whatsapp/pair-code [post]
+func postWhatsAppPairCodeHandler(p *platform.PABApi, c *gin.Context) {
 	if !IsCurrentUserAdmin(c) {
-		p.Logger.Warning("admin whatsapp qr denied: non-admin request")
+		p.Logger.Warning("admin whatsapp pair-code denied: non-admin request")
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
 	if !config.WhatsAppEnabled {
-		p.Logger.Warning("admin whatsapp qr unavailable: whatsapp disabled via config")
+		p.Logger.Warning("admin whatsapp pair-code unavailable: whatsapp disabled via config")
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "whatsapp disabled", "reason": "whatsapp_disabled"})
 		return
 	}
 
+	var payload schema.WhatsAppPairCodeRequest
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	payload.PhoneNumber = canonicalizePhoneNumber(payload.PhoneNumber)
+	if !isValidCanonicalPhoneNumber(payload.PhoneNumber) {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
 	if p.VerificationSender.IsAuthenticated() {
-		p.Logger.Info("admin whatsapp qr not returned: already authenticated")
+		p.Logger.Info("admin whatsapp pair-code not returned: already authenticated")
 		c.JSON(http.StatusConflict, gin.H{"error": "whatsapp already authenticated", "reason": "already_authenticated"})
 		return
 	}
 
-	qr, expiresIn := p.VerificationSender.PairingStatus()
-	if qr == "" || expiresIn <= 0 {
-		p.Logger.Warning("admin whatsapp qr unavailable: no qr payload after refresh attempt")
-		c.JSON(http.StatusNoContent, gin.H{"reason": "qr_unavailable"})
+	code, expiresIn, err := p.VerificationSender.CreatePhonePairingCode(payload.PhoneNumber)
+	if err != nil {
+		switch {
+		case errors.Is(err, whatsapp.ErrPairingNotReady):
+			c.JSON(http.StatusFailedDependency, gin.H{"error": "pairing not ready", "reason": p.VerificationSender.PairingReason()})
+		case errors.Is(err, whatsapp.ErrAlreadyAuthenticated):
+			c.JSON(http.StatusConflict, gin.H{"error": "whatsapp already authenticated", "reason": "already_authenticated"})
+		case errors.Is(err, whatsapp.ErrWhatsAppDisabled):
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "whatsapp disabled", "reason": "whatsapp_disabled"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create pair code", "reason": p.VerificationSender.PairingReason()})
+		}
+		p.Logger.Warning("admin whatsapp pair-code failed: " + err.Error())
 		return
 	}
 
-	p.Logger.Info("admin whatsapp qr returned successfully")
-	c.JSON(http.StatusOK, schema.WhatsAppQR{QR: qr, ExpiresInSeconds: expiresIn})
+	p.Logger.Info("admin whatsapp pair-code returned successfully")
+	c.JSON(http.StatusOK, schema.WhatsAppPairCode{PairCode: code, ExpiresInSeconds: expiresIn})
+}
+
+// postWhatsAppResetHandler resets WhatsApp local auth and forces re-pairing.
+// @Summary Reset WhatsApp authentication
+// @Tags admin
+// @Security ApiKeyAuth
+// @Produce json
+// @Success 202 {object} schema.WhatsAppResetResponse
+// @Failure 401 {string} string
+// @Failure 503 {string} string
+// @Failure 500 {string} string
+// @Router /admin/whatsapp/reset [post]
+func postWhatsAppResetHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		p.Logger.Warning("admin whatsapp reset denied: non-admin request")
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	if !config.WhatsAppEnabled {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "whatsapp disabled", "reason": "whatsapp_disabled"})
+		return
+	}
+
+	if err := p.VerificationSender.ResetAuth(); err != nil {
+		if errors.Is(err, whatsapp.ErrWhatsAppDisabled) {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "whatsapp disabled", "reason": "whatsapp_disabled"})
+			return
+		}
+
+		p.Logger.Warning("admin whatsapp reset failed: " + err.Error())
+		c.AbortWithStatus(http.StatusInternalServerError)
+		return
+	}
+
+	p.Logger.Info("admin whatsapp reset completed")
+	c.JSON(http.StatusAccepted, schema.WhatsAppResetResponse{Status: "reset_requested"})
 }
 
 // internalWhatsAppVerifyHandler allows internal verification enqueue by trusted callers.

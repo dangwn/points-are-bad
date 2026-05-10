@@ -5,5 +5,7 @@ type VerificationSender interface {
 	VerifyRecipient(string) error
 	Enqueue(string) error
 	IsAuthenticated() bool
-	PairingStatus() (string, int)
+	CreatePhonePairingCode(string) (string, int, error)
+	PairingReason() string
+	ResetAuth() error
 }
