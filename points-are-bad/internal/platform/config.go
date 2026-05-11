@@ -4,6 +4,7 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 )
 
 // PABConfig holds the configuration for the PAB API.
@@ -15,6 +16,8 @@ type PABConfig struct {
 
 	UseSQL    bool
 	SQLConfig *db.DriverConfig
+
+	PredictionCutoffTimeUTC string
 
 	OmitHTTPLogging bool
 }
@@ -30,5 +33,10 @@ func (c *PABConfig) Validate() error {
 	if c.UseSQL && c.SQLConfig == nil {
 		return errors.PABConfigError("SQL enabled but sql config not defined")
 	}
+	normalizedCutoff, err := timeutil.NormalizeHHMM(c.PredictionCutoffTimeUTC)
+	if err != nil {
+		return errors.PABConfigError("prediction cutoff time must be in HH:MM format")
+	}
+	c.PredictionCutoffTimeUTC = normalizedCutoff
 	return nil
 }

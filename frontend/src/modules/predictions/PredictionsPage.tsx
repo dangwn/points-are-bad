@@ -9,8 +9,10 @@ import Error from '../shared/Error';
 import withUser from '../auth/withUser';
 
 import { QUERY_OPTIONS } from '@/lib/constants';
-import { getMatchDaySelection, getUserPredictions } from '@/lib/requests';
+import { isPredictionEditableUTC } from '@/lib/predictionWindow';
+import { getMatchDaySelection, getPredictionConfig, getUserPredictions } from '@/lib/requests';
 import styles from '@/styles/PredictionsPage.module.css';
+import type { PredictionCutoffConfig } from '@/types/config';
 import type { MatchDaySelection } from '@/types/match';
 import type { UserPrediction } from '@/types/predictions';
 
@@ -38,6 +40,16 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({username, isAdmin}) =>
     QUERY_OPTIONS
   );
 
+  const {
+    data: predictionConfig,
+    isLoading: isPredictionConfigLoading,
+    isError: isPredictionConfigError
+  } = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    QUERY_OPTIONS
+  );
+
   useEffect(() => {
     if (selectedMatchDay === null && matchDaySelection) {
       setSelectedMatchDay(matchDaySelection.selected_match_day);
@@ -53,24 +65,24 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({username, isAdmin}) =>
     return Array.from(new Set(all)).sort((a, b) => a - b);
   }, [matchDaySelection?.current_match_day, matchDaySelection?.next_match_day, selectedMatchDay]);
 
-  if (isLoading || isMatchDaySelectionLoading) {
+  if (isLoading || isMatchDaySelectionLoading || isPredictionConfigLoading) {
     return <Loading />;
   };
 
-  if (isError || isMatchDaySelectionError) {
+  if (isError || isMatchDaySelectionError || isPredictionConfigError) {
     return <Error />
   };
 
-  const today = new Date();
-  const todayDateString = today.toISOString().slice(0, 10);
+  const cutoffTimeUTC: string = predictionConfig?.prediction_cutoff_time_utc || '00:00';
+  const nowUTC: Date = new Date();
 
   const upcomingPredictions: UserPrediction[] = data?.filter(
-    (pred) => (pred.match.match_date > todayDateString)
+    (pred) => isPredictionEditableUTC(pred.match, cutoffTimeUTC, nowUTC)
   ).filter(
     (pred) => (selectedMatchDay !== null && pred.match.match_day === selectedMatchDay)
   ) || [];
   const previousPredictions: UserPrediction[] = data?.filter(
-    (pred) => (pred.match.match_date <= todayDateString)
+    (pred) => !isPredictionEditableUTC(pred.match, cutoffTimeUTC, nowUTC)
   ) || [];
 
   return (

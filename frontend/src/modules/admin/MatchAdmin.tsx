@@ -6,11 +6,15 @@ import ErrorComponent from '../shared/Error';
 import {
   createMatch,
   deleteMatch,
+  getPredictionConfig,
   getFullMatches,
+  updatePredictionCutoffTime,
   updateMatch
 } from '@/lib/adminRequests';
+import { toLocalTimeFromUTC, toLocalTimeInputFromUTC, toLocalTimeOfDayFromUTC, toUTCTimeFromLocalInput } from '@/lib/change';
 import { QUERY_OPTIONS } from '@/lib/constants';
 import styles from '@/styles/admin/MatchAdmin.module.css';
+import type { PredictionCutoffConfig } from '@/types/config';
 import type { MatchWithId, MatchWithoutGoals } from '@/types/match';
 
 interface MatchAdminProps {}
@@ -20,6 +24,7 @@ type MatchEditForm = {
   home: string,
   away: string,
   match_date: string,
+  match_time_utc: string,
   match_day: number,
   home_goals: string,
   away_goals: string
@@ -31,6 +36,7 @@ const buildEditForm = (match: MatchWithId): MatchEditForm => {
     home: match.home,
     away: match.away,
     match_date: match.match_date,
+    match_time_utc: match.match_time_utc,
     match_day: match.match_day,
     home_goals: (match.home_goals === null || Number.isNaN(match.home_goals)) ? '' : String(match.home_goals),
     away_goals: (match.away_goals === null || Number.isNaN(match.away_goals)) ? '' : String(match.away_goals)
@@ -62,8 +68,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     home: '',
     away: '',
     match_date: '',
+    match_time_utc: '00:00',
     match_day: -1
   });
+  const [predictionCutoffTime, setPredictionCutoffTime] = useState<string>('00:00');
+  const [predictionCutoffError, setPredictionCutoffError] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -73,9 +82,25 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     QUERY_OPTIONS
   );
 
+  const {
+    data: predictionConfig,
+    isLoading: isPredictionConfigLoading,
+    isError: isPredictionConfigError
+  } = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    QUERY_OPTIONS
+  );
+
   useEffect(() => {
     setMatches(data || []);
   }, [data]);
+
+  useEffect(() => {
+    if (predictionConfig?.prediction_cutoff_time_utc) {
+      setPredictionCutoffTime(toLocalTimeInputFromUTC(predictionConfig.prediction_cutoff_time_utc));
+    }
+  }, [predictionConfig]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -123,7 +148,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
     const regex = new RegExp(searchRegex, 'i');
     return matches.filter((match) => {
-      return regex.test(match.home) || regex.test(match.away) || regex.test(match.match_date);
+      return regex.test(match.home) || regex.test(match.away) || regex.test(match.match_date) || regex.test(match.match_time_utc);
     });
   }, [matches, regexValidation.isValid, searchRegex]);
 
@@ -135,13 +160,31 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
   const closeCreateModal = () => {
     setIsCreateModalOpen(false);
-    setNewMatchForm({ home: '', away: '', match_date: '', match_day: -1 });
+    setNewMatchForm({ home: '', away: '', match_date: '', match_time_utc: '00:00', match_day: -1 });
     setErrorMessage('');
   }
 
   const showToast = (newMessage: string) => {
     setMessage(newMessage);
     setTimeout(() => setMessage(''), 3500);
+  }
+
+  const handleUpdatePredictionCutoff = async () => {
+    if (predictionCutoffTime.trim() === '') {
+      setPredictionCutoffError('Please choose a cutoff time.');
+      return;
+    }
+
+    const predictionCutoffTimeUTC = toUTCTimeFromLocalInput(predictionCutoffTime);
+
+    try {
+      const updatedConfig = await updatePredictionCutoffTime(predictionCutoffTimeUTC);
+      setPredictionCutoffTime(toLocalTimeInputFromUTC(updatedConfig.prediction_cutoff_time_utc));
+      setPredictionCutoffError('');
+      showToast(`Prediction cutoff set to ${toLocalTimeOfDayFromUTC(updatedConfig.prediction_cutoff_time_utc)} (local time).`);
+    } catch (e: any) {
+      setPredictionCutoffError(e?.message || 'Could not update prediction cutoff time.');
+    }
   }
 
   const handleOpenEditModal = (match: MatchWithId) => {
@@ -155,7 +198,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       return;
     }
 
-    if (!selectedMatchForm.home.trim() || !selectedMatchForm.away.trim() || !selectedMatchForm.match_date) {
+    if (!selectedMatchForm.home.trim() || !selectedMatchForm.away.trim() || !selectedMatchForm.match_date || !selectedMatchForm.match_time_utc) {
       setErrorMessage('Please fill all required fields.');
       return;
     }
@@ -171,6 +214,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         home: selectedMatchForm.home.trim(),
         away: selectedMatchForm.away.trim(),
         match_date: selectedMatchForm.match_date,
+        match_time_utc: selectedMatchForm.match_time_utc,
         match_day: selectedMatchForm.match_day,
         home_goals: parseGoalsInput(selectedMatchForm.home_goals),
         away_goals: parseGoalsInput(selectedMatchForm.away_goals)
@@ -203,7 +247,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   }
 
   const handleCreateMatch = async () => {
-    if (!newMatchForm.home.trim() || !newMatchForm.away.trim() || !newMatchForm.match_date) {
+    if (!newMatchForm.home.trim() || !newMatchForm.away.trim() || !newMatchForm.match_date || !newMatchForm.match_time_utc) {
       setErrorMessage('Please fill all required fields.');
       return;
     }
@@ -218,6 +262,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         home: newMatchForm.home.trim(),
         away: newMatchForm.away.trim(),
         match_date: newMatchForm.match_date,
+        match_time_utc: newMatchForm.match_time_utc,
         match_day: newMatchForm.match_day
       });
       setMatches((prev) => [createdMatch, ...prev]);
@@ -228,23 +273,41 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     }
   }
 
-  if (isLoading) {
+  if (isLoading || isPredictionConfigLoading) {
     return <Loading />
   };
 
-  if (isError) {
+  if (isError || isPredictionConfigError) {
     return <ErrorComponent />
   }
 
   return (
     <div className={styles.container}>
+      <div className={styles.cutoffPanel}>
+        <h3 className={styles.cutoffTitle}>Prediction Cutoff (Local Time)</h3>
+        <p className={styles.cutoffDescription}>This applies globally to all users and matches.</p>
+        <div className={styles.cutoffControls}>
+          <input
+            className={styles.input}
+            type='time'
+            value={predictionCutoffTime}
+            onChange={(e) => {
+              setPredictionCutoffTime(e.target.value);
+              setPredictionCutoffError('');
+            }}
+          />
+          <button className={styles.button} onClick={handleUpdatePredictionCutoff}>Save Cutoff</button>
+        </div>
+        {predictionCutoffError && <p className={styles.errorText}>{predictionCutoffError}</p>}
+      </div>
+
       <h2 className={styles.tableTitle}>Matches</h2>
 
       <div className={styles.actionsRow}>
         <input
           className={styles.searchInput}
           type='text'
-          placeholder='Search matches by regex (home/away/date)'
+          placeholder='Search matches by regex (home/away/date/time)'
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
@@ -267,10 +330,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             <tr>
               <th className={styles.tableHead}>Home</th>
               <th className={styles.tableHead}>Home Goals</th>
-              <th className={styles.tableHead}>Match Day</th>
-              <th className={styles.tableHead}>Match Date</th>
               <th className={styles.tableHead}>Away Goals</th>
               <th className={styles.tableHead}>Away</th>
+              <th className={styles.tableHead}>Match Day</th>
+              <th className={styles.tableHead}>Match Date</th>
+              <th className={styles.tableHead}>Match Time (Local)</th>
               <th className={styles.tableHead}>Action</th>
             </tr>
           </thead>
@@ -279,10 +343,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <tr key={match.match_id}>
                 <td className={styles.tableElement}>{match.home}</td>
                 <td className={styles.tableElement}>{match.home_goals ?? '-'}</td>
-                <td className={styles.tableElement}>{match.match_day}</td>
-                <td className={styles.tableElement}>{match.match_date}</td>
                 <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
                 <td className={styles.tableElement}>{match.away}</td>
+                <td className={styles.tableElement}>{match.match_day}</td>
+                <td className={styles.tableElement}>{match.match_date}</td>
+                <td className={styles.tableElement}>{toLocalTimeFromUTC(match.match_date, match.match_time_utc)}</td>
                 <td className={styles.tableElement}>
                   <button className={styles.button} onClick={() => handleOpenEditModal(match)}>
                     Edit Match
@@ -327,6 +392,12 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 type='date'
                 value={selectedMatchForm.match_date}
                 onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, match_date: e.target.value } : null)}
+              />
+              <input
+                className={styles.input}
+                type='time'
+                value={selectedMatchForm.match_time_utc}
+                onChange={(e) => setSelectedMatchForm((prev) => prev ? { ...prev, match_time_utc: e.target.value } : null)}
               />
               <input
                 className={styles.input}
@@ -389,6 +460,12 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 type='date'
                 value={newMatchForm.match_date}
                 onChange={(e) => setNewMatchForm((prev) => ({ ...prev, match_date: e.target.value }))}
+              />
+              <input
+                className={styles.input}
+                type='time'
+                value={newMatchForm.match_time_utc}
+                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, match_time_utc: e.target.value }))}
               />
               <input
                 className={styles.input}

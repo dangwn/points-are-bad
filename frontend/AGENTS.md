@@ -50,7 +50,6 @@ Defined in `src/lib/constants.ts` (all `NEXT_PUBLIC_`):
 | `NEXT_PUBLIC_API_HOST` | `https://api.pointsarebad.com` | Backend API base URL |
 | `NEXT_PUBLIC_CLIENT_HOST` | `https://pointsarebad.com` | Frontend base URL |
 | `NEXT_PUBLIC_NULL_PREDICTION_PENALTY` | `10` | Points penalty for missing predictions |
-| `NEXT_PUBLIC_PREDICTION_CUTOFF_TIMESTAMP_UTC` | `12:00 AM UTC` | Prediction submission deadline |
 
 For local development, set `NEXT_PUBLIC_API_HOST` to your local backend.
 

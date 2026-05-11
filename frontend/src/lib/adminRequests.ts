@@ -1,4 +1,5 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
+import type { PredictionCutoffConfig } from '../types/config';
 import type {
   AdminCreateUserPayload,
   AdminUser,
@@ -209,6 +210,55 @@ export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<
       throw new Error('Could not create user (phone number or username may already exist)');
     }
     throw new Error('Unable to create user');
+  }
+
+  return response.json();
+}
+
+export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => {
+  const response: Response = await fetch(
+    `${API_HOST}/prediction/config`,
+    {
+      headers: {
+        'accept': 'application/json'
+      },
+      credentials: 'include'
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Could not fetch prediction cutoff configuration');
+  }
+
+  return response.json();
+}
+
+export const updatePredictionCutoffTime = async (predictionCutoffTimeUTC: string): Promise<PredictionCutoffConfig> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(
+    `${API_HOST}/admin/matches/cutoff`,
+    {
+      method: 'PUT',
+      headers: {
+        'Authorization': `${accessToken}`,
+        'Content-Type': 'application/json',
+        'accept': 'application/json'
+      },
+      body: JSON.stringify({
+        prediction_cutoff_time_utc: predictionCutoffTimeUTC
+      }),
+      credentials: 'include'
+    }
+  );
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error('Cutoff time must use HH:MM format');
+    }
+    if (response.status === 401) {
+      throw new Error('Admin access required');
+    }
+    throw new Error('Could not update prediction cutoff time');
   }
 
   return response.json();

@@ -30,11 +30,13 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("POST", "/points/calculate", calculatePointsHandler)
 
 	router.AddHandler("GET", "/prediction", getPlayerPredictionsHandler)
+	router.AddHandler("GET", "/prediction/config", getPredictionConfigHandler)
 	router.AddHandler("PUT", "/prediction", updatePlayerPredictionsHandler)
 
 	router.AddHandler("GET", "/admin/users", getAdminUsersHandler)
 	router.AddHandler("POST", "/admin/users", createAdminUserHandler)
 	router.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
+	router.AddHandler("PUT", "/admin/matches/cutoff", updatePredictionCutoffTimeHandler)
 
 	return router
 }

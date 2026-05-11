@@ -3,15 +3,18 @@ package gateway
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
 )
 
 const defaultMatchDay = -1
+const defaultMatchTimeUTC = "00:00"
 
 func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	if len(d) == 0 {
@@ -84,9 +87,11 @@ func getMatchesHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/day/current-next [get]
 func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
-	today := schema.Date(time.Now())
-	todayDate := time.Time(today).Format("2006-01-02")
-	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate
+	nowUTC := time.Now().UTC()
+	todayDate := nowUTC.Format("2006-01-02")
+	cacheBucket := nowUTC.Unix() / 300
+	cutoffTimeUTC := p.GetPredictionCutoffTimeUTC()
+	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate + "__" + cutoffTimeUTC + "__" + strconv.FormatInt(cacheBucket, 10)
 
 	if cachedSelection, err := p.Redis.Get(cacheKey); err == nil {
 		var selection schema.MatchDaySelection
@@ -100,7 +105,7 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), &today)
+	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), nowUTC, cutoffTimeUTC)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -144,6 +149,17 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 		matchDay := defaultMatchDay
 		newMatch.MatchDay = &matchDay
 	}
+	if newMatch.MatchTimeUTC == "" {
+		newMatch.MatchTimeUTC = defaultMatchTimeUTC
+	}
+
+	normalizedMatchTimeUTC, err := timeutil.NormalizeHHMM(newMatch.MatchTimeUTC)
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+	newMatch.MatchTimeUTC = normalizedMatchTimeUTC
 
 	match, err := p.Driver.CreateMatch(c.Request.Context(), newMatch)
 	if err != nil {
@@ -195,7 +211,22 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 			return
 		}
 		updatedMatch.MatchDay = existingMatch.MatchDay
+		if updatedMatch.MatchTimeUTC == "" {
+			updatedMatch.MatchTimeUTC = existingMatch.MatchTimeUTC
+		}
 	}
+
+	if updatedMatch.MatchTimeUTC == "" {
+		updatedMatch.MatchTimeUTC = defaultMatchTimeUTC
+	}
+
+	normalizedMatchTimeUTC, err := timeutil.NormalizeHHMM(updatedMatch.MatchTimeUTC)
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+	updatedMatch.MatchTimeUTC = normalizedMatchTimeUTC
 
 	if err := p.Driver.UpdateMatch(c.Request.Context(), updatedMatch); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)

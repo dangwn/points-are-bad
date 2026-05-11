@@ -1,5 +1,6 @@
 export type MatchWithoutGoals = {
   match_date: string,
+  match_time_utc: string,
   match_day: number,
   home: string,
   away: string

@@ -70,7 +70,8 @@ func main() {
 			Port:     config.SQLPort,
 			DBName:   config.SQLDB,
 		},
-		OmitHTTPLogging: config.IsProd,
+		PredictionCutoffTimeUTC: config.PredictionCutoffTimeUTC,
+		OmitHTTPLogging:         config.IsProd,
 	}
 
 	api, err := platform.FromConfig(pabConfig)

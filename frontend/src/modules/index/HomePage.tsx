@@ -9,11 +9,14 @@ import Error from '../shared/Error';
 
 import {
   getMatchDaySelection,
+  getPredictionConfig,
   getSessionUserPoints,
   getSessionUser,
   getUpcomingMatches
 } from '@/lib/requests';
+import { isPredictionEditableUTC } from '@/lib/predictionWindow';
 import styles from '@/styles/HomePage.module.css'
+import type { PredictionCutoffConfig } from '@/types/config';
 import type { MatchDaySelection, MatchWithoutGoals } from '@/types/match';
 import type { LeaderboardPoints } from '@/types/points';
 import type { SessionUser } from '@/types/user';
@@ -39,6 +42,14 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
       }
     }
   });
+
+  const predictionConfigQuery = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    {
+      refetchOnWindowFocus: false
+    }
+  );
 
   const upcomingMatchesQuery = useQuery(
     ['upcomingMatches', selectedMatchDay],
@@ -74,6 +85,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     sessionUserPointsQuery.isLoading ||
     sessionUserQuery.isLoading ||
     matchDaySelectionQuery.isLoading ||
+    predictionConfigQuery.isLoading ||
     upcomingMatchesQuery.isLoading
   ) {
     return <Loading />
@@ -83,6 +95,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     sessionUserPointsQuery.isError ||
     sessionUserQuery.isError ||
     matchDaySelectionQuery.isError ||
+    predictionConfigQuery.isError ||
     upcomingMatchesQuery.isError
   ) {
     return <Error />
@@ -99,10 +112,16 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     // }
   };
   const upcomingMatches: MatchWithoutGoals[] = upcomingMatchesQuery.data || [];
+  const predictionCutoffTimeUTC: string = predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
     is_admin: false
   };
+
+  const nowUTC: Date = new Date();
+  const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter(
+    (match) => isPredictionEditableUTC(match, predictionCutoffTimeUTC, nowUTC)
+  );
 
   return (
     <div>
@@ -117,7 +136,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
         position={sessionUserPoints.position}
       />
       <UpcomingMatches
-        matchData={upcomingMatches}
+        matchData={editableUpcomingMatches}
         selectedMatchDay={selectedMatchDay}
         availableMatchDays={availableMatchDays}
         onChangeMatchDay={setSelectedMatchDay}

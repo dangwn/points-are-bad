@@ -15,6 +15,56 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/admin/matches/cutoff": {
+            "put": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Update prediction cutoff time",
+                "parameters": [
+                    {
+                        "description": "Prediction cutoff config",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/schema.PredictionCutoffConfig"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/schema.PredictionCutoffConfig"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users": {
             "get": {
                 "security": [
@@ -1125,10 +1175,35 @@ const docTemplate = `{
                             "type": "string"
                         }
                     },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
                             "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/prediction/config": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "prediction"
+                ],
+                "summary": "Get prediction config",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.PredictionCutoffConfig"
                         }
                     }
                 }
@@ -1268,6 +1343,9 @@ const docTemplate = `{
                 },
                 "match_id": {
                     "type": "string"
+                },
+                "match_time_utc": {
+                    "type": "string"
                 }
             }
         },
@@ -1299,6 +1377,9 @@ const docTemplate = `{
                 },
                 "match_day": {
                     "type": "integer"
+                },
+                "match_time_utc": {
+                    "type": "string"
                 }
             }
         },
@@ -1306,6 +1387,14 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "phone_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.PredictionCutoffConfig": {
+            "type": "object",
+            "properties": {
+                "prediction_cutoff_time_utc": {
                     "type": "string"
                 }
             }

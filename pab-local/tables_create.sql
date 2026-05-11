@@ -34,6 +34,7 @@ ON CONFLICT (phone_number) DO NOTHING;
 CREATE TABLE matches (
     match_id VARCHAR(36) PRIMARY KEY,
     match_date DATE NOT NULL,
+    match_time_utc TIME NOT NULL DEFAULT '00:00:00',
     match_day INTEGER NOT NULL DEFAULT -1,
     home VARCHAR(64) NOT NULL,
     away VARCHAR(64) NOT NULL,
@@ -42,6 +43,7 @@ CREATE TABLE matches (
 );
 
 CREATE INDEX idx_matches_match_date ON matches (match_date);
+CREATE INDEX idx_matches_match_date_time_utc ON matches (match_date, match_time_utc);
 
 
 CREATE TABLE predictions (
