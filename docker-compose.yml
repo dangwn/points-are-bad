@@ -1,4 +1,17 @@
 services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    restart: always
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   redis:
     image: redis:8.6.2
     ports:
@@ -42,10 +55,13 @@ services:
       dockerfile: Dockerfile
       args:
         API_PORT: "8000"
+    restart: always
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -74,13 +90,35 @@ services:
       FRONTEND_DOMAIN: "http://localhost:3000"
       TOP_LEVEL_DOMAIN: ".localhost:3000"
       NULL_PREDICTION_PENALTY: "10"
-      WHATSAPP_ENABLED: "true"
-      WHATSAPP_AUTH_DB_PATH: "/tmp/whatsapp-auth.db"
-      WHATSAPP_INTERNAL_TOKEN: "internal-dev-token"
-      WHATSAPP_QUEUE_SIZE: "1000"
-      WHATSAPP_SEND_TIMEOUT: "10"
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+      RABBITMQ_EXCHANGE: "whatsapp-io"
+      RABBITMQ_OUTGOING_QUEUE: "outgoing-messages"
       REDIS_EXP_TIME: "7"
       WEB_HOST_NAME: "http://localhost:3000"
+
+  sheep:
+    build:
+      context: ../sheep
+      dockerfile: Dockerfile
+    user: "0:0"
+    restart: always
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8484:8484"
+    environment:
+      SHEEP_HTTP_ADDR: ":8484"
+      SHEEP_LOG_LEVEL: "info"
+      WHATSAPP_AUTH_DB_PATH: "/home/sheep/.sheep/auth.db"
+      WHATSAPP_SEND_TIMEOUT_SECONDS: "10"
+      WHATSAPP_MODE: "both"
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+      RABBITMQ_EXCHANGE: "whatsapp-io"
+      RABBITMQ_INCOMING_QUEUE: "incoming-messages"
+      RABBITMQ_OUTGOING_QUEUE: "outgoing-messages"
+    volumes:
+      - ${HOME}/.sheep:/home/sheep/.sheep
 
 volumes:
   pgdata:

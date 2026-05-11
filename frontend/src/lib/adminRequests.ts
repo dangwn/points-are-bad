@@ -3,8 +3,6 @@ import type {
   AdminCreateUserPayload,
   AdminUser,
   AdminUsersApiResponse,
-  WhatsAppAuthStatus,
-  WhatsAppPairCode,
 } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
@@ -215,85 +213,3 @@ export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<
 
   return response.json();
 }
-
-export const getWhatsAppAuthStatus = async (): Promise<WhatsAppAuthStatus> => {
-  const accessToken: string = getAccessToken();
-  const response: Response = await fetch(`${API_HOST}/admin/whatsapp/status`, {
-    headers: {
-      Authorization: `${accessToken}`,
-      accept: 'application/json',
-    },
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    throw new Error('Unable to fetch WhatsApp auth status');
-  }
-
-  return response.json();
-};
-
-export const createWhatsAppPairCode = async (phoneNumber: string): Promise<WhatsAppPairCode> => {
-  const accessToken: string = getAccessToken();
-  const response: Response = await fetch(`${API_HOST}/admin/whatsapp/pair-code`, {
-    method: 'POST',
-    headers: {
-      Authorization: `${accessToken}`,
-      accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ phone_number: phoneNumber }),
-    credentials: 'include',
-  });
-
-  if (response.status === 400) {
-    throw new Error('Please provide a valid international phone number');
-  }
-  if (response.status === 409) {
-    throw new Error('WhatsApp is already authenticated');
-  }
-  if (response.status === 503) {
-    throw new Error('WhatsApp is disabled on the API (WHATSAPP_ENABLED=false)');
-  }
-  if (response.status === 424) {
-    let reason = '';
-    try {
-      const body = await response.json();
-      reason = body?.reason ? ` (${body.reason})` : '';
-    } catch {
-      reason = '';
-    }
-    throw new Error(`WhatsApp pairing session is not ready yet${reason}`);
-  }
-  if (!response.ok) {
-    let reason = '';
-    try {
-      const body = await response.json();
-      reason = body?.reason ? ` (${body.reason})` : '';
-    } catch {
-      reason = '';
-    }
-    throw new Error(`Unable to create WhatsApp pairing code${reason}`);
-  }
-
-  return response.json();
-};
-
-export const resetWhatsAppAuth = async (): Promise<void> => {
-  const accessToken: string = getAccessToken();
-  const response: Response = await fetch(`${API_HOST}/admin/whatsapp/reset`, {
-    method: 'POST',
-    headers: {
-      Authorization: `${accessToken}`,
-      accept: 'application/json',
-    },
-    credentials: 'include',
-  });
-
-  if (response.status === 503) {
-    throw new Error('WhatsApp is disabled on the API (WHATSAPP_ENABLED=false)');
-  }
-  if (!response.ok) {
-    throw new Error('Unable to reset WhatsApp authentication');
-  }
-};

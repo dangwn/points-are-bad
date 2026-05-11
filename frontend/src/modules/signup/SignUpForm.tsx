@@ -108,22 +108,24 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
           (verificationToken === '') ?
           <div className={styles.signUpForm}>
           <form className={styles.signUpForm} onSubmit={handleCreateVerificationTokenSubmit}>
-            <input
-              className={styles.input}
-              type='text'
-              name='countryCode'
-              value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value)}
-              placeholder='Country code (+44)'
-            />
-            <input
-              className={styles.input}
-              type='tel'
-              name='phoneNumber'
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder='Phone number'
-            />
+            <div className={styles.phoneNumberRow}>
+              <input
+                className={`${styles.input} ${styles.phonePrefixInput}`}
+                type='text'
+                name='countryCode'
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                placeholder='+44'
+              />
+              <input
+                className={`${styles.input} ${styles.phoneNumberInput}`}
+                type='tel'
+                name='phoneNumber'
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder='Phone number'
+              />
+            </div>
             <button
               className={styles.button}
               type='submit'

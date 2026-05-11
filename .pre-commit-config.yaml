@@ -4,6 +4,7 @@ repos:
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
+        exclude: ^points-are-bad/docs/swagger\.json$
       - id: check-yaml
       - id: check-added-large-files
       - id: check-merge-conflict
@@ -42,30 +43,7 @@ repos:
         name: golangci-lint
         entry: bash -c 'cd points-are-bad && golangci-lint run'
       - <<: *go_hook
-        id: sheep-go-fmt
-        name: sheep-go-fmt
-        entry: bash -c 'cd sheep && gofmt -w .'
-      - <<: *go_hook
-        id: sheep-go-mod-tidy
-        name: sheep-go-mod-tidy
-        entry: bash -c 'cd sheep && go mod tidy'
-      - <<: *go_hook
-        id: sheep-go-vet
-        name: sheep-go-vet
-        entry: bash -c 'cd sheep && go vet ./...'
-      - <<: *go_hook
-        id: sheep-go-build
-        name: sheep-go-build
-        entry: bash -c 'cd sheep && go build ./...'
-      - <<: *go_hook
-        id: sheep-golangci-lint
-        name: sheep-golangci-lint
-        entry: bash -c 'cd sheep && golangci-lint run'
-      - <<: *go_hook
-        id: sheep-go-test
-        name: sheep-go-test
-        entry: bash -c 'cd sheep && go test ./...'
-      - id: nix-flake-check
+        id: nix-flake-check
         name: nix-flake-check
         entry: bash -c 'cd pab-local && nix flake check'
         language: system

@@ -23,7 +23,7 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
-	"github.com/dangwn/points-are-bad/points-are-bad/whatsapp"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/whatsappmq"
 )
 
 func init() {
@@ -35,24 +35,26 @@ func init() {
 }
 
 func main() {
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	_, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
-	whatsAppHandler, err := whatsapp.NewDeliveryHandler(ctx, &redis.RedisConfig{
+	verificationSender, err := whatsappmq.NewSender(whatsappmq.Config{
+		URL:        config.RabbitMQURL,
+		Exchange:   config.RabbitMQExchange,
+		RoutingKey: config.RabbitMQOutgoingQueue,
+	}, &redis.RedisConfig{
 		Host:     config.RedisHost,
 		Port:     config.RedisPort,
 		Password: config.RedisPassword,
 		DB:       config.RedisDB,
 	})
 	if err != nil {
-		panic("failed to create whatsapp handler: " + err.Error())
+		panic("failed to create verification sender: " + err.Error())
 	}
-	if err := whatsAppHandler.Run(ctx); err != nil {
-		panic("failed to run whatsapp handler: " + err.Error())
-	}
+	defer verificationSender.Close()
 
 	pabConfig := &platform.PABConfig{
-		VerificationSender: whatsAppHandler,
+		VerificationSender: verificationSender,
 		UseRedis:           true,
 		RedisConfig: &redis.RedisConfig{
 			Host:     config.RedisHost,

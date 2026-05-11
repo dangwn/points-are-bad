@@ -19,8 +19,9 @@
 
 .signUpHeader {
     font-weight: 900;
-    font-size: 2.5em;
+    font-size: clamp(1rem, 10vw, 2.5em);
     text-align: center;
+    white-space: nowrap;
 }
 
 .input {
@@ -51,6 +52,24 @@
     align-items: center;
     justify-content: center;
     width: 100%
+}
+
+.phoneNumberRow {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+}
+
+.phonePrefixInput {
+    width: 4ch;
+    min-width: 4ch;
+    max-width: 4ch;
+    text-align: center;
+}
+
+.phoneNumberInput {
+    flex: 1;
 }
 
 .button {

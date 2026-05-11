@@ -42,14 +42,34 @@
           ENV_FILE="''${PAB_LOCAL_DIR:-.}/.env.production"
           if [[ -f "$ENV_FILE" ]]; then
             echo "  OK: .env.production found"
-            auth_host_dir=$(grep '^WHATSAPP_AUTH_HOST_DIR=' "$ENV_FILE" | cut -d= -f2- || true)
-            auth_host_dir="''${auth_host_dir:-$HOME/.pab-local/whatsapp}"
-            mkdir -p "$auth_host_dir"
-            if [[ -w "$auth_host_dir" ]]; then
-              echo "  OK: WhatsApp auth persistence dir writable ($auth_host_dir)"
-            else
-              echo "FAIL: WhatsApp auth persistence dir is not writable: $auth_host_dir"
+            rabbit_url=$(grep '^RABBITMQ_URL=' "$ENV_FILE" | cut -d= -f2- || true)
+            if [[ -z "$rabbit_url" ]]; then
+              echo "FAIL: RabbitMQ env missing (RABBITMQ_URL)"
               errors=$((errors + 1))
+            else
+              rabbit_url="''${rabbit_url%\"}"
+              rabbit_url="''${rabbit_url#\"}"
+              rabbit_authority="''${rabbit_url#*://}"
+              rabbit_authority="''${rabbit_authority%%/*}"
+              rabbit_hostport="''${rabbit_authority#*@}"
+              rabbit_host="''${rabbit_hostport%%:*}"
+              rabbit_port="''${rabbit_hostport##*:}"
+              if [[ -z "$rabbit_host" || "$rabbit_host" == "$rabbit_hostport" ]]; then
+                echo "FAIL: Could not parse RabbitMQ host from RABBITMQ_URL"
+                errors=$((errors + 1))
+              else
+                if [[ "$rabbit_port" == "$rabbit_hostport" || -z "$rabbit_port" ]]; then
+                  rabbit_port="5672"
+                fi
+                echo "  OK: RabbitMQ URL configured ($rabbit_host:$rabbit_port)"
+                if docker run --rm busybox sh -c "nc -z -w 5 '$rabbit_host' '$rabbit_port'" &>/dev/null; then
+                  echo "  OK: RabbitMQ host reachable from a Docker container"
+                else
+                  echo "FAIL: RabbitMQ host not reachable from a Docker container ($rabbit_host:$rabbit_port)"
+                  echo "      Ensure this host/port is reachable from Docker networking before running pab-deploy"
+                  errors=$((errors + 1))
+                fi
+              fi
             fi
             if grep -q "TUNNEL_TOKEN=<paste" "$ENV_FILE" 2>/dev/null; then
               echo "WARN: TUNNEL_TOKEN is not yet configured in .env.production"
@@ -119,13 +139,8 @@
           # Points
           NULL_PREDICTION_PENALTY=10
 
-          # WhatsApp verification
-          WHATSAPP_ENABLED=false
-          WHATSAPP_AUTH_HOST_DIR=$HOME/.pab-local/whatsapp
-          WHATSAPP_AUTH_DB_PATH=/var/lib/pab/whatsapp/auth.db
-          WHATSAPP_INTERNAL_TOKEN=$(${pkgs.openssl}/bin/openssl rand -hex 32)
-          WHATSAPP_QUEUE_SIZE=1000
-          WHATSAPP_SEND_TIMEOUT=10
+          # RabbitMQ transport to Sheep
+          RABBITMQ_URL=amqp://guest:guest@host.docker.internal:5672/
           EOF
 
           # Strip leading whitespace from heredoc indentation
@@ -135,7 +150,7 @@
           echo ""
           echo "Next steps:"
           echo "  1. Set TUNNEL_TOKEN (from Cloudflare Zero Trust -> Tunnels)"
-          echo "  2. Set WhatsApp envs if you want live WhatsApp delivery"
+          echo "  2. Confirm RabbitMQ settings for Sheep integration"
           echo "  3. Update FRONTEND_DOMAIN / TOP_LEVEL_DOMAIN if your domain differs"
           echo "  4. Run 'pab-deploy' to start the stack"
         '';

@@ -166,28 +166,6 @@ definitions:
       verification_token:
         type: string
     type: object
-  schema.WhatsAppPairCode:
-    properties:
-      expires_in_seconds:
-        type: integer
-      pair_code:
-        type: string
-    type: object
-  schema.WhatsAppPairCodeRequest:
-    properties:
-      phone_number:
-        type: string
-    type: object
-  schema.WhatsAppResetResponse:
-    properties:
-      status:
-        type: string
-    type: object
-  schema.WhatsAppStatus:
-    properties:
-      authenticated:
-        type: boolean
-    type: object
 info:
   contact: {}
   description: API for authentication, matches, predictions, and points.
@@ -304,93 +282,6 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Admin update user password
-      tags:
-      - admin
-  /admin/whatsapp/pair-code:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: WhatsApp pair code request
-        in: body
-        name: payload
-        required: true
-        schema:
-          $ref: '#/definitions/schema.WhatsAppPairCodeRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/schema.WhatsAppPairCode'
-        "400":
-          description: Bad Request
-          schema:
-            type: string
-        "401":
-          description: Unauthorized
-          schema:
-            type: string
-        "409":
-          description: Conflict
-          schema:
-            type: string
-        "424":
-          description: Failed Dependency
-          schema:
-            type: string
-        "503":
-          description: Service Unavailable
-          schema:
-            type: string
-      security:
-      - ApiKeyAuth: []
-      summary: Create WhatsApp phone-link pair code
-      tags:
-      - admin
-  /admin/whatsapp/reset:
-    post:
-      produces:
-      - application/json
-      responses:
-        "202":
-          description: Accepted
-          schema:
-            $ref: '#/definitions/schema.WhatsAppResetResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            type: string
-        "500":
-          description: Internal Server Error
-          schema:
-            type: string
-        "503":
-          description: Service Unavailable
-          schema:
-            type: string
-      security:
-      - ApiKeyAuth: []
-      summary: Reset WhatsApp authentication
-      tags:
-      - admin
-  /admin/whatsapp/status:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/schema.WhatsAppStatus'
-        "401":
-          description: Unauthorized
-          schema:
-            type: string
-      security:
-      - ApiKeyAuth: []
-      summary: Get WhatsApp auth status
       tags:
       - admin
   /auth/create:
@@ -629,7 +520,7 @@ paths:
           description: Internal Server Error
           schema:
             type: string
-      summary: Send verification WhatsApp
+      summary: Send verification message
       tags:
       - auth
   /config:

@@ -5,7 +5,6 @@ import { useQuery } from 'react-query';
 import withUser from '../auth/withUser';
 import MatchAdmin from './MatchAdmin';
 import UserAdmin from './UserAdmin';
-import WhatsAppAuthAdmin from './WhatsAppAuthAdmin';
 import Error from '../shared/Error';
 import Loading from '../shared/Loading';
 import { getSessionUser } from '@/lib/requests';
@@ -58,7 +57,6 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
         <NavigationButton text='PAB Home' onClick={() => router.push('/')} />
         <NavigationButton text='Users' onClick={() => setAdminState('user')} />
         <NavigationButton text='Matches' onClick={() => setAdminState('match')} />
-        <NavigationButton text='WhatsApp Auth' onClick={() => setAdminState('whatsapp')} />
         <button
           className={styles.navButton}
           onClick={async () => {
@@ -81,10 +79,6 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
       {
         (adminState === 'user') &&
         <UserAdmin />
-      }
-      {
-        (adminState === 'whatsapp') &&
-        <WhatsAppAuthAdmin />
       }
       {showPointsUpdated && (
         <div className={styles.toast}>Points have been recalculated.</div>

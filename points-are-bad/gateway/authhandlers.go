@@ -1,7 +1,6 @@
 package gateway
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
-	"github.com/dangwn/points-are-bad/points-are-bad/whatsapp"
 	"github.com/gin-gonic/gin"
 )
 
@@ -128,8 +126,8 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 	})
 }
 
-// sendVerificationWhatsAppHandler sends a verification message to a user phone number.
-// @Summary Send verification WhatsApp
+// sendVerificationMessageHandler sends a verification message to a user phone number.
+// @Summary Send verification message
 // @Tags auth
 // @Accept json
 // @Param phone_number body schema.PhoneNumber true "Phone number"
@@ -138,7 +136,7 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Failure 500 {string} string
 // @Router /auth/verify [post]
-func sendVerificationWhatsAppHandler(p *platform.PABApi, c *gin.Context) {
+func sendVerificationMessageHandler(p *platform.PABApi, c *gin.Context) {
 	var payload schema.PhoneNumber
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -162,16 +160,6 @@ func sendVerificationWhatsAppHandler(p *platform.PABApi, c *gin.Context) {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
-	if err := p.VerificationSender.VerifyRecipient(phoneNumber); err != nil {
-		if errors.Is(err, whatsapp.ErrPhoneNumberNotOnWhatsApp) {
-			c.AbortWithStatus(http.StatusBadRequest)
-			return
-		}
-		c.AbortWithStatus(http.StatusInternalServerError)
-		p.Logger.Debug(err)
-		return
-	}
-
 	if err := p.VerificationSender.Enqueue(phoneNumber); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)

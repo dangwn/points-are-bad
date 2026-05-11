@@ -82,14 +82,6 @@ func (d *Driver) GetUserByID(ctx context.Context, id string) (*s.User, error) {
 	return &user, nil
 }
 
-func (d *Driver) getUserByPhoneNumber(ctx context.Context, phoneNumber string) (*s.User, error) {
-	var user s.User
-	if err := d.db.WithContext(ctx).First(&user, "phone_number = ?", phoneNumber).Error; err != nil {
-		return nil, err
-	}
-	return &user, nil
-}
-
 func (d *Driver) getUserByUsername(ctx context.Context, username string) (*s.User, error) {
 	var user s.User
 	if err := d.db.WithContext(ctx).First(&user, "username = ?", username).Error; err != nil {

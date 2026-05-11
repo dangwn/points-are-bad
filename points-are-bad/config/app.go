@@ -8,10 +8,8 @@ import (
 )
 
 const (
-	VerificationMessageBase = `Welcome to Points are Bad! Please verify your account using the link below, and create your account:
+	VerificationMessageBase = `Welcome to Points are Bad! Please verify your number and create your account using the link:
 	`
-
-	VerificationQueueSize = 1000
 
 	TokenSize = 40
 
@@ -36,11 +34,9 @@ var (
 
 	SignupTokenURL string = createSignUpTokenURL()
 
-	WhatsAppEnabled            bool   = f.GetEnv("WHATSAPP_ENABLED", false)
-	WhatsAppAuthDBPath         string = f.GetEnv("WHATSAPP_AUTH_DB_PATH", "./auth.db")
-	WhatsAppInternalToken      string = f.GetEnv("WHATSAPP_INTERNAL_TOKEN", "")
-	WhatsAppQueueSize          int    = f.GetEnv("WHATSAPP_QUEUE_SIZE", VerificationQueueSize)
-	WhatsAppSendTimeoutSeconds int    = f.GetEnv("WHATSAPP_SEND_TIMEOUT", 10)
+	RabbitMQURL           string = f.GetEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
+	RabbitMQExchange      string = f.GetEnv("RABBITMQ_EXCHANGE", "whatsapp-io")
+	RabbitMQOutgoingQueue string = f.GetEnv("RABBITMQ_OUTGOING_QUEUE", "outgoing-messages")
 )
 
 func createSignUpTokenURL() string {

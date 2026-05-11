@@ -2,17 +2,17 @@
 
 ## Project Overview
 
-Monolithic Go API server for "Points Are Bad", a score-prediction web app where users predict football match scores, earn points, and compete on a leaderboard. Handles authentication, match management, predictions, scoring, and WhatsApp verification.
+Monolithic Go API server for "Points Are Bad", a score-prediction web app where users predict football match scores, earn points, and compete on a leaderboard. Handles authentication, match management, predictions, scoring, and verification message publishing to RabbitMQ.
 
 ## Tech Stack
 
 - **Language**: Go 1.26
 - **Web Framework**: Gin
 - **Database**: PostgreSQL via GORM
-- **Async processing**: In-process buffered channel for WhatsApp verification delivery
+- **Async processing**: RabbitMQ publish for verification delivery
 - **Cache**: Redis (go-redis/v9)
 - **Auth**: JWT (golang-jwt) with access + refresh tokens
-- **WhatsApp**: WhatsMeow (session + verification delivery)
+- **WhatsApp integration**: publishes `sheep/io.OutgoingMessage` to RabbitMQ (`whatsapp-io` exchange)
 - **Docs**: Swagger via swag/gin-swagger
 
 ## Directory Structure
@@ -23,7 +23,7 @@ points-are-bad/
   Dockerfile            # Multi-stage Alpine build (CGO enabled for librdkafka)
   config/               # Centralized env-var config split by concern (app/auth/sql/redis/aws)
   auth/                 # JWT token creation and decoding
-  whatsapp/             # WhatsApp verification handler (buffered queue worker, session/pairing, Redis token store)
+  internal/platform/services/whatsappmq/ # RabbitMQ-backed verification sender
   gateway/              # HTTP handlers, CORS middleware, route registration
   docs/                 # Generated swagger docs
   internal/
@@ -46,8 +46,20 @@ points-are-bad/
 go build ./...          # Build all packages
 go vet ./...            # Static analysis
 go test ./...           # Run unit tests (includes internal/db utility tests)
+go test ./internal/db/... # Run tests for specific package
 golangci-lint run       # Lint (config in repo root .golangci.yml)
+swag init -g main.go -o docs # Regenerate swagger docs after handler changes
+goimports -w .          # Fix imports
 ```
+
+Pre-commit hooks run in this directory for: `gofmt`, `goimports`, `go mod tidy`, `go vet`, `go build`, `swag init`, and `golangci-lint`.
+
+## Architecture
+
+- **Request flow**: `main.go` -> `platform.FromConfig()` builds `PABApi` -> `gateway.BuildRouter()` registers routes -> `api.Compile()` binds routes to Gin -> `api.Run()` starts the server.
+- **Handler adaptation**: Domain handlers use `func(*platform.PABApi, *gin.Context)` and are adapted to Gin in `internal/platform/routing.go`.
+- **Service wiring**: `PABApi` holds DB driver, Redis client, verification sender, logger, and HTTP client utilities.
+- **Verification transport**: `VerificationSender` is implemented by `internal/platform/services/whatsappmq.Sender` and publishes messages to RabbitMQ for Sheep to consume.
 
 ## API Endpoints
 
@@ -88,5 +100,9 @@ All routes are registered in `gateway/router.go`:
 - **Context propagation**: DB methods accept `context.Context`; handlers pass `c.Request.Context()` so request cancellation/timeouts flow to DB queries.
 - **DB startup behavior**: SQL driver initialization is fail-fast. `NewDriver` opens GORM, obtains `*sql.DB`, pings Postgres with a timeout, and panics on failure.
 - **Error handling**: Typed errors in `internal/platform/errors/`. Errcheck exclusions for fire-and-forget operations are in `.golangci.yml`.
-- **Async verification**: `/auth/verify` enqueues work to an internal buffered channel processed by a goroutine; token storage remains in Redis.
+- **Async verification**: `/auth/verify` stores token mapping in Redis and publishes outbound verification payload to RabbitMQ; Sheep performs WhatsApp delivery.
 - **First user is admin**: `CreateUser` automatically makes the first registered user an admin.
+- **Gateway file layout**: Handlers in `gateway/` are grouped by domain (`authhandlers.go`, `matchhandlers.go`, `pointshandlers.go`, `predictionhandlers.go`, `adminhandlers.go`).
+- **Admin authorization**: Admin endpoints check `user.IsAdmin` in handlers.
+- **Match caching**: Match data uses Redis key prefix `match_cache__` with a 5-minute TTL.
+- **Swagger workflow**: Keep Swagger annotations on handlers and regenerate docs after endpoint changes.
