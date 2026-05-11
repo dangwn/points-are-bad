@@ -93,7 +93,8 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 
 	userID, err := auth.JwtDecode(cookie.Value, "refresh")
 	if err != nil {
-		c.AbortWithStatus(http.StatusBadRequest)
+		DeleteRefreshToken(c)
+		c.AbortWithStatus(http.StatusUnauthorized)
 		p.Logger.Debug(err)
 		return
 	}

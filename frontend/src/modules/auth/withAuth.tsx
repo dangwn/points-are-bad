@@ -1,13 +1,13 @@
 import Cookies from 'js-cookie';
-import { NextRouter, useRouter } from 'next/router';
-import React, { useEffect } from 'react';
+import { useRouter } from 'next/router';
+import React, { useEffect, useState } from 'react';
 
 import { setAccessToken } from '../../lib/accessToken';
 import { refreshAccessToken } from '../../lib/requests';
+import { invalidateSession } from '../../lib/session';
 import type { Token } from '../../types/token';
 
 import jwt_decode from 'jwt-decode';
-import { getAccessToken } from '../../lib/accessToken';
 
 interface WithAuthProps {}
 
@@ -19,13 +19,6 @@ type DecodedAccessToken = {
   sub: string
 }
 
-const deleteSession = (router: NextRouter): void => {
-  try {
-    Cookies.remove('X-Refresh-Token');
-  } catch {};
-  router.push('/login');
-};
-
 /*
  * Component wrapper to keep access token updated
  * Wrapper checks if the expire time of the token is after the current time
@@ -36,40 +29,44 @@ const deleteSession = (router: NextRouter): void => {
 const withAuth = (WrappedComponent: React.FC<WithAuthProps>) => {
   const AuthWrapper: React.FC = (props) => {
     const router = useRouter();
-    const refreshToken: string|undefined = Cookies.get('X-Refresh-Token');
+    const [isReady, setIsReady] = useState<boolean>(false);
 
-    // Fetch refresh token, but if it's undefined or the access token could not be
-    //    fetched, delete the session
     useEffect(() => {
-      if (refreshToken === undefined) {
-        deleteSession(router);
-      };
+      let mounted = true;
 
-      const injectUserSession = async (): Promise<void> => {
+      const bootstrapSession = async (): Promise<void> => {
+        const refreshToken: string|undefined = Cookies.get('X-Refresh-Token');
+        if (refreshToken === undefined) {
+          await invalidateSession({ router });
+          return;
+        }
+
         try {
           const { access_token }: Token = await refreshAccessToken();
+
+          const decodedToken: DecodedAccessToken = jwt_decode(access_token);
+          if (decodedToken.exp <= Date.now()/1000) {
+            await invalidateSession({ router });
+            return;
+          }
+
           setAccessToken(access_token);
+          if (mounted) {
+            setIsReady(true);
+          }
         } catch {
-          deleteSession(router);
+          await invalidateSession({ router });
         };
       };
 
-      injectUserSession();
-    }, [refreshToken, router]);
+      void bootstrapSession();
+      return () => {
+        mounted = false;
+      };
+    }, [router]);
 
-    /*
-     * Check if token is valid
-     * The if statement is here to stop the server trying to access
-     *    localStorage in getAccessToken while not on client side
-     */
-    if (typeof window !== 'undefined') {
-      try {
-        const accessToken: string = getAccessToken();
-        const decodedToken: DecodedAccessToken = jwt_decode(accessToken);
-        if (decodedToken['exp'] > Date.now()/1000) {
-          return <WrappedComponent {...props}/>
-        }
-      } catch {}
+    if (!isReady) {
+      return null;
     }
 
     return <WrappedComponent {...props}/>

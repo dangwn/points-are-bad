@@ -1,10 +1,9 @@
-import { logUserOut } from '@/lib/requests';
+import { invalidateSession } from '@/lib/session';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from 'react-query';
 
-import { deleteAccessToken } from '@/lib/accessToken';
 import styles from '@/styles/Header.module.css';
 
 interface DropdownButtonProps {
@@ -25,11 +24,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
   const router = useRouter();
 
   const handleLogout = useMutation(async () => {
-    await logUserOut();
-
-    queryClient.removeQueries();
-    deleteAccessToken();
-    router.push('/login');
+    await invalidateSession({ router, queryClient });
   });
 
   const handleDropdownClick = () => {
