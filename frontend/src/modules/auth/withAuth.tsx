@@ -12,12 +12,12 @@ import jwt_decode from 'jwt-decode';
 interface WithAuthProps {}
 
 type DecodedAccessToken = {
-  iat: number,
-  exp: number,
-  is_admin: boolean,
-  username: string,
-  sub: string
-}
+  iat: number;
+  exp: number;
+  is_admin: boolean;
+  username: string;
+  sub: string;
+};
 
 /*
  * Component wrapper to keep access token updated
@@ -35,7 +35,7 @@ const withAuth = (WrappedComponent: React.FC<WithAuthProps>) => {
       let mounted = true;
 
       const bootstrapSession = async (): Promise<void> => {
-        const refreshToken: string|undefined = Cookies.get('X-Refresh-Token');
+        const refreshToken: string | undefined = Cookies.get('X-Refresh-Token');
         if (refreshToken === undefined) {
           await invalidateSession({ router });
           return;
@@ -45,7 +45,7 @@ const withAuth = (WrappedComponent: React.FC<WithAuthProps>) => {
           const { access_token }: Token = await refreshAccessToken();
 
           const decodedToken: DecodedAccessToken = jwt_decode(access_token);
-          if (decodedToken.exp <= Date.now()/1000) {
+          if (decodedToken.exp <= Date.now() / 1000) {
             await invalidateSession({ router });
             return;
           }
@@ -56,7 +56,7 @@ const withAuth = (WrappedComponent: React.FC<WithAuthProps>) => {
           }
         } catch {
           await invalidateSession({ router });
-        };
+        }
       };
 
       void bootstrapSession();
@@ -69,7 +69,7 @@ const withAuth = (WrappedComponent: React.FC<WithAuthProps>) => {
       return null;
     }
 
-    return <WrappedComponent {...props}/>
+    return <WrappedComponent {...props} />;
   };
 
   return AuthWrapper;

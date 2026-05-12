@@ -1,7 +1,7 @@
-import React from "react";
-import { useRouter } from "next/router";
+import React from 'react';
+import { useRouter } from 'next/router';
 
-import SignUpForm from "./SignUpForm";
+import SignUpForm from './SignUpForm';
 
 import styles from '@/styles/SignUpPage.module.css';
 
@@ -14,9 +14,11 @@ const SignUpPage: React.FC<SignUpPageProps> = ({}) => {
     <div className={styles.container}>
       <div className={styles.signUpPageContainer}>
         <h1 className={styles.signUpHeader}>Sign Up</h1>
-        <SignUpForm onSuccess={() => {
-          router.push('/');
-        }} />
+        <SignUpForm
+          onSuccess={() => {
+            router.push('/');
+          }}
+        />
       </div>
     </div>
   );

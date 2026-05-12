@@ -1336,6 +1336,9 @@
                 },
                 "match_id": {
                     "type": "string"
+                },
+                "match_time_utc": {
+                    "type": "string"
                 }
             }
         },
@@ -1367,6 +1370,9 @@
                 },
                 "match_day": {
                     "type": "integer"
+                },
+                "match_time_utc": {
+                    "type": "string"
                 }
             }
         },

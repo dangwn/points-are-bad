@@ -14,9 +14,13 @@ interface HeaderProps {
   isAdmin: boolean;
 }
 
-const DropdownButton: React.FC<DropdownButtonProps> = ({text, onClick}) => {
-  return <button className={styles.dropdownButton} onClick={onClick}>{text}</button>
-}
+const DropdownButton: React.FC<DropdownButtonProps> = ({ text, onClick }) => {
+  return (
+    <button className={styles.dropdownButton} onClick={onClick}>
+      {text}
+    </button>
+  );
+};
 
 const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
@@ -44,16 +48,17 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
         </button>
         {showDropdown && (
           <div className={styles.dropdown}>
-            <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>Home</button>
-            <DropdownButton text='Rules' onClick={() => router.push('/rules')} />
-            <DropdownButton text='Predictions' onClick={() => router.push('/predictions')} />
-            <DropdownButton text='Leaderboard' onClick={() => router.push('/leaderboard')} />
-            <DropdownButton text='Settings' onClick={() => router.push('/settings')} />
-            {
-              isAdmin && (
-              <DropdownButton text='Admin' onClick={() => router.push('/admin')} />
-            )}
-            <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>Logout</button>
+            <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>
+              Home
+            </button>
+            <DropdownButton text="Rules" onClick={() => router.push('/rules')} />
+            <DropdownButton text="Predictions" onClick={() => router.push('/predictions')} />
+            <DropdownButton text="Leaderboard" onClick={() => router.push('/leaderboard')} />
+            <DropdownButton text="Settings" onClick={() => router.push('/settings')} />
+            {isAdmin && <DropdownButton text="Admin" onClick={() => router.push('/admin')} />}
+            <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>
+              Logout
+            </button>
           </div>
         )}
       </div>

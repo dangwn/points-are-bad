@@ -1,6 +1,6 @@
-import React from "react";
+import React from 'react';
 
-import styles from '@/styles/shared/Loading.module.css'
+import styles from '@/styles/shared/Loading.module.css';
 
 const Loading: React.FC = () => {
   return (
@@ -13,6 +13,6 @@ const Loading: React.FC = () => {
       </div>
     </div>
   );
-}
+};
 
 export default Loading;

@@ -9,7 +9,10 @@ type InvalidateSessionOptions = {
   queryClient?: QueryClient;
 };
 
-export const invalidateSession = async ({ router, queryClient }: InvalidateSessionOptions): Promise<void> => {
+export const invalidateSession = async ({
+  router,
+  queryClient,
+}: InvalidateSessionOptions): Promise<void> => {
   try {
     await logUserOut();
   } catch {}

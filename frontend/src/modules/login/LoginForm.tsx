@@ -3,7 +3,7 @@ import { useMutation } from 'react-query';
 
 import { setAccessToken } from '../../lib/accessToken';
 import { logUserIn } from '../../lib/requests';
-import styles from '@/styles/LoginPage.module.css'
+import styles from '@/styles/LoginPage.module.css';
 import type { Token } from '../../types/token';
 import type { LoginData } from '../../types/auth';
 
@@ -25,10 +25,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         throw new Error('Please enter your username.');
       }
 
-      const token: Token = await logUserIn(
-        username,
-        formData.password
-      );
+      const token: Token = await logUserIn(username, formData.password);
 
       setAccessToken(token.access_token);
     },
@@ -55,25 +52,25 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
       <form className={styles.loginForm} onSubmit={handleSubmit}>
         <input
           className={styles.input}
-          type='text'
-          name='username'
+          type="text"
+          name="username"
           value={formData.username}
           onChange={handleChange}
-          placeholder='Username'
+          placeholder="Username"
         />
         <input
           className={styles.input}
-          type='password'
-          name='password'
+          type="password"
+          name="password"
           value={formData.password}
           onChange={handleChange}
-          placeholder='Password'
+          placeholder="Password"
         />
-        <button className={styles.button} type='submit' disabled={mutation.isLoading}>
+        <button className={styles.button} type="submit" disabled={mutation.isLoading}>
           {mutation.isLoading ? 'Loading...' : 'Sign In'}
         </button>
       </form>
-      {(logInError === '') ? null : (<div className={styles.error}>{logInError}</div>)}
+      {logInError === '' ? null : <div className={styles.error}>{logInError}</div>}
     </div>
   );
 };

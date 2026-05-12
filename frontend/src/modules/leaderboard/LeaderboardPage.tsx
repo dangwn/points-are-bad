@@ -5,18 +5,17 @@ import Header from '../shared/Header';
 import LeaderboardTable from './LeaderboardTable';
 
 interface LeaderboardPageProps {
-  username: string,
-  isAdmin: boolean
-};
+  username: string;
+  isAdmin: boolean;
+}
 
-const LeaderboardPage: React.FC<LeaderboardPageProps> = ({username, isAdmin}) => {
-
+const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ username, isAdmin }) => {
   return (
     <>
-      <Header isAdmin={isAdmin}/>
-      <LeaderboardTable limit={10}/>
+      <Header isAdmin={isAdmin} />
+      <LeaderboardTable limit={10} />
     </>
-  )
-}
+  );
+};
 
 export default withUser(LeaderboardPage);

@@ -4,7 +4,7 @@ import { QueryClientProvider } from 'react-query';
 import { queryClient } from '../lib/queryClient';
 import CookiePopup from '../modules/cookie/CookiePopup';
 
-import '../styles/global.css'
+import '../styles/global.css';
 
 function MyApp({ Component, pageProps }: AppProps) {
   return (

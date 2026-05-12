@@ -7,10 +7,10 @@ const ErrorPage: React.FC = () => {
   const router = useRouter();
 
   useEffect(() => {
-    router.push('/')
+    router.push('/');
   }, [router]);
 
-  return <></>
-}
+  return <></>;
+};
 
 export default withAuth(ErrorPage);

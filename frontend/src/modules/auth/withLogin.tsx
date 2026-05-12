@@ -35,7 +35,7 @@ const withLogin = (WrappedComponent: React.FC) => {
       void bootstrapSession();
     }, [router]);
 
-    return <WrappedComponent {...props} />
+    return <WrappedComponent {...props} />;
   };
 
   return LoginWrapper;
