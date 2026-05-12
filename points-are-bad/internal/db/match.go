@@ -31,7 +31,7 @@ func (d *Driver) CreateMatch(ctx context.Context, m s.MatchInfo) (*s.Match, erro
 	return match, nil
 }
 
-// DeleteMatchById removes a match by its ID.
+// DeleteMatchByID removes a match by ID.
 func (d *Driver) DeleteMatchByID(ctx context.Context, id string) error {
 	result := d.db.WithContext(ctx).Delete(&s.Match{Id: id})
 	if err := result.Error; err != nil {
@@ -43,7 +43,7 @@ func (d *Driver) DeleteMatchByID(ctx context.Context, id string) error {
 	return nil
 }
 
-// GetMatchById returns a single match by ID.
+// GetMatchByID returns a single match by ID.
 func (d *Driver) GetMatchByID(ctx context.Context, id string) (*s.Match, error) {
 	var match s.Match
 	if err := d.db.WithContext(ctx).First(&match, "match_id = ?", id).Error; err != nil {

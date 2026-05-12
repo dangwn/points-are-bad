@@ -7,7 +7,7 @@ import (
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 )
 
-// GetPointsByUserId returns the score for a single user.
+// GetPointsByUserID returns the score for a single user.
 func (d *Driver) GetPointsByUserID(ctx context.Context, id string) (*s.Score, error) {
 	var points s.Score
 	result := d.db.WithContext(ctx).Model(userModel).Where("user_id = ?", id).First(&points)

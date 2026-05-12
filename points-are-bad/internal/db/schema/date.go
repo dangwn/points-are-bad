@@ -2,6 +2,7 @@ package schema
 
 import (
 	"database/sql/driver"
+	"fmt"
 	"time"
 )
 
@@ -10,6 +11,7 @@ const dateFormat = "2006-01-02"
 // Date is a time.Time wrapper that serializes as YYYY-MM-DD.
 type Date time.Time
 
+// DateRange contains filters for fetching matches by day or date range.
 type DateRange struct {
 	StartDate *Date `json:"start_date" query:"start_date" form:"start_date"`
 	EndDate   *Date `json:"end_date" query:"end_date" form:"end_date"`
@@ -68,12 +70,20 @@ func (d Date) Value() (driver.Value, error) {
 
 // Scan implements sql.Scanner for database retrieval.
 func (d *Date) Scan(v interface{}) error {
-	parsed, err := time.Parse("2006-01-02 00:00:00 +0000 UTC", v.(time.Time).String())
-	if err != nil {
-		return err
+	switch value := v.(type) {
+	case nil:
+		*d = Date{}
+		return nil
+	case time.Time:
+		*d = Date(value.UTC())
+		return nil
+	case []byte:
+		return d.parse(string(value))
+	case string:
+		return d.parse(value)
+	default:
+		return fmt.Errorf("unsupported date scan type %T", v)
 	}
-	*d = Date(parsed)
-	return nil
 }
 
 // String returns Date formatted as YYYY-MM-DD.

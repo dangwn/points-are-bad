@@ -1,5 +1,6 @@
 package schema
 
+// Prediction is the stored prediction row for a user and match.
 type Prediction struct {
 	PredictionId string `gorm:"primarykey;column:prediction_id"`
 	HomeGoals    *int   `gorm:"column:home_goals"`
@@ -8,12 +9,14 @@ type Prediction struct {
 	UserId       string `gorm:"foreignKey;column:user_id"`
 }
 
+// UserPrediction is the update payload for a user's prediction.
 type UserPrediction struct {
 	PredictionId string `json:"prediction_id"`
 	HomeGoals    *int   `json:"home_goals"`
 	AwayGoals    *int   `json:"away_goals"`
 }
 
+// UserPredictionWithMatch joins prediction data with match details.
 type UserPredictionWithMatch struct {
 	PredictionId string `json:"prediction_id"`
 	HomeGoals    *int   `json:"home_goals"`

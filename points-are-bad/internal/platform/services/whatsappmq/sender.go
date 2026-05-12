@@ -2,8 +2,10 @@ package whatsappmq
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
-	"math/rand"
+	"errors"
+	"math/big"
 	"time"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
@@ -14,12 +16,14 @@ import (
 
 const publishTimeout = 5 * time.Second
 
+// Config contains RabbitMQ publish configuration for verification messages.
 type Config struct {
 	URL        string
 	Exchange   string
 	RoutingKey string
 }
 
+// Sender publishes verification messages and stores token mappings in Redis.
 type Sender struct {
 	redis      redis.AbstractRedisClient
 	connection *amqp091.Connection
@@ -27,6 +31,7 @@ type Sender struct {
 	cfg        Config
 }
 
+// NewSender creates a verification sender backed by RabbitMQ and Redis.
 func NewSender(cfg Config, redisConfig *redis.RedisConfig) (*Sender, error) {
 	if redisConfig == nil {
 		redisConfig = &redis.RedisConfig{}
@@ -67,8 +72,13 @@ func NewSender(cfg Config, redisConfig *redis.RedisConfig) (*Sender, error) {
 	}, nil
 }
 
+// Enqueue stores a signup token and publishes a verification message.
 func (s *Sender) Enqueue(phoneNumber string) error {
-	token := s.createUserToken()
+	token, err := s.createUserToken()
+	if err != nil {
+		return err
+	}
+
 	if err := s.redis.Set(token, phoneNumber, config.TokenRedisExpTime); err != nil {
 		return err
 	}
@@ -95,25 +105,39 @@ func (s *Sender) Enqueue(phoneNumber string) error {
 	})
 }
 
-func (s *Sender) createUserToken() string {
+func (s *Sender) createUserToken() (string, error) {
 	for {
-		token := createVerificationToken()
+		token, err := createVerificationToken()
+		if err != nil {
+			return "", err
+		}
+
 		if existing, err := s.redis.Get(token); existing == "" && err != nil {
-			return token
+			return token, nil
 		}
 	}
 }
 
-func createVerificationToken() string {
-	b := make([]rune, config.TokenSize)
+func createVerificationToken() (string, error) {
 	n := len(config.Chars)
-	for i := range b {
-		b[i] = config.Chars[rand.Intn(n)]
+	if n == 0 {
+		return "", errors.New("verification token charset cannot be empty")
 	}
 
-	return string(b)
+	b := make([]rune, config.TokenSize)
+	max := big.NewInt(int64(n))
+	for i := range b {
+		idx, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return "", err
+		}
+		b[i] = config.Chars[idx.Int64()]
+	}
+
+	return string(b), nil
 }
 
+// Close closes underlying AMQP resources.
 func (s *Sender) Close() {
 	if s.channel != nil {
 		_ = s.channel.Close()

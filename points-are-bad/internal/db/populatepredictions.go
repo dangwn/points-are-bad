@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// PopulatePredictionsByUserId creates empty predictions for every match for the given user.
+// PopulatePredictionsByUserID creates empty predictions for every match for the given user.
 func (d *Driver) PopulatePredictionsByUserID(ctx context.Context, userID string) error {
 	var matchIDs []s.MatchIdOnly
 	if err := d.db.WithContext(ctx).Model(matchModel).Find(&matchIDs).Error; err != nil {
@@ -30,7 +30,7 @@ func (d *Driver) PopulatePredictionsByUserID(ctx context.Context, userID string)
 	return d.db.WithContext(ctx).Create(&preds).Error
 }
 
-// PopulatePredictionsByMatchId creates empty predictions for every user for the given match.
+// PopulatePredictionsByMatchID creates empty predictions for every user for the given match.
 func (d *Driver) PopulatePredictionsByMatchID(ctx context.Context, matchID string) error {
 	var userIDs []s.UserId
 	if err := d.db.WithContext(ctx).Model(userModel).Find(&userIDs).Error; err != nil {

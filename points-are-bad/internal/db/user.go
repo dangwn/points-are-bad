@@ -6,6 +6,7 @@ import (
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 var userModel s.User
@@ -55,11 +56,12 @@ func (d *Driver) CreateUser(ctx context.Context, username, phoneNumber, password
 
 // DeleteUserByID removes a user, ensuring at least one admin remains.
 func (d *Driver) DeleteUserByID(ctx context.Context, id string) error {
-	userID := &s.UserId{}
-	d.db.WithContext(ctx).Model(&s.User{}).First(userID, "user_id != ? AND is_admin = ?", id, true)
-
-	if userID.Id == "" {
-		return errors.New("there must be at least one admin in the db")
+	var adminUser s.UserId
+	if err := d.db.WithContext(ctx).Model(&s.User{}).Select("user_id").First(&adminUser, "user_id != ? AND is_admin = ?", id, true).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errors.New("there must be at least one admin in the db")
+		}
+		return err
 	}
 
 	result := d.db.WithContext(ctx).Delete(&s.User{Id: id})
@@ -98,12 +100,12 @@ func (d *Driver) getPasswordHashByUserID(ctx context.Context, id string) (string
 	return password.HashedPassword, nil
 }
 
-// UpdateUsernameByUserId changes the username for a user.
+// UpdateUsernameByUserID changes the username for a user.
 func (d *Driver) UpdateUsernameByUserID(ctx context.Context, id, username string) error {
 	return d.db.WithContext(ctx).Model(&s.User{}).Where("user_id = ?", id).Update("username", username).Error
 }
 
-// UpdatePasswordByUserId verifies the current password then updates to the new one.
+// UpdatePasswordByUserID verifies the current password then updates to the new one.
 func (d *Driver) UpdatePasswordByUserID(ctx context.Context, id, current, new string) error {
 	currentHash, err := d.getPasswordHashByUserID(ctx, id)
 	if err != nil {
