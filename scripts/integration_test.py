@@ -135,7 +135,7 @@ def test_auth_refresh(ctx: TestContext) -> None:
     invalid_session = requests.Session()
     invalid_session.cookies.set(ctx.refresh_cookie_name, "invalid-refresh-token")
     invalid_cookie = invalid_session.post(url, timeout=ctx.timeout_seconds)
-    expect_status(invalid_cookie, 400, "POST /auth/refresh invalid cookie")
+    expect_status(invalid_cookie, 401, "POST /auth/refresh invalid cookie")
 
     valid_cookie = ctx.session.post(url, timeout=ctx.timeout_seconds)
     expect_status(valid_cookie, 202, "POST /auth/refresh valid cookie")
@@ -189,6 +189,17 @@ def test_auth_update_username(ctx: TestContext) -> None:
     )
     expect_status(updated, 202, "PUT /auth/update/username valid update")
 
+    refreshed_after_update = ctx.session.post(
+        f"{ctx.base_url}/auth/refresh",
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(refreshed_after_update, 202, "POST /auth/refresh after username update")
+    ctx.access_token = extract_access_token(
+        refreshed_after_update,
+        "POST /auth/refresh after username update",
+    )
+    ctx.admin_username = temporary_username
+
     reverted = ctx.session.put(
         url,
         json={"username": original_username},
@@ -196,6 +207,17 @@ def test_auth_update_username(ctx: TestContext) -> None:
         timeout=ctx.timeout_seconds,
     )
     expect_status(reverted, 202, "PUT /auth/update/username revert update")
+
+    refreshed_after_revert = ctx.session.post(
+        f"{ctx.base_url}/auth/refresh",
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(refreshed_after_revert, 202, "POST /auth/refresh after username revert")
+    ctx.access_token = extract_access_token(
+        refreshed_after_revert,
+        "POST /auth/refresh after username revert",
+    )
+    ctx.admin_username = original_username
 
 
 def test_auth_update_password(ctx: TestContext) -> None:
@@ -488,10 +510,16 @@ def test_match_get(ctx: TestContext) -> None:
 def test_match_create(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
     match_date = date.today().isoformat()
+    match_time_utc = "13:15"
 
     unauthorized = requests.post(
         url,
-        json={"match_date": match_date, "home": "Alpha", "away": "Beta"},
+        json={
+            "match_date": match_date,
+            "match_time_utc": match_time_utc,
+            "home": "Alpha",
+            "away": "Beta",
+        },
         timeout=ctx.timeout_seconds,
     )
     expect_status(unauthorized, 401, "POST /match no auth")
@@ -506,7 +534,12 @@ def test_match_create(ctx: TestContext) -> None:
 
     created = ctx.session.post(
         url,
-        json={"match_date": match_date, "home": "Alpha", "away": "Beta"},
+        json={
+            "match_date": match_date,
+            "match_time_utc": match_time_utc,
+            "home": "Alpha",
+            "away": "Beta",
+        },
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
@@ -516,6 +549,8 @@ def test_match_create(ctx: TestContext) -> None:
     match_id = body.get("match_id")
     if not isinstance(match_id, str) or not match_id:
         raise TestFailure("POST /match valid create: missing match_id")
+    if body.get("match_time_utc") != match_time_utc:
+        raise TestFailure("POST /match valid create: expected match_time_utc in response")
     if body.get("match_day") != -1:
         raise TestFailure("POST /match valid create: expected default match_day -1")
     ctx.created_match_id = match_id
@@ -527,12 +562,14 @@ def test_match_update(ctx: TestContext) -> None:
 
     url = f"{ctx.base_url}/match"
     match_date = date.today().isoformat()
+    match_time_utc = "14:45"
 
     unauthorized = requests.put(
         url,
         json={
             "match_id": ctx.created_match_id,
             "match_date": match_date,
+            "match_time_utc": match_time_utc,
             "home": "Alpha",
             "away": "Beta",
             "home_goals": 2,
@@ -555,6 +592,7 @@ def test_match_update(ctx: TestContext) -> None:
         json={
             "match_id": ctx.created_match_id,
             "match_date": match_date,
+            "match_time_utc": match_time_utc,
             "home": "Alpha",
             "away": "Beta",
             "home_goals": 2,
@@ -566,8 +604,93 @@ def test_match_update(ctx: TestContext) -> None:
     expect_status(updated, 202, "PUT /match valid update")
 
     updated_body = expect_json_object(updated, "PUT /match valid update")
+    if updated_body.get("match_time_utc") != match_time_utc:
+        raise TestFailure("PUT /match valid update: expected match_time_utc in response")
     if updated_body.get("match_day") != -1:
         raise TestFailure("PUT /match valid update: expected preserved match_day -1")
+
+
+def test_prediction_config_get(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/prediction/config"
+
+    valid = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(valid, 200, "GET /prediction/config")
+
+    body = expect_json_object(valid, "GET /prediction/config")
+    cutoff = body.get("prediction_cutoff_time_utc")
+    if not isinstance(cutoff, str) or not re.fullmatch(r"\d{2}:\d{2}", cutoff):
+        raise TestFailure(
+            "GET /prediction/config: expected prediction_cutoff_time_utc as HH:MM"
+        )
+
+
+def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
+    read_url = f"{ctx.base_url}/prediction/config"
+    update_url = f"{ctx.base_url}/admin/matches/cutoff"
+
+    original_response = requests.get(read_url, timeout=ctx.timeout_seconds)
+    expect_status(original_response, 200, "GET /prediction/config before cutoff update")
+    original_cutoff = expect_json_object(
+        original_response, "GET /prediction/config before cutoff update"
+    ).get("prediction_cutoff_time_utc")
+    if not isinstance(original_cutoff, str) or not original_cutoff:
+        raise TestFailure("GET /prediction/config before cutoff update: missing cutoff")
+
+    unauthorized = requests.put(
+        update_url,
+        json={"prediction_cutoff_time_utc": "14:30"},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "PUT /admin/matches/cutoff no auth")
+
+    malformed = ctx.session.put(
+        update_url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, 400, "PUT /admin/matches/cutoff malformed JSON")
+
+    invalid = ctx.session.put(
+        update_url,
+        json={"prediction_cutoff_time_utc": "25:61"},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(invalid, 400, "PUT /admin/matches/cutoff invalid value")
+
+    target_cutoff = "14:30"
+    updated = ctx.session.put(
+        update_url,
+        json={"prediction_cutoff_time_utc": target_cutoff},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(updated, 202, "PUT /admin/matches/cutoff valid update")
+
+    updated_body = expect_json_object(updated, "PUT /admin/matches/cutoff valid update")
+    if updated_body.get("prediction_cutoff_time_utc") != target_cutoff:
+        raise TestFailure(
+            "PUT /admin/matches/cutoff valid update: expected updated cutoff in response"
+        )
+
+    read_after = requests.get(read_url, timeout=ctx.timeout_seconds)
+    expect_status(read_after, 200, "GET /prediction/config after cutoff update")
+    read_after_body = expect_json_object(
+        read_after, "GET /prediction/config after cutoff update"
+    )
+    if read_after_body.get("prediction_cutoff_time_utc") != target_cutoff:
+        raise TestFailure(
+            "GET /prediction/config after cutoff update: expected persisted in-memory cutoff"
+        )
+
+    restore = ctx.session.put(
+        update_url,
+        json={"prediction_cutoff_time_utc": original_cutoff},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(restore, 202, "PUT /admin/matches/cutoff restore original")
 
 
 def test_match_full(ctx: TestContext) -> None:
@@ -758,6 +881,8 @@ def main() -> int:
         ("admin_users", test_admin_users),
         ("admin_update_user_password", test_admin_update_user_password),
         ("admin_create_user", test_admin_create_user),
+        ("prediction_config_get", test_prediction_config_get),
+        ("admin_matches_cutoff_update", test_admin_matches_cutoff_update),
         ("match_get", test_match_get),
         ("match_create", test_match_create),
         ("match_update", test_match_update),

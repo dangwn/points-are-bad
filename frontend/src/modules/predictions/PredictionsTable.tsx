@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 
 import { updateUserPredictions } from '@/lib/requests';
 import { preventNegativeInputs } from '@/lib/change';
-import { formatDate } from '@/lib/change';
+import { toLocalDateFromUTC, toLocalTimeFromUTC } from '@/lib/change';
 import styles from '@/styles/PredictionsPage.module.css';
 import type { UserPrediction, NewPrediction } from '@/types/predictions';
 
@@ -80,7 +80,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions, filterCo
           <tr>
             <th className={styles.th}>Home</th>
             <th className={styles.th}>Home Goals</th>
-            <th className={styles.th}>Match Date</th>
+            <th className={styles.th}></th>
             <th className={styles.th}>Away Goals</th>
             <th className={styles.th}>Away</th>
           </tr>
@@ -113,9 +113,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions, filterCo
                     {(prediction.home_goals !== null) ? prediction.home_goals : '-'}
                   </td>
                 }
-              <td className={styles.tableElement}>{
-                formatDate(prediction.match.match_date)
-              }</td>
+              <td className={styles.tableElement}>{`${toLocalDateFromUTC(prediction.match.match_date, prediction.match.match_time_utc)} ${toLocalTimeFromUTC(prediction.match.match_date, prediction.match.match_time_utc)}`}</td>
               {
                 isEditing ?
                   <input
@@ -157,10 +155,10 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({predictions, filterCo
             null
           }
           <tr>
-            <td colSpan={5}>
-              <button className={styles.button} onClick={() => {
-                setIsEditing(!isEditing);
-                setPredictionError('');
+              <td colSpan={5}>
+                <button className={styles.button} onClick={() => {
+                  setIsEditing(!isEditing);
+                  setPredictionError('');
               }}>
                 {isEditing? 'Cancel' : 'Edit'}
               </button>

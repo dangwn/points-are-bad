@@ -201,6 +201,7 @@ Edit `.env.production` and fill in:
 3. **`FRONTEND_DOMAIN`** — the exact origin URL of your frontend (e.g., `https://pointsarebad.com`)
 4. **`TOP_LEVEL_DOMAIN`** — cookie domain with leading dot (e.g., `.pointsarebad.com`)
 5. **`WEB_HOST_NAME`** — same as `FRONTEND_DOMAIN`
+6. **`PREDICTION_CUTOFF_TIME_UTC`** — default UTC cutoff in `HH:MM` format (e.g., `00:00`)
 
 `pab-preflight` verifies the RabbitMQ host/port from `RABBITMQ_URL` is reachable from a temporary Docker container.
 

@@ -60,6 +60,8 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 		config:   config,
 		compiled: false,
 
+		predictionCutoffTimeUTC: config.PredictionCutoffTimeUTC,
+
 		Client: requests.BasicClient(),
 
 		VerificationSender: config.VerificationSender,

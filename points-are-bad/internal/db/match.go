@@ -6,6 +6,7 @@ import (
 	"time"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/google/uuid"
 )
 
@@ -14,11 +15,12 @@ var matchModel s.Match
 // CreateMatch inserts a new match and returns it.
 func (d *Driver) CreateMatch(ctx context.Context, m s.MatchInfo) (*s.Match, error) {
 	match := &s.Match{
-		Id:       uuid.NewString(),
-		Date:     m.Date,
-		Home:     m.Home,
-		Away:     m.Away,
-		MatchDay: m.MatchDay,
+		Id:           uuid.NewString(),
+		Date:         m.Date,
+		MatchTimeUTC: m.MatchTimeUTC,
+		Home:         m.Home,
+		Away:         m.Away,
+		MatchDay:     m.MatchDay,
 	}
 
 	if result := d.db.WithContext(ctx).Create(match); result.Error != nil {
@@ -55,7 +57,7 @@ func (d *Driver) GetMatchByID(ctx context.Context, id string) (*s.Match, error) 
 func (d *Driver) GetMatchInfoInDateRange(ctx context.Context, start, end *s.Date, matchDay *int) ([]s.MatchInfo, error) {
 	var matches []s.MatchInfo
 	whereClause, args := createMatchWhereClause(start, end, matchDay)
-	result := d.db.WithContext(ctx).Model(matchModel).Where(whereClause, args...).Order("match_date").Find(&matches)
+	result := d.db.WithContext(ctx).Model(matchModel).Where(whereClause, args...).Order("match_date ASC").Order("match_time_utc ASC").Find(&matches)
 	return matches, result.Error
 }
 
@@ -63,78 +65,95 @@ func (d *Driver) GetMatchInfoInDateRange(ctx context.Context, start, end *s.Date
 func (d *Driver) GetMatchesInDateRange(ctx context.Context, start, end *s.Date) ([]s.Match, error) {
 	var matches []s.Match
 	whereClause, args := createMatchWhereClause(start, end, nil)
-	result := d.db.WithContext(ctx).Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Find(&matches)
+	result := d.db.WithContext(ctx).Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Order("match_time_utc ASC").Find(&matches)
 	return matches, result.Error
 }
 
-// GetMatchDaySelection returns current, next, and selected match day values for today.
-func (d *Driver) GetMatchDaySelection(ctx context.Context, today *s.Date) (*s.MatchDaySelection, error) {
-	todayDate, err := time.Parse("2006-01-02", today.String())
-	if err != nil {
-		return nil, err
-	}
-
-	var currentMatchDay *int
-	err = d.db.WithContext(ctx).Model(matchModel).
-		Select("match_day").
-		Where("match_date <= ?", todayDate).
+// GetMatchDaySelection returns current, next, and selected match day values.
+func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cutoffTimeUTC string) (*s.MatchDaySelection, error) {
+	var matches []s.MatchInfo
+	if err := d.db.WithContext(ctx).
+		Model(matchModel).
 		Where("match_day >= 0").
-		Order("match_day DESC").
-		Limit(1).
-		Scan(&currentMatchDay).Error
-	if err != nil {
+		Order("match_day ASC").
+		Order("match_date ASC").
+		Order("match_time_utc ASC").
+		Find(&matches).Error; err != nil {
 		return nil, err
 	}
 
-	if currentMatchDay == nil {
-		err = d.db.WithContext(ctx).Model(matchModel).
-			Select("match_day").
-			Where("match_date >= ?", todayDate).
-			Where("match_day >= 0").
-			Order("match_day ASC").
-			Limit(1).
-			Scan(&currentMatchDay).Error
+	selection := &s.MatchDaySelection{}
+	if len(matches) == 0 {
+		return selection, nil
+	}
+
+	hasLockedByMatchDay := map[int]bool{}
+	hasOpenByMatchDay := map[int]bool{}
+	orderedMatchDays := []int{}
+	knownMatchDays := map[int]bool{}
+
+	for _, match := range matches {
+		if match.MatchDay == nil || match.Date == nil {
+			continue
+		}
+
+		matchDay := *match.MatchDay
+		if !knownMatchDays[matchDay] {
+			knownMatchDays[matchDay] = true
+			orderedMatchDays = append(orderedMatchDays, matchDay)
+		}
+
+		isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.Date.String(), match.MatchTimeUTC, cutoffTimeUTC)
 		if err != nil {
 			return nil, err
 		}
+
+		if isLocked {
+			hasLockedByMatchDay[matchDay] = true
+		} else {
+			hasOpenByMatchDay[matchDay] = true
+		}
 	}
 
-	selection := &s.MatchDaySelection{
-		CurrentMatchDay: currentMatchDay,
+	var currentMatchDay *int
+	for _, matchDay := range orderedMatchDays {
+		if hasLockedByMatchDay[matchDay] {
+			v := matchDay
+			currentMatchDay = &v
+		}
 	}
 
+	if currentMatchDay == nil {
+		for _, matchDay := range orderedMatchDays {
+			if hasOpenByMatchDay[matchDay] {
+				v := matchDay
+				currentMatchDay = &v
+				break
+			}
+		}
+	}
+
+	selection.CurrentMatchDay = currentMatchDay
 	if currentMatchDay == nil {
 		return selection, nil
 	}
 
-	var currentUpcomingCount int64
-	err = d.db.WithContext(ctx).Model(matchModel).
-		Where("match_day = ?", *currentMatchDay).
-		Where("match_date >= ?", todayDate).
-		Count(&currentUpcomingCount).Error
-	if err != nil {
-		return nil, err
-	}
-
 	var nextMatchDay *int
-	err = d.db.WithContext(ctx).Model(matchModel).
-		Select("match_day").
-		Where("match_day > ?", *currentMatchDay).
-		Where("match_date >= ?", todayDate).
-		Where("match_day >= 0").
-		Order("match_day ASC").
-		Limit(1).
-		Scan(&nextMatchDay).Error
-	if err != nil {
-		return nil, err
+	for _, matchDay := range orderedMatchDays {
+		if matchDay > *currentMatchDay && hasOpenByMatchDay[matchDay] {
+			v := matchDay
+			nextMatchDay = &v
+			break
+		}
 	}
 
 	selection.NextMatchDay = nextMatchDay
-	if currentUpcomingCount > 0 {
+	if hasOpenByMatchDay[*currentMatchDay] {
 		selection.SelectedMatchDay = currentMatchDay
 	} else {
 		selection.SelectedMatchDay = nextMatchDay
 	}
+
 	return selection, nil
 }
 

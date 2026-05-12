@@ -12,6 +12,54 @@
   font-size: 2em;
 }
 
+.cutoffPanel {
+  width: fit-content;
+  max-width: min(560px, calc(100vw - 24px));
+  box-sizing: border-box;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: transparent;
+  padding: 10px 16px;
+  margin: 6px 0 10px;
+  text-align: center;
+}
+
+.cutoffTitle {
+  margin: 0;
+  color: var(--text-color);
+  font-size: 1.2em;
+  background-color: transparent;
+}
+
+.cutoffDescription {
+  margin: 6px 0 10px;
+  color: var(--text-color);
+  opacity: 0.9;
+  background-color: transparent;
+}
+
+.cutoffControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cutoffControls .input {
+  width: 130px;
+  text-align: center;
+}
+
+.cutoffPanel .button {
+  border: 1px solid #ffffff;
+  background-color: transparent;
+}
+
+.cutoffPanel .button:hover {
+  background-color: var(--primary-hover-color);
+}
+
 .actionsRow {
   width: min(1100px, 95%);
   display: flex;
@@ -42,7 +90,7 @@
 
 .table {
   width: 100%;
-  min-width: 900px;
+  min-width: 1040px;
   border-collapse: collapse;
   text-align: center;
 }
@@ -170,6 +218,18 @@
   .searchInput {
     width: 100%;
     min-width: 0;
+  }
+
+  .cutoffControls {
+    align-items: center;
+  }
+
+  .cutoffControls .button {
+    width: auto;
+  }
+
+  .cutoffControls .input {
+    width: 130px;
   }
 
   .formGrid {

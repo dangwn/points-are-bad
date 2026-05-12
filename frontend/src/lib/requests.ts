@@ -3,6 +3,7 @@ import { API_HOST } from './constants';
 
 import type { LeaderboardApiResponse, LeaderboardUser } from '../types/leaderboard';
 import type { Match, MatchWithoutGoals, MatchDaySelection } from '../types/match';
+import type { PredictionCutoffConfig } from '../types/config';
 import type { LeaderboardPoints } from '../types/points';
 import type { NewPrediction, UserPrediction } from '../types/predictions';
 import type { Token } from '../types/token';
@@ -122,12 +123,16 @@ export const getMatchDaySelection = async (): Promise<MatchDaySelection> => {
   return response.json();
 };
 
+export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => {
+  const response: Response = await fetch(`${API_HOST}/prediction/config`);
+  if (!response.ok) {
+    throw new Error('Error fetching prediction config');
+  }
+  return response.json();
+};
+
 export const getUpcomingMatches = async (matchDay?: number): Promise<MatchWithoutGoals[]> => {
-  const today: Date = new Date();
-  const year: number = today.getFullYear();
-  const month: string = String(today.getMonth() + 1).padStart(2, '0');
-  const day: string = String(today.getDate()).padStart(2, '0');
-  const todayDateString: string = `${year}-${month}-${day}`;
+  const todayDateString: string = new Date().toISOString().slice(0, 10);
 
   const queryParams: Record<string, string> = {
     start_date: todayDateString

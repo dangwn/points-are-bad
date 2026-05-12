@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { formatDate } from '@/lib/change';
+import { toLocalDateFromUTC, toLocalTimeFromUTC } from '@/lib/change';
 import { MatchWithoutGoals } from '@/types/match';
 import styles from '@/styles/HomePage.module.css'
 
@@ -43,7 +43,7 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
         <thead>
           <tr>
             <th className={styles.upcomingMatchesTh}>Home</th>
-            <th className={styles.upcomingMatchesTh}>Date</th>
+            <th className={styles.upcomingMatchesTh}></th>
             <th className={styles.upcomingMatchesTh}>Away</th>
           </tr>
         </thead>
@@ -56,9 +56,7 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
           {matchData.map((match, index) => (
             <tr key={index}>
               <td className={styles.upcomingMatchesTableElement}>{match.home}</td>
-              <td className={styles.upcomingMatchesTableElement}>{
-                formatDate(match.match_date)
-              }</td>
+              <td className={styles.upcomingMatchesTableElement}>{`${toLocalDateFromUTC(match.match_date, match.match_time_utc)} ${toLocalTimeFromUTC(match.match_date, match.match_time_utc)}`}</td>
               <td className={styles.upcomingMatchesTableElement}>{match.away}</td>
             </tr>
           ))}

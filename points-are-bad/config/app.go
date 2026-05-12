@@ -25,7 +25,8 @@ var (
 	APIPort string = f.GetEnv("API_PORT", "9000")
 
 	// Points
-	NullPredictionPenalty int = f.GetEnv("NULL_PREDICTION_PENALTY", 10)
+	NullPredictionPenalty   int    = f.GetEnv("NULL_PREDICTION_PENALTY", 10)
+	PredictionCutoffTimeUTC string = f.GetEnv("PREDICTION_CUTOFF_TIME_UTC", "00:00")
 
 	// Gateway
 	FrontendDomain   string        = f.GetEnv("FRONTEND_DOMAIN", "http://localhost:3000")

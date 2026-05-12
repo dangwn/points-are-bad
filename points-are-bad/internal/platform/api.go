@@ -2,6 +2,7 @@ package platform
 
 import (
 	"net/http"
+	"sync"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
@@ -28,6 +29,9 @@ type PABApi struct {
 
 	config   *PABConfig
 	compiled bool
+
+	predictionCutoffTimeUTC string
+	predictionCutoffMu      sync.RWMutex
 
 	Client *requests.HTTPClient
 
@@ -85,6 +89,20 @@ func (p *PABApi) Compile() error {
 // Config returns the API configuration.
 func (p *PABApi) Config() *PABConfig {
 	return p.config
+}
+
+// GetPredictionCutoffTimeUTC returns the active cutoff time in HH:MM UTC format.
+func (p *PABApi) GetPredictionCutoffTimeUTC() string {
+	p.predictionCutoffMu.RLock()
+	defer p.predictionCutoffMu.RUnlock()
+	return p.predictionCutoffTimeUTC
+}
+
+// SetPredictionCutoffTimeUTC updates the active cutoff time in HH:MM UTC format.
+func (p *PABApi) SetPredictionCutoffTimeUTC(cutoff string) {
+	p.predictionCutoffMu.Lock()
+	p.predictionCutoffTimeUTC = cutoff
+	p.predictionCutoffMu.Unlock()
 }
 
 // Run starts the HTTP server.

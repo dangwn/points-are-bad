@@ -1,12 +1,16 @@
 import React from 'react';
+import { useQuery } from 'react-query';
 
 import Header from '../shared/Header';
 import withUser from '../auth/withUser';
 
 import {
   NULL_PREDICTION_PENALTY,
-  PREDICTION_CUTOFF_TIMESTAMP_UTC
+  QUERY_OPTIONS
 } from '@/lib/constants';
+import { toLocalTimeOfDayFromUTC } from '@/lib/change';
+import { getPredictionConfig } from '@/lib/requests';
+import type { PredictionCutoffConfig } from '@/types/config';
 import styles from '@/styles/RulesPage.module.css';
 
 interface RulesPageProps {
@@ -15,6 +19,15 @@ interface RulesPageProps {
 }
 
 const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
+  const { data } = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    QUERY_OPTIONS
+  );
+
+  const predictionCutoffTimeUTC: string = data?.prediction_cutoff_time_utc || '00:00';
+  const predictionCutoffTimeLocal: string = toLocalTimeOfDayFromUTC(predictionCutoffTimeUTC);
+
   return (
     <div>
       <Header isAdmin={isAdmin} />
@@ -29,7 +42,7 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <h2 className={styles.heading}>How To Play</h2>
           <ul className={styles.list}>
             <li>Enter a home and away score for each match.</li>
-            <li>Predictions lock at <strong>{PREDICTION_CUTOFF_TIMESTAMP_UTC}</strong>.</li>
+            <li>Predictions lock at <strong>{predictionCutoffTimeLocal}</strong> (your local time).</li>
             <li>Lower points are better.</li>
           </ul>
 

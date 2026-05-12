@@ -6,6 +6,7 @@ import (
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
 )
 
@@ -154,4 +155,39 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 		PhoneNumber: user.PhoneNumber,
 		Points:      user.Points,
 	})
+}
+
+// updatePredictionCutoffTimeHandler updates the global prediction cutoff time (UTC).
+// @Summary Update prediction cutoff time
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.PredictionCutoffConfig true "Prediction cutoff config"
+// @Success 202 {object} schema.PredictionCutoffConfig
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Router /admin/matches/cutoff [put]
+func updatePredictionCutoffTimeHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	var payload schema.PredictionCutoffConfig
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	normalizedCutoff, err := timeutil.NormalizeHHMM(payload.PredictionCutoffTimeUTC)
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	p.SetPredictionCutoffTimeUTC(normalizedCutoff)
+	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{PredictionCutoffTimeUTC: normalizedCutoff})
 }
