@@ -6,7 +6,7 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from collections.abc import Callable
 from typing import Any
 
@@ -69,6 +69,16 @@ def extract_access_token(response: Response, label: str) -> str:
     if not isinstance(access_token, str) or not access_token:
         raise TestFailure(f"{label}: missing access_token")
     return access_token
+
+
+def parse_utc_datetime(value: Any, label: str) -> datetime:
+    if not isinstance(value, str) or not value:
+        raise TestFailure(f"{label}: expected non-empty datetime string")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise TestFailure(f"{label}: invalid datetime format {value!r}") from exc
+    return parsed.astimezone(timezone.utc)
 
 
 def wait_for_api_ready(ctx: TestContext) -> None:
@@ -509,14 +519,14 @@ def test_match_get(ctx: TestContext) -> None:
 
 def test_match_create(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
-    match_date = date.today().isoformat()
-    match_time_utc = "13:15"
+    match_datetime_utc = (
+        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=2)
+    ).isoformat().replace("+00:00", "Z")
 
     unauthorized = requests.post(
         url,
         json={
-            "match_date": match_date,
-            "match_time_utc": match_time_utc,
+            "match_datetime_utc": match_datetime_utc,
             "home": "Alpha",
             "away": "Beta",
         },
@@ -535,8 +545,7 @@ def test_match_create(ctx: TestContext) -> None:
     created = ctx.session.post(
         url,
         json={
-            "match_date": match_date,
-            "match_time_utc": match_time_utc,
+            "match_datetime_utc": match_datetime_utc,
             "home": "Alpha",
             "away": "Beta",
         },
@@ -549,8 +558,18 @@ def test_match_create(ctx: TestContext) -> None:
     match_id = body.get("match_id")
     if not isinstance(match_id, str) or not match_id:
         raise TestFailure("POST /match valid create: missing match_id")
-    if body.get("match_time_utc") != match_time_utc:
-        raise TestFailure("POST /match valid create: expected match_time_utc in response")
+    response_match_datetime = parse_utc_datetime(
+        body.get("match_datetime_utc"),
+        "POST /match valid create: expected match_datetime_utc in response",
+    )
+    expected_match_datetime = parse_utc_datetime(
+        match_datetime_utc,
+        "POST /match valid create: expected request match_datetime_utc",
+    )
+    if response_match_datetime != expected_match_datetime:
+        raise TestFailure(
+            "POST /match valid create: expected match_datetime_utc to round-trip"
+        )
     if body.get("match_day") != -1:
         raise TestFailure("POST /match valid create: expected default match_day -1")
     ctx.created_match_id = match_id
@@ -561,15 +580,15 @@ def test_match_update(ctx: TestContext) -> None:
         raise TestFailure("PUT /match: created match_id missing")
 
     url = f"{ctx.base_url}/match"
-    match_date = date.today().isoformat()
-    match_time_utc = "14:45"
+    match_datetime_utc = (
+        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=3)
+    ).isoformat().replace("+00:00", "Z")
 
     unauthorized = requests.put(
         url,
         json={
             "match_id": ctx.created_match_id,
-            "match_date": match_date,
-            "match_time_utc": match_time_utc,
+            "match_datetime_utc": match_datetime_utc,
             "home": "Alpha",
             "away": "Beta",
             "home_goals": 2,
@@ -591,8 +610,7 @@ def test_match_update(ctx: TestContext) -> None:
         url,
         json={
             "match_id": ctx.created_match_id,
-            "match_date": match_date,
-            "match_time_utc": match_time_utc,
+            "match_datetime_utc": match_datetime_utc,
             "home": "Alpha",
             "away": "Beta",
             "home_goals": 2,
@@ -604,8 +622,18 @@ def test_match_update(ctx: TestContext) -> None:
     expect_status(updated, 202, "PUT /match valid update")
 
     updated_body = expect_json_object(updated, "PUT /match valid update")
-    if updated_body.get("match_time_utc") != match_time_utc:
-        raise TestFailure("PUT /match valid update: expected match_time_utc in response")
+    response_match_datetime = parse_utc_datetime(
+        updated_body.get("match_datetime_utc"),
+        "PUT /match valid update: expected match_datetime_utc in response",
+    )
+    expected_match_datetime = parse_utc_datetime(
+        match_datetime_utc,
+        "PUT /match valid update: expected request match_datetime_utc",
+    )
+    if response_match_datetime != expected_match_datetime:
+        raise TestFailure(
+            "PUT /match valid update: expected match_datetime_utc to round-trip"
+        )
     if updated_body.get("match_day") != -1:
         raise TestFailure("PUT /match valid update: expected preserved match_day -1")
 

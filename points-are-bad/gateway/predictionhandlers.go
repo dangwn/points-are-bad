@@ -1,7 +1,7 @@
 package gateway
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
 	"time"
 
@@ -123,12 +123,11 @@ func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 }
 
 func predictionLockedAt(nowUTC time.Time, match schema.Match, cutoffTimeUTC string) (bool, error) {
-	if match.Date == nil {
-		return false, fmt.Errorf("match_date is required for prediction lock evaluation")
+	if match.MatchDateTimeUTC.IsZero() {
+		return false, errors.New("match_datetime_utc is required for prediction lock evaluation")
 	}
 
-	matchDate := match.Date.String()
-	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, matchDate, match.MatchTimeUTC, cutoffTimeUTC)
+	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffTimeUTC)
 	if err != nil {
 		return false, err
 	}

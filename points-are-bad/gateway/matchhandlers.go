@@ -9,12 +9,10 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
-	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
 )
 
 const defaultMatchDay = -1
-const defaultMatchTimeUTC = "00:00"
 
 func marshalMatchInfoArray(d []schema.MatchInfo) ([]byte, error) {
 	if len(d) == 0 {
@@ -149,17 +147,11 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 		matchDay := defaultMatchDay
 		newMatch.MatchDay = &matchDay
 	}
-	if newMatch.MatchTimeUTC == "" {
-		newMatch.MatchTimeUTC = defaultMatchTimeUTC
-	}
-
-	normalizedMatchTimeUTC, err := timeutil.NormalizeHHMM(newMatch.MatchTimeUTC)
-	if err != nil {
+	if newMatch.MatchDateTimeUTC.IsZero() {
 		c.AbortWithStatus(http.StatusBadRequest)
-		p.Logger.Debug(err)
 		return
 	}
-	newMatch.MatchTimeUTC = normalizedMatchTimeUTC
+	newMatch.MatchDateTimeUTC = newMatch.MatchDateTimeUTC.UTC()
 
 	match, err := p.Driver.CreateMatch(c.Request.Context(), newMatch)
 	if err != nil {
@@ -203,30 +195,31 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	if updatedMatch.MatchDay == nil {
+	if updatedMatch.MatchDay == nil || updatedMatch.MatchDateTimeUTC.IsZero() {
 		existingMatch, err := p.Driver.GetMatchByID(c.Request.Context(), updatedMatch.Id)
 		if err != nil {
 			c.AbortWithStatus(http.StatusInternalServerError)
 			p.Logger.Debug(err)
 			return
 		}
-		updatedMatch.MatchDay = existingMatch.MatchDay
-		if updatedMatch.MatchTimeUTC == "" {
-			updatedMatch.MatchTimeUTC = existingMatch.MatchTimeUTC
+		if updatedMatch.MatchDay == nil {
+			updatedMatch.MatchDay = existingMatch.MatchDay
+		}
+		if updatedMatch.MatchDateTimeUTC.IsZero() {
+			updatedMatch.MatchDateTimeUTC = existingMatch.MatchDateTimeUTC
 		}
 	}
 
-	if updatedMatch.MatchTimeUTC == "" {
-		updatedMatch.MatchTimeUTC = defaultMatchTimeUTC
-	}
-
-	normalizedMatchTimeUTC, err := timeutil.NormalizeHHMM(updatedMatch.MatchTimeUTC)
-	if err != nil {
+	if updatedMatch.MatchDateTimeUTC.IsZero() {
 		c.AbortWithStatus(http.StatusBadRequest)
-		p.Logger.Debug(err)
 		return
 	}
-	updatedMatch.MatchTimeUTC = normalizedMatchTimeUTC
+	if updatedMatch.MatchDay == nil {
+		matchDay := defaultMatchDay
+		updatedMatch.MatchDay = &matchDay
+	}
+
+	updatedMatch.MatchDateTimeUTC = updatedMatch.MatchDateTimeUTC.UTC()
 
 	if err := p.Driver.UpdateMatch(c.Request.Context(), updatedMatch); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)

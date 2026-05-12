@@ -23,7 +23,9 @@ func (d *Driver) GetLeaderboard(ctx context.Context, limit, offset int) ([]s.Lea
 
 // UpdatePoints recalculates and stores points for all users.
 func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) error {
-	todayDate := time.Now().Format("2006-01-02")
+	nowUTC := time.Now().UTC()
+	todayStartUTC := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), 0, 0, 0, 0, time.UTC)
+	nextDayStartUTC := todayStartUTC.AddDate(0, 0, 1)
 
 	query := `UPDATE users
         SET points = new_points.points, correct_scores = new_points.correct_scores, largest_error = new_points.largest_error, position = new_points.position
@@ -41,9 +43,9 @@ func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) e
                             ) as t1
                             JOIN matches on t1.match_id = matches.match_id
                             WHERE
-                                matches.match_date <= ? AND
-                                matches.home_goals IS NOT NULL AND
-                                matches.away_goals IS NOT NULL
+							matches.match_datetime_utc < ? AND
+							matches.home_goals IS NOT NULL AND
+							matches.away_goals IS NOT NULL
                         ) as t2
                     ) as t3
                     GROUP BY user_id
@@ -51,5 +53,5 @@ func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) e
         ) as new_points
         WHERE users.user_id = new_points.user_id`
 
-	return d.db.WithContext(ctx).Exec(query, nullPredictionsPenalty, todayDate).Error
+	return d.db.WithContext(ctx).Exec(query, nullPredictionsPenalty, nextDayStartUTC).Error
 }

@@ -98,7 +98,7 @@ export const updatePoints = async (): Promise<void> => {
   };
 }
 
-export const deleteMatch = async (matchId: number): Promise<void> => {
+export const deleteMatch = async (matchId: string): Promise<void> => {
   const accessToken: string = getAccessToken();
 
   const response: Response = await fetch(

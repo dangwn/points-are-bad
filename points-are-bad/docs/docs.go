@@ -1335,16 +1335,13 @@ const docTemplate = `{
                 "home_goals": {
                     "type": "integer"
                 },
-                "match_date": {
+                "match_datetime_utc": {
                     "type": "string"
                 },
                 "match_day": {
                     "type": "integer"
                 },
                 "match_id": {
-                    "type": "string"
-                },
-                "match_time_utc": {
                     "type": "string"
                 }
             }
@@ -1372,14 +1369,11 @@ const docTemplate = `{
                 "home": {
                     "type": "string"
                 },
-                "match_date": {
+                "match_datetime_utc": {
                     "type": "string"
                 },
                 "match_day": {
                     "type": "integer"
-                },
-                "match_time_utc": {
-                    "type": "string"
                 }
             }
         },

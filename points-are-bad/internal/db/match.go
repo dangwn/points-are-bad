@@ -15,12 +15,11 @@ var matchModel s.Match
 // CreateMatch inserts a new match and returns it.
 func (d *Driver) CreateMatch(ctx context.Context, m s.MatchInfo) (*s.Match, error) {
 	match := &s.Match{
-		Id:           uuid.NewString(),
-		Date:         m.Date,
-		MatchTimeUTC: m.MatchTimeUTC,
-		Home:         m.Home,
-		Away:         m.Away,
-		MatchDay:     m.MatchDay,
+		Id:               uuid.NewString(),
+		MatchDateTimeUTC: m.MatchDateTimeUTC.UTC(),
+		Home:             m.Home,
+		Away:             m.Away,
+		MatchDay:         m.MatchDay,
 	}
 
 	if result := d.db.WithContext(ctx).Create(match); result.Error != nil {
@@ -57,7 +56,7 @@ func (d *Driver) GetMatchByID(ctx context.Context, id string) (*s.Match, error) 
 func (d *Driver) GetMatchInfoInDateRange(ctx context.Context, start, end *s.Date, matchDay *int) ([]s.MatchInfo, error) {
 	var matches []s.MatchInfo
 	whereClause, args := createMatchWhereClause(start, end, matchDay)
-	result := d.db.WithContext(ctx).Model(matchModel).Where(whereClause, args...).Order("match_date ASC").Order("match_time_utc ASC").Find(&matches)
+	result := d.db.WithContext(ctx).Model(matchModel).Where(whereClause, args...).Order("match_datetime_utc ASC").Find(&matches)
 	return matches, result.Error
 }
 
@@ -65,7 +64,7 @@ func (d *Driver) GetMatchInfoInDateRange(ctx context.Context, start, end *s.Date
 func (d *Driver) GetMatchesInDateRange(ctx context.Context, start, end *s.Date) ([]s.Match, error) {
 	var matches []s.Match
 	whereClause, args := createMatchWhereClause(start, end, nil)
-	result := d.db.WithContext(ctx).Where(whereClause, args...).Order("match_day ASC").Order("match_date ASC").Order("match_time_utc ASC").Find(&matches)
+	result := d.db.WithContext(ctx).Where(whereClause, args...).Order("match_day ASC").Order("match_datetime_utc ASC").Find(&matches)
 	return matches, result.Error
 }
 
@@ -76,8 +75,7 @@ func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cut
 		Model(matchModel).
 		Where("match_day >= 0").
 		Order("match_day ASC").
-		Order("match_date ASC").
-		Order("match_time_utc ASC").
+		Order("match_datetime_utc ASC").
 		Find(&matches).Error; err != nil {
 		return nil, err
 	}
@@ -93,7 +91,7 @@ func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cut
 	knownMatchDays := map[int]bool{}
 
 	for _, match := range matches {
-		if match.MatchDay == nil || match.Date == nil {
+		if match.MatchDay == nil {
 			continue
 		}
 
@@ -103,7 +101,7 @@ func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cut
 			orderedMatchDays = append(orderedMatchDays, matchDay)
 		}
 
-		isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.Date.String(), match.MatchTimeUTC, cutoffTimeUTC)
+		isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffTimeUTC)
 		if err != nil {
 			return nil, err
 		}
@@ -159,6 +157,7 @@ func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cut
 
 // UpdateMatch saves changes to an existing match.
 func (d *Driver) UpdateMatch(ctx context.Context, m s.Match) error {
+	m.MatchDateTimeUTC = m.MatchDateTimeUTC.UTC()
 	result := d.db.WithContext(ctx).Save(&m)
 	if err := result.Error; err != nil {
 		return err
