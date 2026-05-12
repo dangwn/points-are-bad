@@ -12,10 +12,10 @@ import {
   getPredictionConfig,
   getSessionUserPoints,
   getSessionUser,
-  getUpcomingMatches
+  getUpcomingMatches,
 } from '@/lib/requests';
 import { isPredictionEditableUTC } from '@/lib/predictionWindow';
-import styles from '@/styles/HomePage.module.css'
+import styles from '@/styles/HomePage.module.css';
 import type { PredictionCutoffConfig } from '@/types/config';
 import type { MatchDaySelection, MatchWithoutGoals } from '@/types/match';
 import type { LeaderboardPoints } from '@/types/points';
@@ -24,14 +24,14 @@ import type { SessionUser } from '@/types/user';
 interface HomePageProps {}
 
 const HomePage: React.FC<HomePageProps> = ({}) => {
-  const [selectedMatchDay, setSelectedMatchDay] = useState<number|null>(null);
+  const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
 
   const sessionUserPointsQuery = useQuery('sessionUserPoints', getSessionUserPoints, {
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 
   const sessionUserQuery = useQuery('sessionUser', getSessionUser, {
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 
   const matchDaySelectionQuery = useQuery('matchDaySelection', getMatchDaySelection, {
@@ -40,14 +40,14 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
       if (selectedMatchDay === null) {
         setSelectedMatchDay(selection.selected_match_day);
       }
-    }
+    },
   });
 
   const predictionConfigQuery = useQuery<PredictionCutoffConfig>(
     'predictionConfig',
     getPredictionConfig,
     {
-      refetchOnWindowFocus: false
+      refetchOnWindowFocus: false,
     }
   );
 
@@ -61,21 +61,21 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     },
     {
       refetchOnWindowFocus: false,
-      enabled: matchDaySelectionQuery.isSuccess
+      enabled: matchDaySelectionQuery.isSuccess,
     }
   );
 
   const matchDaySelection: MatchDaySelection = matchDaySelectionQuery.data || {
     current_match_day: null,
     next_match_day: null,
-    selected_match_day: null
+    selected_match_day: null,
   };
 
   const availableMatchDays: number[] = useMemo(() => {
     const all = [
       matchDaySelection.current_match_day,
       matchDaySelection.next_match_day,
-      selectedMatchDay
+      selectedMatchDay,
     ].filter((v): v is number => v !== null);
 
     return Array.from(new Set(all)).sort((a, b) => a - b);
@@ -88,8 +88,8 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     predictionConfigQuery.isLoading ||
     upcomingMatchesQuery.isLoading
   ) {
-    return <Loading />
-  };
+    return <Loading />;
+  }
 
   if (
     sessionUserPointsQuery.isError ||
@@ -98,8 +98,8 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     predictionConfigQuery.isError ||
     upcomingMatchesQuery.isError
   ) {
-    return <Error />
-  };
+    return <Error />;
+  }
 
   const sessionUserPoints: LeaderboardPoints = sessionUserPointsQuery.data || {
     points: 0,
@@ -112,22 +112,21 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     // }
   };
   const upcomingMatches: MatchWithoutGoals[] = upcomingMatchesQuery.data || [];
-  const predictionCutoffTimeUTC: string = predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
+  const predictionCutoffTimeUTC: string =
+    predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
-    is_admin: false
+    is_admin: false,
   };
 
   const nowUTC: Date = new Date();
-  const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter(
-    (match) => isPredictionEditableUTC(match, predictionCutoffTimeUTC, nowUTC)
+  const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter((match) =>
+    isPredictionEditableUTC(match, predictionCutoffTimeUTC, nowUTC)
   );
 
   return (
     <div>
-      <Header
-        isAdmin={user.is_admin}
-      />
+      <Header isAdmin={user.is_admin} />
       <PointsTable
         username={user.username}
         points={sessionUserPoints.points}
@@ -142,7 +141,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
         onChangeMatchDay={setSelectedMatchDay}
       />
     </div>
-  )
-}
+  );
+};
 
 export default HomePage;

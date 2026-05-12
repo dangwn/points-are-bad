@@ -7,17 +7,17 @@ import withUser from '../auth/withUser';
 
 interface LeaderboardProps {
   username: string;
-  isAdmin: boolean
+  isAdmin: boolean;
 }
 
-const LeaderboardPage: React.FC<LeaderboardProps> = ({username, isAdmin}) => {
+const LeaderboardPage: React.FC<LeaderboardProps> = ({ username, isAdmin }) => {
   return (
     <div>
-      <Header isAdmin={isAdmin}/>
+      <Header isAdmin={isAdmin} />
       <EditUser username={username} />
       <DangerZone />
     </div>
-  )
-}
+  );
+};
 
 export default withUser(LeaderboardPage);

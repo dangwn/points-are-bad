@@ -16,21 +16,21 @@ import { updatePoints } from '@/lib/adminRequests';
 
 interface AdminPageProps {
   username: string;
-  isAdmin: boolean
+  isAdmin: boolean;
 }
 
 interface NavigationButtonProps {
   text: string;
-  onClick: () => void
+  onClick: () => void;
 }
 
-const NavigationButton: React.FC<NavigationButtonProps> = ({text, onClick}) => {
+const NavigationButton: React.FC<NavigationButtonProps> = ({ text, onClick }) => {
   return (
     <button className={styles.navButton} onClick={onClick}>
       {text}
     </button>
-  )
-}
+  );
+};
 
 const AdminPage: React.FC<AdminPageProps> = ({}) => {
   const [adminState, setAdminState] = useState<string>('user');
@@ -45,25 +45,25 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
 
   if (isLoading) {
     return <Loading />;
-  };
+  }
 
   if (isError || data?.is_admin != true) {
-    return <Error />
-  };
+    return <Error />;
+  }
 
   return (
     <div className={styles.page}>
       <div className={styles.navActions}>
-        <NavigationButton text='PAB Home' onClick={() => router.push('/')} />
-        <NavigationButton text='Users' onClick={() => setAdminState('user')} />
-        <NavigationButton text='Matches' onClick={() => setAdminState('match')} />
+        <NavigationButton text="PAB Home" onClick={() => router.push('/')} />
+        <NavigationButton text="Users" onClick={() => setAdminState('user')} />
+        <NavigationButton text="Matches" onClick={() => setAdminState('match')} />
         <button
           className={styles.navButton}
           onClick={async () => {
             try {
-              await updatePoints()
-              setShowPointsUpdated(true)
-              setTimeout(() => setShowPointsUpdated(false), 3500)
+              await updatePoints();
+              setShowPointsUpdated(true);
+              setTimeout(() => setShowPointsUpdated(false), 3500);
             } catch (e) {
               console.log(e);
             }
@@ -72,19 +72,11 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
           Update Points
         </button>
       </div>
-      {
-        (adminState === 'match') &&
-        <MatchAdmin />
-      }
-      {
-        (adminState === 'user') &&
-        <UserAdmin />
-      }
-      {showPointsUpdated && (
-        <div className={styles.toast}>Points have been recalculated.</div>
-      )}
+      {adminState === 'match' && <MatchAdmin />}
+      {adminState === 'user' && <UserAdmin />}
+      {showPointsUpdated && <div className={styles.toast}>Points have been recalculated.</div>}
     </div>
-  )
+  );
 };
 
 export default withUser(AdminPage);

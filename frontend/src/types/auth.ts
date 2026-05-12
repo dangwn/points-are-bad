@@ -1,10 +1,10 @@
 export type LoginData = {
-  username: string,
-  password: string,
-}
+  username: string;
+  password: string;
+};
 
 export type SignUpData = {
-  username: string,
-  password: string,
-  confirmPassword: string
-}
+  username: string;
+  password: string;
+  confirmPassword: string;
+};

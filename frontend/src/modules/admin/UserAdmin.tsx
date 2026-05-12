@@ -2,11 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from 'react-query';
 
 import Error from '../shared/Error';
-import {
-  createAdminUser,
-  getAdminUsers,
-  updateAdminUserPassword,
-} from '@/lib/adminRequests';
+import { createAdminUser, getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
 import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
 import type { AdminCreateUserPayload, AdminUser } from '@/types/user';
 import styles from '@/styles/admin/UserAdmin.module.css';
@@ -29,7 +25,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     username: '',
     phone_number: '',
     password: '',
-    is_admin: false
+    is_admin: false,
   });
   const [toastMessage, setToastMessage] = useState<string>('');
 
@@ -70,17 +66,18 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     }
   }, [searchRegex]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(
-    ['adminUsers', searchRegex],
-    ({ pageParam = 0 }) => getAdminUsers(pageParam, USER_PAGE_SIZE, searchRegex),
-    {
-      getNextPageParam: (lastPage) => {
-        return lastPage.hasMore ? lastPage.pageIndex + 1 : undefined;
-      },
-      enabled: regexValidation.isValid,
-      refetchOnWindowFocus: false
-    }
-  );
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } =
+    useInfiniteQuery(
+      ['adminUsers', searchRegex],
+      ({ pageParam = 0 }) => getAdminUsers(pageParam, USER_PAGE_SIZE, searchRegex),
+      {
+        getNextPageParam: (lastPage) => {
+          return lastPage.hasMore ? lastPage.pageIndex + 1 : undefined;
+        },
+        enabled: regexValidation.isValid,
+        refetchOnWindowFocus: false,
+      }
+    );
 
   const users: AdminUser[] = data ? data.pages.flatMap((page) => page.data) : [];
 
@@ -110,13 +107,13 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
   const closeCreateUserModal = () => {
     setIsCreateUserModalOpen(false);
-      setCreateUserError('');
-      setNewUserForm({
-        username: '',
-        phone_number: '',
-        password: '',
-        is_admin: false
-      });
+    setCreateUserError('');
+    setNewUserForm({
+      username: '',
+      phone_number: '',
+      password: '',
+      is_admin: false,
+    });
   };
 
   const showToast = (message: string) => {
@@ -158,7 +155,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         username,
         phone_number: phoneNumber,
         password,
-        is_admin: newUserForm.is_admin
+        is_admin: newUserForm.is_admin,
       });
       closeCreateUserModal();
       await queryClient.invalidateQueries('adminUsers');
@@ -178,8 +175,8 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
       <div className={styles.actionsRow}>
         <input
           className={styles.searchInput}
-          type='text'
-          placeholder='Search users by regex (username/phone)'
+          type="text"
+          placeholder="Search users by regex (username/phone)"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
@@ -237,9 +234,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         </button>
       )}
 
-      {toastMessage && (
-        <div className={styles.toast}>{toastMessage}</div>
-      )}
+      {toastMessage && <div className={styles.toast}>{toastMessage}</div>}
       {isPasswordModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
@@ -247,23 +242,17 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
             <p className={styles.modalText}>{selectedUserPhoneNumber}</p>
             <input
               className={styles.passwordInput}
-              type='password'
-              placeholder='New password'
+              type="password"
+              placeholder="New password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
             {passwordError && <p className={styles.error}>{passwordError}</p>}
             <div className={styles.modalActions}>
-              <button
-                className={styles.button}
-                onClick={handlePasswordUpdate}
-              >
+              <button className={styles.button} onClick={handlePasswordUpdate}>
                 Update Password
               </button>
-              <button
-                className={styles.button}
-                onClick={closePasswordModal}
-              >
+              <button className={styles.button} onClick={closePasswordModal}>
                 Cancel
               </button>
             </div>
@@ -278,41 +267,63 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
             <div className={styles.formGrid}>
               <input
                 className={styles.input}
-                type='text'
-                placeholder='Username'
+                type="text"
+                placeholder="Username"
                 value={newUserForm.username}
-                onChange={(e) => setNewUserForm((prev) => ({ ...prev, username: e.target.value }))}
+                onChange={(e) =>
+                  setNewUserForm((prev) => ({
+                    ...prev,
+                    username: e.target.value,
+                  }))
+                }
               />
               <input
                 className={styles.input}
-                type='tel'
-                placeholder='Phone number (digits only)'
+                type="tel"
+                placeholder="Phone number (digits only)"
                 value={newUserForm.phone_number}
                 onChange={(e) => {
                   const normalized = normalizePhoneNumber('', e.target.value);
-                  setNewUserForm((prev) => ({ ...prev, phone_number: normalized }));
+                  setNewUserForm((prev) => ({
+                    ...prev,
+                    phone_number: normalized,
+                  }));
                 }}
               />
               <input
                 className={styles.input}
-                type='password'
-                placeholder='Password'
+                type="password"
+                placeholder="Password"
                 value={newUserForm.password}
-                onChange={(e) => setNewUserForm((prev) => ({ ...prev, password: e.target.value }))}
+                onChange={(e) =>
+                  setNewUserForm((prev) => ({
+                    ...prev,
+                    password: e.target.value,
+                  }))
+                }
               />
               <label className={styles.checkboxRow}>
                 <input
-                  type='checkbox'
+                  type="checkbox"
                   checked={newUserForm.is_admin}
-                  onChange={(e) => setNewUserForm((prev) => ({ ...prev, is_admin: e.target.checked }))}
+                  onChange={(e) =>
+                    setNewUserForm((prev) => ({
+                      ...prev,
+                      is_admin: e.target.checked,
+                    }))
+                  }
                 />
                 Admin user
               </label>
             </div>
             {createUserError && <p className={styles.error}>{createUserError}</p>}
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleCreateUser}>Create</button>
-              <button className={styles.button} onClick={closeCreateUserModal}>Cancel</button>
+              <button className={styles.button} onClick={handleCreateUser}>
+                Create
+              </button>
+              <button className={styles.button} onClick={closeCreateUserModal}>
+                Cancel
+              </button>
             </div>
           </div>
         </div>

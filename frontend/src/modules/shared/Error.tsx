@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
-import { useRouter } from "next/router";
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/router';
 
-import { deleteAccessToken } from "../../lib/accessToken";
+import { deleteAccessToken } from '../../lib/accessToken';
 
-import styles from "@/styles/shared/Error.module.css";
+import styles from '@/styles/shared/Error.module.css';
 
 const Error: React.FC = () => {
   const router = useRouter();
@@ -13,7 +13,7 @@ const Error: React.FC = () => {
   }, []);
 
   const handleBackToLogin = () => {
-    void router.push("/login");
+    void router.push('/login');
   };
 
   return (

@@ -19,9 +19,9 @@ type Response struct {
 	RequestError error
 }
 
-func deepCopy(source, destin interface{}) {
+func deepCopy(source, destin any) {
 	x := reflect.ValueOf(source)
-	if x.Kind() == reflect.Ptr {
+	if x.Kind() == reflect.Pointer {
 		starX := x.Elem()
 		y := reflect.New(starX.Type())
 		y.Elem().Set(starX)
