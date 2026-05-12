@@ -1343,9 +1343,6 @@ const docTemplate = `{
                 },
                 "match_id": {
                     "type": "string"
-                },
-                "match_time_utc": {
-                    "type": "string"
                 }
             }
         },
@@ -1377,9 +1374,6 @@ const docTemplate = `{
                 },
                 "match_day": {
                     "type": "integer"
-                },
-                "match_time_utc": {
-                    "type": "string"
                 }
             }
         },

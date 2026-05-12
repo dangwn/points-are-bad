@@ -1,41 +1,37 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
 import type { PredictionCutoffConfig } from '../types/config';
-import type {
-  AdminCreateUserPayload,
-  AdminUser,
-  AdminUsersApiResponse,
-} from '../types/user';
+import type { AdminCreateUserPayload, AdminUser, AdminUsersApiResponse } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
-export const getFullMatches = async (startDate?: string, endDate?: string): Promise<MatchWithId[]> => {
+export const getFullMatches = async (
+  startDate?: string,
+  endDate?: string
+): Promise<MatchWithId[]> => {
   const accessToken: string = getAccessToken();
-  const queryParams: any = {}
+  const queryParams: any = {};
   if (startDate) {
     queryParams['start_date'] = startDate;
-  };
+  }
   if (endDate) {
     queryParams['end_date'] = endDate;
-  };
+  }
   const queryParamsString: string = new URLSearchParams(queryParams).toString();
 
-  const response: Response = await fetch(
-    `${API_HOST}/match/full?${queryParamsString}`,
-    {
-      headers: {
-        'Authorization': `${accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/match/full?${queryParamsString}`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+  });
 
-  if (!response.ok){
+  if (!response.ok) {
     throw new Error('Error fetching upcoming matches');
-  };
+  }
 
   return response.json();
-}
+};
 
 export const createMatch = async (match: MatchWithoutGoals): Promise<MatchWithId> => {
   const accessToken: string = getAccessToken();
@@ -44,19 +40,19 @@ export const createMatch = async (match: MatchWithoutGoals): Promise<MatchWithId
   const response: Response = await fetch(`${API_HOST}/match`, {
     method: 'POST',
     headers: {
-      'Authorization': `${accessToken}`,
+      Authorization: `${accessToken}`,
       'Content-Type': 'application/json',
-      'accept': 'application/json'
+      accept: 'application/json',
     },
     body: requestBody,
     credentials: 'include',
   });
   if (!response.ok) {
     throw new Error('Could not create match');
-  };
+  }
 
   return response.json();
-}
+};
 
 export const updateMatch = async (match: MatchWithId): Promise<MatchWithId> => {
   const accessToken: string = getAccessToken();
@@ -65,7 +61,7 @@ export const updateMatch = async (match: MatchWithId): Promise<MatchWithId> => {
   const response: Response = await fetch(`${API_HOST}/match`, {
     method: 'PUT',
     headers: {
-      'Authorization': `${accessToken}`,
+      Authorization: `${accessToken}`,
       'Content-Type': 'application/json',
     },
     body: requestBody,
@@ -73,70 +69,65 @@ export const updateMatch = async (match: MatchWithId): Promise<MatchWithId> => {
   });
   if (!response.ok) {
     throw new Error('Could not update matches');
-  };
+  }
 
   return response.json();
-}
+};
 
 export const updatePoints = async (): Promise<void> => {
   const accessToken: string = getAccessToken();
 
-  const response: Response = await fetch(
-    `${API_HOST}/points/calculate`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `${accessToken}`,
-        'accept': '*/*'
-      },
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/points/calculate`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: '*/*',
+    },
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     throw new Error('Could not update points');
-  };
-}
+  }
+};
 
 export const deleteMatch = async (matchId: string): Promise<void> => {
   const accessToken: string = getAccessToken();
 
-  const response: Response = await fetch(
-    `${API_HOST}/match?match_id=${matchId}`,
-    {
-      method: 'DELETE',
-      headers: {
-        'Authorization': `${accessToken}`,
-        'accept': '*/*'
-      },
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/match?match_id=${matchId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: '*/*',
+    },
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     throw new Error('Could not delete match');
-  };
-}
+  }
+};
 
-export const getAdminUsers = async (pageIndex: number, pageSize: number, search: string): Promise<AdminUsersApiResponse> => {
+export const getAdminUsers = async (
+  pageIndex: number,
+  pageSize: number,
+  search: string
+): Promise<AdminUsersApiResponse> => {
   const accessToken: string = getAccessToken();
   const offset: number = pageIndex * pageSize;
   const queryParamsString: string = new URLSearchParams({
     limit: String(pageSize),
     offset: String(offset),
-    search
+    search,
   }).toString();
 
-  const response: Response = await fetch(
-    `${API_HOST}/admin/users?${queryParamsString}`,
-    {
-      headers: {
-        'Authorization': `${accessToken}`,
-        'accept': 'application/json'
-      },
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/admin/users?${queryParamsString}`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     throw new Error('Error fetching admin users');
@@ -146,28 +137,28 @@ export const getAdminUsers = async (pageIndex: number, pageSize: number, search:
   return {
     data,
     hasMore: data.length >= pageSize,
-    pageIndex
-  }
-}
+    pageIndex,
+  };
+};
 
-export const updateAdminUserPassword = async (phoneNumber: string, newPassword: string): Promise<void> => {
+export const updateAdminUserPassword = async (
+  phoneNumber: string,
+  newPassword: string
+): Promise<void> => {
   const accessToken: string = getAccessToken();
-  const response: Response = await fetch(
-    `${API_HOST}/admin/users/password`,
-    {
-      method: 'PUT',
-      headers: {
-        'Authorization': `${accessToken}`,
-        'Content-Type': 'application/json',
-        'accept': 'application/json'
-      },
-      body: JSON.stringify({
-        phone_number: phoneNumber,
-        new_password: newPassword
-      }),
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/admin/users/password`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      phone_number: phoneNumber,
+      new_password: newPassword,
+    }),
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     if (response.status === 400) {
@@ -181,23 +172,20 @@ export const updateAdminUserPassword = async (phoneNumber: string, newPassword: 
     }
     throw new Error('Unable to change user password');
   }
-}
+};
 
 export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<AdminUser> => {
   const accessToken: string = getAccessToken();
-  const response: Response = await fetch(
-    `${API_HOST}/admin/users`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `${accessToken}`,
-        'Content-Type': 'application/json',
-        'accept': 'application/json'
-      },
-      body: JSON.stringify(payload),
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/admin/users`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     if (response.status === 400) {
@@ -213,43 +201,39 @@ export const createAdminUser = async (payload: AdminCreateUserPayload): Promise<
   }
 
   return response.json();
-}
+};
 
 export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => {
-  const response: Response = await fetch(
-    `${API_HOST}/prediction/config`,
-    {
-      headers: {
-        'accept': 'application/json'
-      },
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/prediction/config`, {
+    headers: {
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     throw new Error('Could not fetch prediction cutoff configuration');
   }
 
   return response.json();
-}
+};
 
-export const updatePredictionCutoffTime = async (predictionCutoffTimeUTC: string): Promise<PredictionCutoffConfig> => {
+export const updatePredictionCutoffTime = async (
+  predictionCutoffTimeUTC: string
+): Promise<PredictionCutoffConfig> => {
   const accessToken: string = getAccessToken();
-  const response: Response = await fetch(
-    `${API_HOST}/admin/matches/cutoff`,
-    {
-      method: 'PUT',
-      headers: {
-        'Authorization': `${accessToken}`,
-        'Content-Type': 'application/json',
-        'accept': 'application/json'
-      },
-      body: JSON.stringify({
-        prediction_cutoff_time_utc: predictionCutoffTimeUTC
-      }),
-      credentials: 'include'
-    }
-  );
+  const response: Response = await fetch(`${API_HOST}/admin/matches/cutoff`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      prediction_cutoff_time_utc: predictionCutoffTimeUTC,
+    }),
+    credentials: 'include',
+  });
 
   if (!response.ok) {
     if (response.status === 400) {
@@ -262,4 +246,4 @@ export const updatePredictionCutoffTime = async (predictionCutoffTimeUTC: string
   }
 
   return response.json();
-}
+};

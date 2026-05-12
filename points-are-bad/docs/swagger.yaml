@@ -86,8 +86,6 @@ definitions:
         type: integer
       match_id:
         type: string
-      match_time_utc:
-        type: string
     type: object
   schema.MatchDaySelection:
     properties:
@@ -108,8 +106,6 @@ definitions:
         type: string
       match_day:
         type: integer
-      match_time_utc:
-        type: string
     type: object
   schema.PhoneNumber:
     properties:

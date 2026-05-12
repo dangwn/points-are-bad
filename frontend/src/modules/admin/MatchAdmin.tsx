@@ -41,7 +41,7 @@ type NewMatchForm = {
   home: string;
   away: string;
   match_datetime_local: string;
-  match_day: number;
+  match_day: number | '';
 };
 
 const buildEditForm = (match: MatchWithId): MatchEditForm => {
@@ -83,7 +83,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     home: '',
     away: '',
     match_datetime_local: '',
-    match_day: -1,
+    match_day: '',
   });
   const [predictionCutoffTime, setPredictionCutoffTime] = useState<string>('00:00');
   const [predictionCutoffError, setPredictionCutoffError] = useState<string>('');
@@ -159,9 +159,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     const regex = new RegExp(searchRegex, 'i');
     return matches.filter((match) => {
       return (
-        regex.test(match.home) ||
-        regex.test(match.away) ||
-        regex.test(match.match_datetime_utc)
+        regex.test(match.home) || regex.test(match.away) || regex.test(match.match_datetime_utc)
       );
     });
   }, [matches, regexValidation.isValid, searchRegex]);
@@ -178,7 +176,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       home: '',
       away: '',
       match_datetime_local: '',
-      match_day: -1,
+      match_day: '',
     });
     setErrorMessage('');
   };
@@ -276,18 +274,15 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     if (
       !newMatchForm.home.trim() ||
       !newMatchForm.away.trim() ||
-      !newMatchForm.match_datetime_local
+      !newMatchForm.match_datetime_local ||
+      newMatchForm.match_day === ''
     ) {
       setErrorMessage('Please fill all required fields.');
       return;
     }
 
-    if (
-      !Number.isInteger(newMatchForm.match_day) ||
-      newMatchForm.match_day < -1 ||
-      newMatchForm.match_day == 0
-    ) {
-      setErrorMessage('Match day must be a positive integer (or -1)');
+    if (!Number.isInteger(newMatchForm.match_day) || newMatchForm.match_day < 1) {
+      setErrorMessage('Match day must be a positive whole number.');
       return;
     }
 
@@ -368,8 +363,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <th className={styles.tableHead}>AG</th>
               <th className={styles.tableHead}>A</th>
               <th className={styles.tableHead}>Day</th>
-              <th className={styles.tableHead}>Date</th>
-              <th className={styles.tableHead}>Time (Local)</th>
+              <th className={styles.tableHead}>When</th>
               <th className={styles.tableHead}>Action</th>
             </tr>
           </thead>
@@ -381,10 +375,9 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
                 <td className={styles.tableElement}>{match.away}</td>
                 <td className={styles.tableElement}>{match.match_day}</td>
-                <td className={styles.tableElement}>{toLocalDateFromUTC(match.match_datetime_utc)}</td>
-                <td className={styles.tableElement}>
-                  {toLocalTimeFromUTC(match.match_datetime_utc)}
-                </td>
+                <td className={styles.tableElement}>{`${toLocalDateFromUTC(
+                  match.match_datetime_utc
+                )} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}</td>
                 <td className={styles.tableElement}>
                   <button className={styles.button} onClick={() => handleOpenEditModal(match)}>
                     Edit Match
@@ -505,13 +498,13 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <input
                 className={styles.input}
                 type="number"
-                min={-1}
+                min={1}
                 placeholder="Match day"
                 value={newMatchForm.match_day}
                 onChange={(e) =>
                   setNewMatchForm((prev) => ({
                     ...prev,
-                    match_day: Number(e.target.value),
+                    match_day: e.target.value === '' ? '' : Number(e.target.value),
                   }))
                 }
               />

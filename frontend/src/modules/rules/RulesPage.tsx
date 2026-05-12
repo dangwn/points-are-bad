@@ -4,18 +4,15 @@ import { useQuery } from 'react-query';
 import Header from '../shared/Header';
 import withUser from '../auth/withUser';
 
-import {
-  NULL_PREDICTION_PENALTY,
-  QUERY_OPTIONS
-} from '@/lib/constants';
+import { NULL_PREDICTION_PENALTY, QUERY_OPTIONS } from '@/lib/constants';
 import { toLocalTimeOfDayFromUTC } from '@/lib/change';
 import { getPredictionConfig } from '@/lib/requests';
 import type { PredictionCutoffConfig } from '@/types/config';
 import styles from '@/styles/RulesPage.module.css';
 
 interface RulesPageProps {
-  username: string,
-  isAdmin: boolean
+  username: string;
+  isAdmin: boolean;
 }
 
 const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
@@ -35,21 +32,23 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
         <section className={styles.card}>
           <h1 className={styles.title}>Rules</h1>
           <p className={styles.intro}>
-            Predict match scores before kickoff day closes, keep your total as low as possible,
-            and climb the leaderboard.
+            Predict match scores before kickoff day closes, keep your total as low as possible, and
+            climb the leaderboard.
           </p>
 
           <h2 className={styles.heading}>How To Play</h2>
           <ul className={styles.list}>
             <li>Enter a home and away score for each match.</li>
-            <li>Predictions lock at <strong>{predictionCutoffTimeLocal}</strong> (your local time).</li>
+            <li>
+              Predictions lock at <strong>{predictionCutoffTimeLocal}</strong> (your local time).
+            </li>
             <li>Lower points are better.</li>
           </ul>
 
           <h2 className={styles.heading}>How Points Work</h2>
           <p className={styles.bodyText}>
-            For each match, your points are how far your prediction is from the real score.
-            We compare both teams, then add the two gaps together.
+            For each match, your points are how far your prediction is from the real score. We
+            compare both teams, then add the two gaps together.
           </p>
           <p className={styles.bodyText}>
             Exact prediction = <strong>0 points</strong> (best possible result).
@@ -62,7 +61,9 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <ul className={styles.list}>
             <li>Home team gap: 1 goal</li>
             <li>Away team gap: 0 goals</li>
-            <li>Total for that match: <strong>1 point</strong></li>
+            <li>
+              Total for that match: <strong>1 point</strong>
+            </li>
           </ul>
 
           <h2 className={styles.heading}>Missed Predictions</h2>
@@ -76,14 +77,20 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
             If players are close, the leaderboard is sorted using these tiebreakers in order:
           </p>
           <ol className={styles.list}>
-            <li><strong>Points</strong> (lowest)</li>
-            <li><strong>Correct Scores</strong> (highest)</li>
-            <li><strong>Largest Error</strong> (lowest)</li>
+            <li>
+              <strong>Points</strong> (lowest)
+            </li>
+            <li>
+              <strong>Correct Scores</strong> (highest)
+            </li>
+            <li>
+              <strong>Largest Error</strong> (lowest)
+            </li>
           </ol>
         </section>
       </main>
     </div>
-  )
-}
+  );
+};
 
 export default withUser(RulesPage);
