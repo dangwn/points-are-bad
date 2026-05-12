@@ -16,6 +16,18 @@ func (d *Driver) GetUserPredictionsByID(ctx context.Context, userID string) ([]s
 	return preds, result.Error
 }
 
+// GetUserPredictionsByIDAndMatchDay returns user predictions for a specific match day.
+func (d *Driver) GetUserPredictionsByIDAndMatchDay(ctx context.Context, userID string, matchDay int) ([]s.UserPredictionWithMatch, error) {
+	var preds []s.UserPredictionWithMatch
+	result := d.db.WithContext(ctx).
+		Joins("Match").
+		Where("user_id = ?", userID).
+		Where("match_day = ?", matchDay).
+		Order("match_datetime_utc ASC").
+		Find(&preds)
+	return preds, result.Error
+}
+
 // UpdateUserPredictions saves prediction goal values for a user.
 func (d *Driver) UpdateUserPredictions(ctx context.Context, userID string, preds []s.UserPrediction) error {
 	goals := map[string]interface{}{

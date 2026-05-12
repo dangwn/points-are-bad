@@ -68,6 +68,52 @@ func (d *Driver) GetMatchesInDateRange(ctx context.Context, start, end *s.Date) 
 	return matches, result.Error
 }
 
+// GetAllMatchDays returns all non-negative match days in ascending order.
+func (d *Driver) GetAllMatchDays(ctx context.Context) ([]int, error) {
+	var matchDays []int
+	result := d.db.WithContext(ctx).
+		Model(matchModel).
+		Where("match_day >= 0").
+		Distinct("match_day").
+		Order("match_day ASC").
+		Pluck("match_day", &matchDays)
+	return matchDays, result.Error
+}
+
+// GetAllMatchInfoByMatchDay returns all non-negative match-day fixtures ordered by kickoff.
+func (d *Driver) GetAllMatchInfoByMatchDay(ctx context.Context) ([]s.MatchInfo, error) {
+	var matches []s.MatchInfo
+	result := d.db.WithContext(ctx).
+		Model(matchModel).
+		Where("match_day >= 0").
+		Order("match_day ASC").
+		Order("match_datetime_utc ASC").
+		Find(&matches)
+	return matches, result.Error
+}
+
+// GetMatchInfoByMatchDay returns non-admin match data for a specific match day.
+func (d *Driver) GetMatchInfoByMatchDay(ctx context.Context, matchDay int) ([]s.MatchInfo, error) {
+	var matches []s.MatchInfo
+	result := d.db.WithContext(ctx).
+		Model(matchModel).
+		Where("match_day = ?", matchDay).
+		Order("match_datetime_utc ASC").
+		Find(&matches)
+	return matches, result.Error
+}
+
+// GetMatchesByMatchDay returns full match rows for admin views on one match day.
+func (d *Driver) GetMatchesByMatchDay(ctx context.Context, matchDay int) ([]s.Match, error) {
+	var matches []s.Match
+	result := d.db.WithContext(ctx).
+		Model(matchModel).
+		Where("match_day = ?", matchDay).
+		Order("match_datetime_utc ASC").
+		Find(&matches)
+	return matches, result.Error
+}
+
 // GetMatchDaySelection returns current, next, and selected match day values.
 func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cutoffTimeUTC string) (*s.MatchDaySelection, error) {
 	var matches []s.MatchInfo

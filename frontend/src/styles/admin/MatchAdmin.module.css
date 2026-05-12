@@ -60,14 +60,27 @@
   background-color: var(--primary-hover-color);
 }
 
-.actionsRow {
+.filtersRow {
   width: min(1100px, 95%);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
+  justify-content: center;
   gap: 10px;
   margin-bottom: 10px;
   box-sizing: border-box;
+}
+
+.filterField {
+  flex: 1;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.createRow {
+  width: min(1100px, 95%);
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
 }
 
 .searchInput {
@@ -76,7 +89,8 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 10px;
+  height: 40px;
+  padding: 0 10px;
   border: 1px solid var(--border-color);
   border-radius: 6px;
   background-color: var(--surface-color);
@@ -198,6 +212,11 @@
   color: var(--text-color);
 }
 
+.matchDaySelect {
+  height: 40px;
+  padding: 0 34px 0 10px;
+}
+
 .modalActions {
   display: flex;
   gap: 8px;
@@ -210,9 +229,13 @@
 }
 
 @media (max-width: 768px) {
-  .actionsRow {
+  .filtersRow {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .filterField {
+    max-width: 100%;
   }
 
   .searchInput {

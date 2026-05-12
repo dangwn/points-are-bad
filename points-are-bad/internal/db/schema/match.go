@@ -12,6 +12,18 @@ type MatchDaySelection struct {
 	SelectedMatchDay *int `json:"selected_match_day"`
 }
 
+// AllMatchDays groups complete and upcoming match day numbers.
+type AllMatchDays struct {
+	CompleteMatchDays []int `json:"complete_matchdays"`
+	UpcomingMatchDays []int `json:"upcoming_matchdays"`
+}
+
+// MatchDayMatches partitions match-day fixtures by kickoff status.
+type MatchDayMatches struct {
+	CompletedMatches []MatchInfo `json:"completed_matches"`
+	UpcomingMatches  []MatchInfo `json:"upcoming_matches"`
+}
+
 // MatchIdOnly is a projection containing only a match ID.
 type MatchIdOnly struct {
 	Id string `json:"match_id" query:"match_id" form:"match_id" gorm:"primarykey;column:match_id"`

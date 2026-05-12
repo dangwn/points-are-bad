@@ -25,6 +25,12 @@ type UserPredictionWithMatch struct {
 	Match        Match  `json:"match" gorm:"foreignKey:MatchId;references:Id"`
 }
 
+// UserPredictionsByMatchDay partitions a user's predictions for one match day.
+type UserPredictionsByMatchDay struct {
+	CompletedPredictions []UserPredictionWithMatch `json:"completed_predictions"`
+	UpcomingPredictions  []UserPredictionWithMatch `json:"upcoming_predictions"`
+}
+
 // TableName overrides the GORM table name.
 func (UserPredictionWithMatch) TableName() string {
 	return "predictions"

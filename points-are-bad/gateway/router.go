@@ -19,17 +19,21 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)
 
 	router.AddHandler("GET", "/match", getMatchesHandler)
+	router.AddHandler("GET", "/match/day/all", getAllMatchDaysHandler)
+	router.AddHandler("GET", "/match/day", getMatchesByMatchDayHandler)
 	router.AddHandler("GET", "/match/day/current-next", getCurrentNextMatchDayHandler)
 	router.AddHandler("POST", "/match", createMatchHandler)
 	router.AddHandler("PUT", "/match", updateMatchHandler)
 	router.AddHandler("DELETE", "/match", deleteMatchHandler)
 	router.AddHandler("GET", "/match/full", getFullMatchesHandler)
+	router.AddHandler("GET", "/match/full/day", getFullMatchesByMatchDayHandler)
 
 	router.AddHandler("GET", "/points", getPlayerPointsHandler)
 	router.AddHandler("GET", "/points/leaderboard", getLeaderboardHandler)
 	router.AddHandler("POST", "/points/calculate", calculatePointsHandler)
 
 	router.AddHandler("GET", "/prediction", getPlayerPredictionsHandler)
+	router.AddHandler("GET", "/prediction/day", getPlayerPredictionsByMatchDayHandler)
 	router.AddHandler("GET", "/prediction/config", getPredictionConfigHandler)
 	router.AddHandler("PUT", "/prediction", updatePlayerPredictionsHandler)
 

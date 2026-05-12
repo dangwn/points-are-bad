@@ -41,6 +41,17 @@ definitions:
       username:
         type: string
     type: object
+  schema.AllMatchDays:
+    properties:
+      complete_matchdays:
+        items:
+          type: integer
+        type: array
+      upcoming_matchdays:
+        items:
+          type: integer
+        type: array
+    type: object
   schema.ComparePassword:
     properties:
       new_password:
@@ -86,6 +97,17 @@ definitions:
         type: integer
       match_id:
         type: string
+    type: object
+  schema.MatchDayMatches:
+    properties:
+      completed_matches:
+        items:
+          $ref: '#/definitions/schema.MatchInfo'
+        type: array
+      upcoming_matches:
+        items:
+          $ref: '#/definitions/schema.MatchInfo'
+        type: array
     type: object
   schema.MatchDaySelection:
     properties:
@@ -154,6 +176,17 @@ definitions:
         $ref: '#/definitions/schema.Match'
       prediction_id:
         type: string
+    type: object
+  schema.UserPredictionsByMatchDay:
+    properties:
+      completed_predictions:
+        items:
+          $ref: '#/definitions/schema.UserPredictionWithMatch'
+        type: array
+      upcoming_predictions:
+        items:
+          $ref: '#/definitions/schema.UserPredictionWithMatch'
+        type: array
     type: object
   schema.Username:
     properties:
@@ -730,6 +763,48 @@ paths:
       summary: Update match
       tags:
       - match
+  /match/day:
+    get:
+      parameters:
+      - description: Match day
+        in: query
+        name: match_day
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.MatchDayMatches'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Get match-day fixtures
+      tags:
+      - match
+  /match/day/all:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.AllMatchDays'
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Get all match day groups
+      tags:
+      - match
   /match/day/current-next:
     get:
       produces:
@@ -781,6 +856,40 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get full matches
+      tags:
+      - match
+  /match/full/day:
+    get:
+      parameters:
+      - description: Match day
+        in: query
+        name: match_day
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.Match'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get full matches by match day
       tags:
       - match
   /points:
@@ -928,6 +1037,38 @@ paths:
           schema:
             $ref: '#/definitions/schema.PredictionCutoffConfig'
       summary: Get prediction config
+      tags:
+      - prediction
+  /prediction/day:
+    get:
+      parameters:
+      - description: Match day
+        in: query
+        name: match_day
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.UserPredictionsByMatchDay'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get current user predictions by match day
       tags:
       - prediction
 securityDefinitions:

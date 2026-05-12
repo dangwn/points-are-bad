@@ -11,6 +11,16 @@ export type MatchDaySelection = {
   selected_match_day: number | null;
 };
 
+export type AllMatchDays = {
+  complete_matchdays: number[];
+  upcoming_matchdays: number[];
+};
+
+export type MatchDayMatches = {
+  completed_matches: MatchWithoutGoals[];
+  upcoming_matches: MatchWithoutGoals[];
+};
+
 export type Match = MatchWithoutGoals & {
   home_goals: number | null;
   away_goals: number | null;

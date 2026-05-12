@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from 'react-query';
 
 import PointsTable from './PointsTable';
@@ -8,16 +8,16 @@ import Loading from '../shared/Loading';
 import Error from '../shared/Error';
 
 import {
-  getMatchDaySelection,
+  getAllMatchDays,
+  getMatchesByMatchDay,
   getPredictionConfig,
   getSessionUserPoints,
   getSessionUser,
-  getUpcomingMatches,
 } from '@/lib/requests';
 import { isPredictionEditableUTC } from '@/lib/predictionWindow';
 import styles from '@/styles/HomePage.module.css';
 import type { PredictionCutoffConfig } from '@/types/config';
-import type { MatchDaySelection, MatchWithoutGoals } from '@/types/match';
+import type { AllMatchDays, MatchDayMatches, MatchWithoutGoals } from '@/types/match';
 import type { LeaderboardPoints } from '@/types/points';
 import type { SessionUser } from '@/types/user';
 
@@ -25,6 +25,9 @@ interface HomePageProps {}
 
 const HomePage: React.FC<HomePageProps> = ({}) => {
   const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
+  const [matchesByDay, setMatchesByDay] = useState<Record<number, MatchDayMatches>>({});
+  const [isMatchesByDayLoading, setIsMatchesByDayLoading] = useState<boolean>(false);
+  const [isMatchesByDayError, setIsMatchesByDayError] = useState<boolean>(false);
 
   const sessionUserPointsQuery = useQuery('sessionUserPoints', getSessionUserPoints, {
     refetchOnWindowFocus: false,
@@ -34,13 +37,8 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     refetchOnWindowFocus: false,
   });
 
-  const matchDaySelectionQuery = useQuery('matchDaySelection', getMatchDaySelection, {
+  const allMatchDaysQuery = useQuery('allMatchDays', getAllMatchDays, {
     refetchOnWindowFocus: false,
-    onSuccess: (selection: MatchDaySelection) => {
-      if (selectedMatchDay === null) {
-        setSelectedMatchDay(selection.selected_match_day);
-      }
-    },
   });
 
   const predictionConfigQuery = useQuery<PredictionCutoffConfig>(
@@ -51,42 +49,73 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     }
   );
 
-  const upcomingMatchesQuery = useQuery(
-    ['upcomingMatches', selectedMatchDay],
-    async () => {
-      if (selectedMatchDay === null) {
-        return [] as MatchWithoutGoals[];
-      }
-      return getUpcomingMatches(selectedMatchDay);
-    },
-    {
-      refetchOnWindowFocus: false,
-      enabled: matchDaySelectionQuery.isSuccess,
+  useEffect(() => {
+    if (!allMatchDaysQuery.data) {
+      return;
     }
-  );
 
-  const matchDaySelection: MatchDaySelection = matchDaySelectionQuery.data || {
-    current_match_day: null,
-    next_match_day: null,
-    selected_match_day: null,
+    const upcomingMatchDays = allMatchDaysQuery.data.upcoming_matchdays;
+    if (upcomingMatchDays.length === 0) {
+      if (selectedMatchDay !== null) {
+        setSelectedMatchDay(null);
+      }
+      return;
+    }
+
+    if (selectedMatchDay === null || !upcomingMatchDays.includes(selectedMatchDay)) {
+      setSelectedMatchDay(upcomingMatchDays[0]);
+    }
+  }, [allMatchDaysQuery.data, selectedMatchDay]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchMatchDayData = async () => {
+      if (selectedMatchDay === null || matchesByDay[selectedMatchDay]) {
+        return;
+      }
+
+      setIsMatchesByDayLoading(true);
+      setIsMatchesByDayError(false);
+      try {
+        const payload = await getMatchesByMatchDay(selectedMatchDay);
+        if (!cancelled) {
+          setMatchesByDay((prev) => ({
+            ...prev,
+            [selectedMatchDay]: payload,
+          }));
+        }
+      } catch {
+        if (!cancelled) {
+          setIsMatchesByDayError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsMatchesByDayLoading(false);
+        }
+      }
+    };
+
+    fetchMatchDayData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMatchDay, matchesByDay]);
+
+  const allMatchDays: AllMatchDays = allMatchDaysQuery.data || {
+    complete_matchdays: [],
+    upcoming_matchdays: [],
   };
 
-  const availableMatchDays: number[] = useMemo(() => {
-    const all = [
-      matchDaySelection.current_match_day,
-      matchDaySelection.next_match_day,
-      selectedMatchDay,
-    ].filter((v): v is number => v !== null);
-
-    return Array.from(new Set(all)).sort((a, b) => a - b);
-  }, [matchDaySelection.current_match_day, matchDaySelection.next_match_day, selectedMatchDay]);
+  const availableMatchDays: number[] = allMatchDays.upcoming_matchdays;
 
   if (
     sessionUserPointsQuery.isLoading ||
     sessionUserQuery.isLoading ||
-    matchDaySelectionQuery.isLoading ||
+    allMatchDaysQuery.isLoading ||
     predictionConfigQuery.isLoading ||
-    upcomingMatchesQuery.isLoading
+    isMatchesByDayLoading
   ) {
     return <Loading />;
   }
@@ -94,9 +123,9 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   if (
     sessionUserPointsQuery.isError ||
     sessionUserQuery.isError ||
-    matchDaySelectionQuery.isError ||
+    allMatchDaysQuery.isError ||
     predictionConfigQuery.isError ||
-    upcomingMatchesQuery.isError
+    isMatchesByDayError
   ) {
     return <Error />;
   }
@@ -111,7 +140,8 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     //   is_admin: false
     // }
   };
-  const upcomingMatches: MatchWithoutGoals[] = upcomingMatchesQuery.data || [];
+  const upcomingMatches: MatchWithoutGoals[] =
+    selectedMatchDay === null ? [] : matchesByDay[selectedMatchDay]?.upcoming_matches || [];
   const predictionCutoffTimeUTC: string =
     predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
   const user: SessionUser = sessionUserQuery.data || {

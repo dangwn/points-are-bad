@@ -6,8 +6,8 @@ import ErrorComponent from '../shared/Error';
 import {
   createMatch,
   deleteMatch,
+  getFullMatchesByMatchDay,
   getPredictionConfig,
-  getFullMatches,
   updatePredictionCutoffTime,
   updateMatch,
 } from '@/lib/adminRequests';
@@ -21,9 +21,10 @@ import {
   toUTCTimeFromLocalInput,
 } from '@/lib/change';
 import { QUERY_OPTIONS } from '@/lib/constants';
+import { getAllMatchDays } from '@/lib/requests';
 import styles from '@/styles/admin/MatchAdmin.module.css';
 import type { PredictionCutoffConfig } from '@/types/config';
-import type { MatchWithId } from '@/types/match';
+import type { AllMatchDays, MatchWithId } from '@/types/match';
 
 interface MatchAdminProps {}
 
@@ -74,6 +75,10 @@ const parseGoalsInput = (value: string): number | null => {
 
 const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   const [matches, setMatches] = useState<MatchWithId[]>([]);
+  const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
+  const [matchesByDay, setMatchesByDay] = useState<Record<number, MatchWithId[]>>({});
+  const [isMatchesByDayLoading, setIsMatchesByDayLoading] = useState<boolean>(false);
+  const [isMatchesByDayError, setIsMatchesByDayError] = useState<boolean>(false);
   const [searchInput, setSearchInput] = useState<string>('');
   const [searchRegex, setSearchRegex] = useState<string>('');
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -90,11 +95,12 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   const [message, setMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
 
-  const { data, isLoading, isError } = useQuery(
-    'allMatches',
-    async () => getFullMatches(),
-    QUERY_OPTIONS
-  );
+  const {
+    data: allMatchDays,
+    isLoading: isAllMatchDaysLoading,
+    isError: isAllMatchDaysError,
+    refetch: refetchAllMatchDays,
+  } = useQuery<AllMatchDays>('adminAllMatchDays', getAllMatchDays, QUERY_OPTIONS);
 
   const {
     data: predictionConfig,
@@ -103,8 +109,74 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   } = useQuery<PredictionCutoffConfig>('predictionConfig', getPredictionConfig, QUERY_OPTIONS);
 
   useEffect(() => {
-    setMatches(data || []);
-  }, [data]);
+    if (!allMatchDays) {
+      return;
+    }
+
+    const availableDays = [...allMatchDays.upcoming_matchdays, ...allMatchDays.complete_matchdays]
+      .filter((value, index, self) => self.indexOf(value) === index)
+      .sort((a, b) => a - b);
+
+    if (availableDays.length === 0) {
+      if (selectedMatchDay !== null) {
+        setSelectedMatchDay(null);
+      }
+      return;
+    }
+
+    if (selectedMatchDay === null || !availableDays.includes(selectedMatchDay)) {
+      if (allMatchDays.upcoming_matchdays.length > 0) {
+        setSelectedMatchDay(allMatchDays.upcoming_matchdays[0]);
+      } else {
+        setSelectedMatchDay(availableDays[0]);
+      }
+    }
+  }, [allMatchDays, selectedMatchDay]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchMatchesForDay = async () => {
+      if (selectedMatchDay === null || matchesByDay[selectedMatchDay]) {
+        return;
+      }
+
+      setIsMatchesByDayLoading(true);
+      setIsMatchesByDayError(false);
+      try {
+        const payload = await getFullMatchesByMatchDay(selectedMatchDay);
+        if (!cancelled) {
+          setMatchesByDay((prev) => ({
+            ...prev,
+            [selectedMatchDay]: payload,
+          }));
+        }
+      } catch {
+        if (!cancelled) {
+          setIsMatchesByDayError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsMatchesByDayLoading(false);
+        }
+      }
+    };
+
+    fetchMatchesForDay();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMatchDay, matchesByDay]);
+
+  useEffect(() => {
+    if (selectedMatchDay === null) {
+      setMatches([]);
+      return;
+    }
+
+    setMatches(matchesByDay[selectedMatchDay] || []);
+  }, [selectedMatchDay, matchesByDay]);
 
   useEffect(() => {
     if (predictionConfig?.prediction_cutoff_time_utc) {
@@ -151,6 +223,15 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     }
   }, [searchRegex]);
 
+  const availableMatchDays: number[] = useMemo(() => {
+    if (!allMatchDays) {
+      return [];
+    }
+
+    const values = [...allMatchDays.complete_matchdays, ...allMatchDays.upcoming_matchdays];
+    return Array.from(new Set(values)).sort((a, b) => a - b);
+  }, [allMatchDays]);
+
   const filteredMatches = useMemo(() => {
     if (!regexValidation.isValid || searchRegex === '') {
       return matches;
@@ -184,6 +265,12 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   const showToast = (newMessage: string) => {
     setMessage(newMessage);
     setTimeout(() => setMessage(''), 3500);
+  };
+
+  const refreshMatchData = async () => {
+    setMatchesByDay({});
+    setMatches([]);
+    await refetchAllMatchDays();
   };
 
   const handleUpdatePredictionCutoff = async () => {
@@ -244,10 +331,8 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         away_goals: parseGoalsInput(selectedMatchForm.away_goals),
       };
 
-      const updatedMatch = await updateMatch(payload);
-      setMatches((prev) =>
-        prev.map((match) => (match.match_id === updatedMatch.match_id ? updatedMatch : match))
-      );
+      await updateMatch(payload);
+      await refreshMatchData();
       closeEditModal();
       showToast('Match updated successfully.');
     } catch (e: any) {
@@ -262,7 +347,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
     try {
       await deleteMatch(selectedMatchForm.match_id);
-      setMatches((prev) => prev.filter((match) => match.match_id !== selectedMatchForm.match_id));
+      await refreshMatchData();
       closeEditModal();
       showToast('Match deleted successfully.');
     } catch {
@@ -287,13 +372,13 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     }
 
     try {
-      const createdMatch = await createMatch({
+      await createMatch({
         home: newMatchForm.home.trim(),
         away: newMatchForm.away.trim(),
         match_datetime_utc: toUTCDateTimeFromLocalInput(newMatchForm.match_datetime_local),
         match_day: newMatchForm.match_day,
       });
-      setMatches((prev) => [createdMatch, ...prev]);
+      await refreshMatchData();
       closeCreateModal();
       showToast('Match created successfully.');
     } catch {
@@ -301,11 +386,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     }
   };
 
-  if (isLoading || isPredictionConfigLoading) {
+  if (isAllMatchDaysLoading || isPredictionConfigLoading || isMatchesByDayLoading) {
     return <Loading />;
   }
 
-  if (isError || isPredictionConfigError) {
+  if (isAllMatchDaysError || isPredictionConfigError || isMatchesByDayError) {
     return <ErrorComponent />;
   }
 
@@ -333,14 +418,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
       <h2 className={styles.tableTitle}>Matches</h2>
 
-      <div className={styles.actionsRow}>
-        <input
-          className={styles.searchInput}
-          type="text"
-          placeholder="Search matches by regex (home/away/date/time)"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
+      <div className={styles.createRow}>
         <button
           className={styles.button}
           onClick={() => {
@@ -350,6 +428,35 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         >
           Create Match
         </button>
+      </div>
+      <div className={styles.filtersRow}>
+        <div className={styles.filterField}>
+          <select
+            className={`${styles.input} ${styles.matchDaySelect}`}
+            value={selectedMatchDay ?? ''}
+            disabled={availableMatchDays.length === 0}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setSelectedMatchDay(nextValue === '' ? null : Number(nextValue));
+            }}
+          >
+            {availableMatchDays.length === 0 && <option value="">No matchdays found</option>}
+            {availableMatchDays.map((matchDay) => (
+              <option key={matchDay} value={matchDay}>
+                Match Day {matchDay}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className={styles.filterField}>
+          <input
+            className={styles.searchInput}
+            type="text"
+            placeholder="Search matches by regex (home/away/date/time)"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
       </div>
 
       {regexValidation.error && <p className={styles.errorText}>{regexValidation.error}</p>}

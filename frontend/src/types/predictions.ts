@@ -21,3 +21,8 @@ export type NewPrediction = {
   home_goals: number | null;
   away_goals: number | null;
 };
+
+export type UserPredictionsByMatchDay = {
+  completed_predictions: UserPrediction[];
+  upcoming_predictions: UserPrediction[];
+};

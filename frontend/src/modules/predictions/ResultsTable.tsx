@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 import { NULL_PREDICTION_PENALTY } from '@/lib/constants';
 import styles from '@/styles/PredictionsPage.module.css';
@@ -28,27 +28,6 @@ const displayScore = (goals: number | null): string | number => {
 };
 
 const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
-  const [showAll, setShowAll] = useState<boolean>(false);
-  const [predsToShow, setPredsToShow] = useState<UserPrediction[]>([]);
-
-  const firstDate =
-    predictions.length > 0 ? predictions[0].match.match_datetime_utc.slice(0, 10) : null;
-
-  useEffect(() => {
-    if (predictions.length === 0) {
-      setPredsToShow([]);
-      return;
-    }
-
-    if (showAll) {
-      setPredsToShow(predictions);
-    } else {
-      setPredsToShow(
-        predictions.filter((pred) => pred.match.match_datetime_utc.slice(0, 10) === firstDate)
-      );
-    }
-  }, [showAll, predictions, firstDate]);
-
   return (
     <div className={styles.container}>
       <div className={styles.tableTitle}>Results</div>
@@ -62,7 +41,7 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
           </tr>
         </thead>
         <tbody>
-          {predsToShow.map((prediction, index) => (
+          {predictions.map((prediction, index) => (
             <React.Fragment key={prediction.prediction_id || index}>
               <tr>
                 <td colSpan={4}>
@@ -86,11 +65,6 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
           ))}
         </tbody>
       </table>
-      {!showAll && predictions.length > 0 && (
-        <button onClick={() => setShowAll(true)} className={styles.button}>
-          {'Load all'}
-        </button>
-      )}
     </div>
   );
 };

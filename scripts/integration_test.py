@@ -30,6 +30,8 @@ class TestContext:
     session: Session
     access_token: str | None = None
     created_match_id: str | None = None
+    created_match_day_id: str | None = None
+    created_match_day: int | None = None
 
 
 TestFn = Callable[[TestContext], None]
@@ -638,6 +640,161 @@ def test_match_update(ctx: TestContext) -> None:
         raise TestFailure("PUT /match valid update: expected preserved match_day -1")
 
 
+def test_match_create_with_match_day(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/match"
+    match_day = 1
+    match_datetime_utc = (
+        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=4)
+    ).isoformat().replace("+00:00", "Z")
+
+    created = ctx.session.post(
+        url,
+        json={
+            "match_datetime_utc": match_datetime_utc,
+            "home": "Gamma",
+            "away": "Delta",
+            "match_day": match_day,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(created, 201, "POST /match create with match_day")
+
+    body = expect_json_object(created, "POST /match create with match_day")
+    match_id = body.get("match_id")
+    if not isinstance(match_id, str) or not match_id:
+        raise TestFailure("POST /match create with match_day: missing match_id")
+    if body.get("match_day") != match_day:
+        raise TestFailure("POST /match create with match_day: expected requested match_day")
+
+    ctx.created_match_day_id = match_id
+    ctx.created_match_day = match_day
+
+
+def test_match_day_all(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/match/day/all"
+    response = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(response, 200, "GET /match/day/all")
+
+    body = expect_json_object(response, "GET /match/day/all")
+    complete = body.get("complete_matchdays")
+    upcoming = body.get("upcoming_matchdays")
+    if not isinstance(complete, list) or not isinstance(upcoming, list):
+        raise TestFailure("GET /match/day/all: expected complete_matchdays/upcoming_matchdays lists")
+
+    if not all(isinstance(day, int) for day in complete + upcoming):
+        raise TestFailure("GET /match/day/all: expected integer match day values")
+
+    if ctx.created_match_day is not None and ctx.created_match_day not in complete + upcoming:
+        raise TestFailure("GET /match/day/all: expected created match day in response")
+
+
+def test_match_day_get(ctx: TestContext) -> None:
+    if ctx.created_match_day is None:
+        raise TestFailure("GET /match/day: created match day missing")
+
+    url = f"{ctx.base_url}/match/day"
+
+    missing_query = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(missing_query, 400, "GET /match/day missing query")
+
+    valid = requests.get(
+        url,
+        params={"match_day": ctx.created_match_day},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "GET /match/day valid query")
+
+    body = expect_json_object(valid, "GET /match/day valid query")
+    completed = body.get("completed_matches")
+    upcoming = body.get("upcoming_matches")
+    if not isinstance(completed, list) or not isinstance(upcoming, list):
+        raise TestFailure("GET /match/day valid query: expected completed_matches/upcoming_matches")
+
+    if not any(
+        isinstance(match, dict)
+        and match.get("home") == "Gamma"
+        and match.get("away") == "Delta"
+        for match in completed + upcoming
+    ):
+        raise TestFailure("GET /match/day valid query: expected created match in response")
+
+
+def test_match_full_day(ctx: TestContext) -> None:
+    if ctx.created_match_day is None:
+        raise TestFailure("GET /match/full/day: created match day missing")
+
+    url = f"{ctx.base_url}/match/full/day"
+
+    unauthorized = requests.get(
+        url,
+        params={"match_day": ctx.created_match_day},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "GET /match/full/day no auth")
+
+    missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
+    expect_status(missing_query, 400, "GET /match/full/day missing query")
+
+    valid = ctx.session.get(
+        url,
+        params={"match_day": ctx.created_match_day},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "GET /match/full/day valid query")
+
+    try:
+        payload = valid.json()
+    except ValueError as exc:
+        raise TestFailure(
+            f"GET /match/full/day valid query: response body is not valid JSON: {valid.text!r}"
+        ) from exc
+
+    if not isinstance(payload, list):
+        raise TestFailure("GET /match/full/day valid query: expected JSON array")
+
+
+def test_prediction_day_get(ctx: TestContext) -> None:
+    if ctx.created_match_day is None:
+        raise TestFailure("GET /prediction/day: created match day missing")
+
+    url = f"{ctx.base_url}/prediction/day"
+
+    unauthorized = requests.get(
+        url,
+        params={"match_day": ctx.created_match_day},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "GET /prediction/day no auth")
+
+    missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
+    expect_status(missing_query, 400, "GET /prediction/day missing query")
+
+    valid = ctx.session.get(
+        url,
+        params={"match_day": ctx.created_match_day},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "GET /prediction/day valid query")
+
+    body = expect_json_object(valid, "GET /prediction/day valid query")
+    completed = body.get("completed_predictions")
+    upcoming = body.get("upcoming_predictions")
+    if not isinstance(completed, list) or not isinstance(upcoming, list):
+        raise TestFailure(
+            "GET /prediction/day valid query: expected completed_predictions/upcoming_predictions"
+        )
+
+    for prediction in completed + upcoming:
+        if not isinstance(prediction, dict):
+            raise TestFailure("GET /prediction/day valid query: prediction row is not an object")
+        match = prediction.get("match")
+        if not isinstance(match, dict) or match.get("match_day") != ctx.created_match_day:
+            raise TestFailure("GET /prediction/day valid query: expected response filtered by match day")
+
+
 def test_prediction_config_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/prediction/config"
 
@@ -823,23 +980,31 @@ def test_prediction_update(ctx: TestContext) -> None:
 
 
 def test_match_delete(ctx: TestContext) -> None:
-    if not ctx.created_match_id:
+    match_ids = [
+        match_id
+        for match_id in [ctx.created_match_day_id, ctx.created_match_id]
+        if isinstance(match_id, str) and match_id
+    ]
+    match_ids = list(dict.fromkeys(match_ids))
+
+    if len(match_ids) == 0:
         raise TestFailure("DELETE /match: created match_id missing")
 
     url = f"{ctx.base_url}/match"
 
     unauthorized = requests.delete(
-        url, params={"match_id": ctx.created_match_id}, timeout=ctx.timeout_seconds
+        url, params={"match_id": match_ids[0]}, timeout=ctx.timeout_seconds
     )
     expect_status(unauthorized, 401, "DELETE /match no auth")
 
-    valid = ctx.session.delete(
-        url,
-        params={"match_id": ctx.created_match_id},
-        headers=auth_headers(ctx),
-        timeout=ctx.timeout_seconds,
-    )
-    expect_status(valid, 204, "DELETE /match valid delete")
+    for match_id in match_ids:
+        valid = ctx.session.delete(
+            url,
+            params={"match_id": match_id},
+            headers=auth_headers(ctx),
+            timeout=ctx.timeout_seconds,
+        )
+        expect_status(valid, 204, "DELETE /match valid delete")
 
 
 def test_auth_logout(ctx: TestContext) -> None:
@@ -914,12 +1079,17 @@ def main() -> int:
         ("match_get", test_match_get),
         ("match_create", test_match_create),
         ("match_update", test_match_update),
+        ("match_create_with_match_day", test_match_create_with_match_day),
+        ("match_day_all", test_match_day_all),
+        ("match_day_get", test_match_day_get),
+        ("match_full_day", test_match_full_day),
         ("match_full", test_match_full),
         ("match_day_current_next", test_match_day_current_next),
         ("points_get", test_points_get),
         ("points_leaderboard", test_points_leaderboard),
         ("points_calculate", test_points_calculate),
         ("prediction_get", test_prediction_get),
+        ("prediction_day_get", test_prediction_day_get),
         ("prediction_update", test_prediction_update),
         ("match_delete", test_match_delete),
         ("auth_logout", test_auth_logout),
