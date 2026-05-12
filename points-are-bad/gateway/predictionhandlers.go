@@ -1,7 +1,7 @@
 package gateway
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
 	"time"
 
@@ -10,6 +10,26 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
 )
+
+func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time) schema.UserPredictionsByMatchDay {
+	response := schema.UserPredictionsByMatchDay{}
+	for _, prediction := range predictions {
+		if prediction.Match.MatchDateTimeUTC.After(nowUTC) {
+			response.UpcomingPredictions = append(response.UpcomingPredictions, prediction)
+			continue
+		}
+		response.CompletedPredictions = append(response.CompletedPredictions, prediction)
+	}
+
+	if response.UpcomingPredictions == nil {
+		response.UpcomingPredictions = []schema.UserPredictionWithMatch{}
+	}
+	if response.CompletedPredictions == nil {
+		response.CompletedPredictions = []schema.UserPredictionWithMatch{}
+	}
+
+	return response
+}
 
 // getPredictionConfigHandler returns prediction window configuration values.
 // @Summary Get prediction config
@@ -46,6 +66,41 @@ func getPlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, preds)
+}
+
+// getPlayerPredictionsByMatchDayHandler returns predictions for the authenticated user by match day.
+// @Summary Get current user predictions by match day
+// @Tags prediction
+// @Security ApiKeyAuth
+// @Produce json
+// @Param match_day query int true "Match day"
+// @Success 200 {object} schema.UserPredictionsByMatchDay
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /prediction/day [get]
+func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
+	user, err := GetCurrentUser(c)
+	if err != nil {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		p.Logger.Debug(err)
+		return
+	}
+
+	matchDay, ok := parseRequiredMatchDay(c)
+	if !ok {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	preds, err := p.Driver.GetUserPredictionsByIDAndMatchDay(c.Request.Context(), user.Id, matchDay)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC()))
 }
 
 // updatePlayerPredictionsHandler updates predictions for the authenticated user.
@@ -123,12 +178,11 @@ func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 }
 
 func predictionLockedAt(nowUTC time.Time, match schema.Match, cutoffTimeUTC string) (bool, error) {
-	if match.Date == nil {
-		return false, fmt.Errorf("match_date is required for prediction lock evaluation")
+	if match.MatchDateTimeUTC.IsZero() {
+		return false, errors.New("match_datetime_utc is required for prediction lock evaluation")
 	}
 
-	matchDate := match.Date.String()
-	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, matchDate, match.MatchTimeUTC, cutoffTimeUTC)
+	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffTimeUTC)
 	if err != nil {
 		return false, err
 	}

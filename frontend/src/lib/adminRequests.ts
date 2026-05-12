@@ -33,6 +33,26 @@ export const getFullMatches = async (
   return response.json();
 };
 
+export const getFullMatchesByMatchDay = async (matchDay: number): Promise<MatchWithId[]> => {
+  const accessToken: string = getAccessToken();
+  const queryParamsString: string = new URLSearchParams({
+    match_day: String(matchDay),
+  }).toString();
+  const response: Response = await fetch(`${API_HOST}/match/full/day?${queryParamsString}`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Error fetching matches for match day');
+  }
+
+  return response.json();
+};
+
 export const createMatch = async (match: MatchWithoutGoals): Promise<MatchWithId> => {
   const accessToken: string = getAccessToken();
   const requestBody: string = JSON.stringify(match);
@@ -91,7 +111,7 @@ export const updatePoints = async (): Promise<void> => {
   }
 };
 
-export const deleteMatch = async (matchId: number): Promise<void> => {
+export const deleteMatch = async (matchId: string): Promise<void> => {
   const accessToken: string = getAccessToken();
 
   const response: Response = await fetch(`${API_HOST}/match?match_id=${matchId}`, {

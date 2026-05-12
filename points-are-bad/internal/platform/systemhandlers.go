@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// PABInfo contains process-level metadata returned by the info endpoint.
 type PABInfo struct {
 	ID       string `json:"id"`
 	Hostname string `json:"hostname"`

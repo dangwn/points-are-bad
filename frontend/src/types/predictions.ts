@@ -1,10 +1,9 @@
 export type UserPrediction = {
-  prediction_id: number;
+  prediction_id: string;
   home_goals: number | null;
   away_goals: number | null;
   match: {
-    match_date: string;
-    match_time_utc: string;
+    match_datetime_utc: string;
     match_day: number;
     home: string;
     away: string;
@@ -18,7 +17,12 @@ export type UserPrediction = {
 };
 
 export type NewPrediction = {
-  prediction_id: number;
+  prediction_id: string;
   home_goals: number | null;
   away_goals: number | null;
+};
+
+export type UserPredictionsByMatchDay = {
+  completed_predictions: UserPrediction[];
+  upcoming_predictions: UserPrediction[];
 };

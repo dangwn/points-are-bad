@@ -890,6 +890,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/match/day": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "match"
+                ],
+                "summary": "Get match-day fixtures",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Match day",
+                        "name": "match_day",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.MatchDayMatches"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/match/day/all": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "match"
+                ],
+                "summary": "Get all match day groups",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.AllMatchDays"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/match/day/current-next": {
             "get": {
                 "produces": [
@@ -941,6 +1006,60 @@ const docTemplate = `{
                         "description": "End date (YYYY-MM-DD)",
                         "name": "end_date",
                         "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/schema.Match"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/match/full/day": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "match"
+                ],
+                "summary": "Get full matches by match day",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Match day",
+                        "name": "match_day",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1208,6 +1327,57 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/prediction/day": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "prediction"
+                ],
+                "summary": "Get current user predictions by match day",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Match day",
+                        "name": "match_day",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.UserPredictionsByMatchDay"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -1275,6 +1445,23 @@ const docTemplate = `{
                 }
             }
         },
+        "schema.AllMatchDays": {
+            "type": "object",
+            "properties": {
+                "complete_matchdays": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "upcoming_matchdays": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
         "schema.ComparePassword": {
             "type": "object",
             "properties": {
@@ -1335,7 +1522,7 @@ const docTemplate = `{
                 "home_goals": {
                     "type": "integer"
                 },
-                "match_date": {
+                "match_datetime_utc": {
                     "type": "string"
                 },
                 "match_day": {
@@ -1343,9 +1530,23 @@ const docTemplate = `{
                 },
                 "match_id": {
                     "type": "string"
+                }
+            }
+        },
+        "schema.MatchDayMatches": {
+            "type": "object",
+            "properties": {
+                "completed_matches": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.MatchInfo"
+                    }
                 },
-                "match_time_utc": {
-                    "type": "string"
+                "upcoming_matches": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.MatchInfo"
+                    }
                 }
             }
         },
@@ -1372,14 +1573,11 @@ const docTemplate = `{
                 "home": {
                     "type": "string"
                 },
-                "match_date": {
+                "match_datetime_utc": {
                     "type": "string"
                 },
                 "match_day": {
                     "type": "integer"
-                },
-                "match_time_utc": {
-                    "type": "string"
                 }
             }
         },
@@ -1455,6 +1653,23 @@ const docTemplate = `{
                 },
                 "prediction_id": {
                     "type": "string"
+                }
+            }
+        },
+        "schema.UserPredictionsByMatchDay": {
+            "type": "object",
+            "properties": {
+                "completed_predictions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.UserPredictionWithMatch"
+                    }
+                },
+                "upcoming_predictions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.UserPredictionWithMatch"
+                    }
                 }
             }
         },

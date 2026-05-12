@@ -15,6 +15,9 @@ const (
 
 	MatchCacheKeyPrefix               = "match_cache__"
 	MatchDayCurrentNextCacheKeyPrefix = "match_day_current_next_cache__"
+	MatchCacheAllMatchDaysKey         = "matches_cache_all_match_days"
+	MatchCacheMatchesByDayKeyPrefix   = "matches_cache_matches_by_day_"
+	MatchCacheAdminMatchesByDayPrefix = "matches_cache_admin_matches_by_day_"
 
 	RefreshTokenName   = "X-Refresh-Token"
 	RefreshTokenMaxAge = 2592000 // 30 days

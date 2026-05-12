@@ -4,14 +4,23 @@ import "errors"
 
 var New = errors.New
 
-type (
-	BaseError       string
-	PABCompileError string
-	PABConfigError  string
-	RedisError      string
-	RequestsError   string
-	RouterError     string
-)
+// BaseError is a generic application error type.
+type BaseError string
+
+// PABCompileError represents API compilation failures.
+type PABCompileError string
+
+// PABConfigError represents invalid runtime configuration.
+type PABConfigError string
+
+// RedisError represents Redis client failures.
+type RedisError string
+
+// RequestsError represents outbound HTTP request failures.
+type RequestsError string
+
+// RouterError represents route registration failures.
+type RouterError string
 
 // Error returns the BaseError string.
 func (e BaseError) Error() string { return "BaseError: " + string(e) }

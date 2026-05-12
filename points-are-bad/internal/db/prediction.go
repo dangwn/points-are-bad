@@ -9,10 +9,22 @@ import (
 
 var predictionModel s.Prediction
 
-// GetUserPredictionsById returns all predictions for a user, joined with match data.
+// GetUserPredictionsByID returns all predictions for a user, joined with match data.
 func (d *Driver) GetUserPredictionsByID(ctx context.Context, userID string) ([]s.UserPredictionWithMatch, error) {
 	var preds []s.UserPredictionWithMatch
-	result := d.db.WithContext(ctx).Joins("Match").Where("user_id = ?", userID).Order("match_date ASC").Order("match_time_utc ASC").Find(&preds)
+	result := d.db.WithContext(ctx).Joins("Match").Where("user_id = ?", userID).Order("match_datetime_utc ASC").Find(&preds)
+	return preds, result.Error
+}
+
+// GetUserPredictionsByIDAndMatchDay returns user predictions for a specific match day.
+func (d *Driver) GetUserPredictionsByIDAndMatchDay(ctx context.Context, userID string, matchDay int) ([]s.UserPredictionWithMatch, error) {
+	var preds []s.UserPredictionWithMatch
+	result := d.db.WithContext(ctx).
+		Joins("Match").
+		Where("user_id = ?", userID).
+		Where("match_day = ?", matchDay).
+		Order("match_datetime_utc ASC").
+		Find(&preds)
 	return preds, result.Error
 }
 

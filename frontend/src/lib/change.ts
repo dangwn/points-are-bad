@@ -27,27 +27,12 @@ const parseUTCTime = (timeString: string): { hours: number; minutes: number } =>
   return { hours, minutes };
 };
 
-const parseDateParts = (dateString: string): { year: number; month: number; day: number } => {
-  const parts = dateString.split('-');
-  if (parts.length < 3) {
-    throw new Error('Invalid date string');
+const parseUTCDateTime = (utcDateTimeString: string): Date => {
+  const date = new Date(utcDateTimeString);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error('Invalid UTC datetime string');
   }
-
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-    throw new Error('Invalid date value');
-  }
-
-  return { year, month, day };
-};
-
-const createLocalDateFromUTCDateTime = (dateString: string, timeString: string): Date => {
-  const { year, month, day } = parseDateParts(dateString);
-  const { hours, minutes } = parseUTCTime(timeString);
-  return new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
+  return date;
 };
 
 const formatTimeHHMM = (date: Date): string => {
@@ -56,23 +41,37 @@ const formatTimeHHMM = (date: Date): string => {
   return `${hours}:${minutes}`;
 };
 
-export const toLocalTimeFromUTC = (dateString: string, timeString: string): string => {
+export const toLocalTimeFromUTC = (utcDateTimeString: string): string => {
   try {
-    const localDate = createLocalDateFromUTCDateTime(dateString, timeString);
+    const localDate = parseUTCDateTime(utcDateTimeString);
     return localDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   } catch {
-    return timeString;
+    return utcDateTimeString;
   }
 };
 
-export const toLocalDateFromUTC = (dateString: string, timeString: string): string => {
+export const toLocalDateFromUTC = (utcDateTimeString: string): string => {
   try {
-    const localDate = createLocalDateFromUTCDateTime(dateString, timeString);
+    const localDate = parseUTCDateTime(utcDateTimeString);
     const day = String(localDate.getDate()).padStart(2, '0');
     const month = String(localDate.getMonth() + 1).padStart(2, '0');
     return `${day}/${month}`;
   } catch {
-    return formatDate(dateString);
+    return formatDate(utcDateTimeString.slice(0, 10));
+  }
+};
+
+export const toLocalDateTimeInputFromUTC = (utcDateTimeString: string): string => {
+  try {
+    const localDate = parseUTCDateTime(utcDateTimeString);
+    const year = localDate.getFullYear();
+    const month = String(localDate.getMonth() + 1).padStart(2, '0');
+    const day = String(localDate.getDate()).padStart(2, '0');
+    const hours = String(localDate.getHours()).padStart(2, '0');
+    const minutes = String(localDate.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  } catch {
+    return '';
   }
 };
 
@@ -146,6 +145,14 @@ export const toUTCTimeFromLocalInput = (
   }
 };
 
+export const toUTCDateTimeFromLocalInput = (localDateTimeString: string): string => {
+  const localDate = new Date(localDateTimeString);
+  if (Number.isNaN(localDate.getTime())) {
+    throw new Error('Invalid local datetime value');
+  }
+  return localDate.toISOString();
+};
+
 export const createPositionString = (position: number | string | null): string => {
   if (position === null) {
     return '-';
@@ -162,6 +169,9 @@ export const createPositionString = (position: number | string | null): string =
 
 export const formatDate = (dateString: string): string => {
   const parts = dateString.split('-');
+  if (parts.length < 3) {
+    return dateString;
+  }
   return `${parts[2]}/${parts[1]}`;
 };
 

@@ -59,9 +59,8 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
             <tr key={index}>
               <td className={styles.upcomingMatchesTableElement}>{match.home}</td>
               <td className={styles.upcomingMatchesTableElement}>{`${toLocalDateFromUTC(
-                match.match_date,
-                match.match_time_utc
-              )} ${toLocalTimeFromUTC(match.match_date, match.match_time_utc)}`}</td>
+                match.match_datetime_utc
+              )} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}</td>
               <td className={styles.upcomingMatchesTableElement}>{match.away}</td>
             </tr>
           ))}

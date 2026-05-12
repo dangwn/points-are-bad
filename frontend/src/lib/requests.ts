@@ -2,10 +2,20 @@ import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
 
 import type { LeaderboardApiResponse, LeaderboardUser } from '../types/leaderboard';
-import type { Match, MatchWithoutGoals, MatchDaySelection } from '../types/match';
+import type {
+  AllMatchDays,
+  Match,
+  MatchDayMatches,
+  MatchDaySelection,
+  MatchWithoutGoals,
+} from '../types/match';
 import type { PredictionCutoffConfig } from '../types/config';
 import type { LeaderboardPoints } from '../types/points';
-import type { NewPrediction, UserPrediction } from '../types/predictions';
+import type {
+  NewPrediction,
+  UserPrediction,
+  UserPredictionsByMatchDay,
+} from '../types/predictions';
 import type { Token } from '../types/token';
 import type { SessionUser } from '../types/user';
 
@@ -122,6 +132,25 @@ export const getMatchDaySelection = async (): Promise<MatchDaySelection> => {
   return response.json();
 };
 
+export const getAllMatchDays = async (): Promise<AllMatchDays> => {
+  const response: Response = await fetch(`${API_HOST}/match/day/all`);
+  if (!response.ok) {
+    throw new Error('Error fetching all match days');
+  }
+  return response.json();
+};
+
+export const getMatchesByMatchDay = async (matchDay: number): Promise<MatchDayMatches> => {
+  const queryParamsString: string = new URLSearchParams({
+    match_day: String(matchDay),
+  }).toString();
+  const response: Response = await fetch(`${API_HOST}/match/day?${queryParamsString}`);
+  if (!response.ok) {
+    throw new Error('Error fetching matches by match day');
+  }
+  return response.json();
+};
+
 export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => {
   const response: Response = await fetch(`${API_HOST}/prediction/config`);
   if (!response.ok) {
@@ -158,6 +187,26 @@ export const getUserPredictions = async (): Promise<UserPrediction[]> => {
 
   if (!response.ok) {
     throw new Error('Error fetching predictions data');
+  }
+  return response.json();
+};
+
+export const getPredictionsByMatchDay = async (
+  matchDay: number
+): Promise<UserPredictionsByMatchDay> => {
+  const accessToken: string = getAccessToken();
+  const queryParamsString: string = new URLSearchParams({
+    match_day: String(matchDay),
+  }).toString();
+
+  const response = await fetch(`${API_HOST}/prediction/day?${queryParamsString}`, {
+    headers: {
+      Authorization: `${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error('Error fetching predictions by match day');
   }
   return response.json();
 };

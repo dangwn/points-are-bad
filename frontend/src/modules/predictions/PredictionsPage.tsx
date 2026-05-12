@@ -9,12 +9,10 @@ import Error from '../shared/Error';
 import withUser from '../auth/withUser';
 
 import { QUERY_OPTIONS } from '@/lib/constants';
-import { isPredictionEditableUTC } from '@/lib/predictionWindow';
-import { getMatchDaySelection, getPredictionConfig, getUserPredictions } from '@/lib/requests';
+import { getAllMatchDays, getPredictionsByMatchDay } from '@/lib/requests';
 import styles from '@/styles/PredictionsPage.module.css';
-import type { PredictionCutoffConfig } from '@/types/config';
-import type { MatchDaySelection } from '@/types/match';
-import type { UserPrediction } from '@/types/predictions';
+import type { AllMatchDays } from '@/types/match';
+import type { UserPrediction, UserPredictionsByMatchDay } from '@/types/predictions';
 
 interface PredictionsPageProps {
   username: string;
@@ -23,98 +21,144 @@ interface PredictionsPageProps {
 
 const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) => {
   const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
-
-  const { data, isLoading, isError } = useQuery<UserPrediction[]>(
-    'userPredictions',
-    getUserPredictions,
-    QUERY_OPTIONS
-  );
-
-  const {
-    data: matchDaySelection,
-    isLoading: isMatchDaySelectionLoading,
-    isError: isMatchDaySelectionError,
-  } = useQuery<MatchDaySelection>(
-    'predictionsMatchDaySelection',
-    getMatchDaySelection,
-    QUERY_OPTIONS
-  );
+  const [predictionsByDay, setPredictionsByDay] = useState<
+    Record<number, UserPredictionsByMatchDay>
+  >({});
+  const [isPredictionsByDayLoading, setIsPredictionsByDayLoading] = useState<boolean>(false);
+  const [isPredictionsByDayError, setIsPredictionsByDayError] = useState<boolean>(false);
 
   const {
-    data: predictionConfig,
-    isLoading: isPredictionConfigLoading,
-    isError: isPredictionConfigError,
-  } = useQuery<PredictionCutoffConfig>('predictionConfig', getPredictionConfig, QUERY_OPTIONS);
+    data: allMatchDays,
+    isLoading: isAllMatchDaysLoading,
+    isError: isAllMatchDaysError,
+  } = useQuery<AllMatchDays>('predictionsAllMatchDays', getAllMatchDays, QUERY_OPTIONS);
 
   useEffect(() => {
-    if (selectedMatchDay === null && matchDaySelection) {
-      setSelectedMatchDay(matchDaySelection.selected_match_day);
+    if (!allMatchDays) {
+      return;
     }
-  }, [matchDaySelection, selectedMatchDay]);
+
+    const availableMatchDays = [
+      ...allMatchDays.upcoming_matchdays,
+      ...allMatchDays.complete_matchdays,
+    ].filter((value, index, self) => self.indexOf(value) === index);
+
+    if (availableMatchDays.length === 0) {
+      if (selectedMatchDay !== null) {
+        setSelectedMatchDay(null);
+      }
+      return;
+    }
+
+    if (selectedMatchDay === null || !availableMatchDays.includes(selectedMatchDay)) {
+      if (allMatchDays.upcoming_matchdays.length > 0) {
+        setSelectedMatchDay(allMatchDays.upcoming_matchdays[0]);
+      } else {
+        setSelectedMatchDay(availableMatchDays[0]);
+      }
+    }
+  }, [allMatchDays, selectedMatchDay]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchPredictions = async () => {
+      if (selectedMatchDay === null || predictionsByDay[selectedMatchDay]) {
+        return;
+      }
+
+      setIsPredictionsByDayLoading(true);
+      setIsPredictionsByDayError(false);
+      try {
+        const payload = await getPredictionsByMatchDay(selectedMatchDay);
+        if (!cancelled) {
+          setPredictionsByDay((prev) => ({
+            ...prev,
+            [selectedMatchDay]: payload,
+          }));
+        }
+      } catch {
+        if (!cancelled) {
+          setIsPredictionsByDayError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsPredictionsByDayLoading(false);
+        }
+      }
+    };
+
+    fetchPredictions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMatchDay, predictionsByDay]);
 
   const availableMatchDays: number[] = useMemo(() => {
-    const all = [
-      matchDaySelection?.current_match_day ?? null,
-      matchDaySelection?.next_match_day ?? null,
-      selectedMatchDay,
-    ].filter((v): v is number => v !== null);
-    return Array.from(new Set(all)).sort((a, b) => a - b);
-  }, [matchDaySelection?.current_match_day, matchDaySelection?.next_match_day, selectedMatchDay]);
+    if (!allMatchDays) {
+      return [];
+    }
 
-  if (isLoading || isMatchDaySelectionLoading || isPredictionConfigLoading) {
+    const values = [...allMatchDays.complete_matchdays, ...allMatchDays.upcoming_matchdays];
+    return Array.from(new Set(values)).sort((a, b) => a - b);
+  }, [allMatchDays]);
+
+  if (isAllMatchDaysLoading || isPredictionsByDayLoading) {
     return <Loading />;
   }
 
-  if (isError || isMatchDaySelectionError || isPredictionConfigError) {
+  if (isAllMatchDaysError || isPredictionsByDayError) {
     return <Error />;
   }
 
-  const cutoffTimeUTC: string = predictionConfig?.prediction_cutoff_time_utc || '00:00';
-  const nowUTC: Date = new Date();
+  const selectedPredictions: UserPredictionsByMatchDay | null =
+    selectedMatchDay === null ? null : predictionsByDay[selectedMatchDay] || null;
 
-  const upcomingPredictions: UserPrediction[] =
-    data
-      ?.filter((pred) => isPredictionEditableUTC(pred.match, cutoffTimeUTC, nowUTC))
-      .filter((pred) => selectedMatchDay !== null && pred.match.match_day === selectedMatchDay) ||
-    [];
-  const previousPredictions: UserPrediction[] =
-    data?.filter((pred) => !isPredictionEditableUTC(pred.match, cutoffTimeUTC, nowUTC)) || [];
+  const upcomingPredictions: UserPrediction[] = selectedPredictions?.upcoming_predictions || [];
+  const previousPredictions: UserPrediction[] = selectedPredictions?.completed_predictions || [];
+  const matchDayFilterControl = (
+    <div className={styles.matchDayFilterRow}>
+      <select
+        id="predictionsMatchDayFilter"
+        className={styles.matchDayFilterSelect}
+        value={selectedMatchDay ?? ''}
+        disabled={availableMatchDays.length === 0}
+        onChange={(e) => {
+          const nextValue = e.target.value;
+          setSelectedMatchDay(nextValue === '' ? null : Number(nextValue));
+        }}
+      >
+        {availableMatchDays.length === 0 && <option value="">No matchdays found</option>}
+        {availableMatchDays.map((matchDay) => (
+          <option key={matchDay} value={matchDay}>
+            Match Day {matchDay}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 
   return (
     <div>
       <Header isAdmin={isAdmin} />
       {upcomingPredictions.length > 0 && (
-        <PredictionsTable
-          predictions={upcomingPredictions}
-          filterControl={
-            <div className={styles.matchDayFilterRow}>
-              <select
-                id="predictionsMatchDayFilter"
-                className={styles.matchDayFilterSelect}
-                value={selectedMatchDay ?? ''}
-                disabled={availableMatchDays.length === 0}
-                onChange={(e) => {
-                  const nextValue = e.target.value;
-                  setSelectedMatchDay(nextValue === '' ? null : Number(nextValue));
-                }}
-              >
-                {availableMatchDays.length === 0 && <option value="">No matchdays found</option>}
-                {availableMatchDays.map((matchDay) => (
-                  <option key={matchDay} value={matchDay}>
-                    Match Day {matchDay}
-                  </option>
-                ))}
-              </select>
-            </div>
-          }
-        />
+        <PredictionsTable predictions={upcomingPredictions} filterControl={matchDayFilterControl} />
       )}
       {selectedMatchDay !== null && upcomingPredictions.length === 0 && (
-        <div className={styles.emptyPredictions}>
-          No upcoming predictions for match day {selectedMatchDay}.
+        <div className={styles.container}>
+          <div className={styles.tableTitle}>Predictions</div>
+          {matchDayFilterControl}
+          <div className={styles.emptyPredictions}>
+            No upcoming predictions for match day {selectedMatchDay}.
+          </div>
         </div>
       )}
-      <ResultsTable predictions={previousPredictions.toReversed()} />
+      <ResultsTable
+        predictions={previousPredictions
+          .slice()
+          .sort((a, b) => b.match.match_datetime_utc.localeCompare(a.match.match_datetime_utc))}
+      />
     </div>
   );
 };

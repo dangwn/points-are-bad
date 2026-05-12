@@ -55,7 +55,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterC
     }
   });
 
-  const handlePredictionsChange = (predictionId: number, goals: number | null, isHome: boolean) => {
+  const handlePredictionsChange = (predictionId: string, goals: number | null, isHome: boolean) => {
     const newPredictions: UserPrediction[] = [...predictionsData];
     const predictionIndex: number = newPredictions.findIndex(
       (pred) => pred.prediction_id === predictionId
@@ -83,8 +83,8 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterC
           </tr>
         </thead>
         <tbody>
-          {predictionsData.map((prediction, index) => (
-            <tr key={index}>
+          {predictionsData.map((prediction) => (
+            <tr key={prediction.prediction_id}>
               <td className={styles.tableElement}>{prediction.match.home}</td>
               {isEditing ? (
                 <input
@@ -111,12 +111,8 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterC
                 </td>
               )}
               <td className={styles.tableElement}>{`${toLocalDateFromUTC(
-                prediction.match.match_date,
-                prediction.match.match_time_utc
-              )} ${toLocalTimeFromUTC(
-                prediction.match.match_date,
-                prediction.match.match_time_utc
-              )}`}</td>
+                prediction.match.match_datetime_utc
+              )} ${toLocalTimeFromUTC(prediction.match.match_datetime_utc)}`}</td>
               {isEditing ? (
                 <input
                   className={styles.tableInput}
