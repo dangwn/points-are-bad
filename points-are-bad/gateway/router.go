@@ -42,5 +42,10 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
 	router.AddHandler("PUT", "/admin/matches/cutoff", updatePredictionCutoffTimeHandler)
 
+	router.AddHandler("GET", "/admin/teams", getTeamsHandler)
+	router.AddHandler("POST", "/admin/teams", createTeamHandler)
+	router.AddHandler("PUT", "/admin/teams", updateTeamHandler)
+	router.AddHandler("DELETE", "/admin/teams", deleteTeamHandler)
+
 	return router
 }

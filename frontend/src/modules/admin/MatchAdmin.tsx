@@ -3,9 +3,11 @@ import { useQuery } from 'react-query';
 
 import Loading from '../shared/Loading';
 import ErrorComponent from '../shared/Error';
+import TeamSearchDropdown from './TeamSearchDropdown';
 import {
   createMatch,
   deleteMatch,
+  getAllTeams,
   getFullMatchesByMatchDay,
   getPredictionConfig,
   updatePredictionCutoffTime,
@@ -25,6 +27,7 @@ import { getAllMatchDays } from '@/lib/requests';
 import styles from '@/styles/admin/MatchAdmin.module.css';
 import type { PredictionCutoffConfig } from '@/types/config';
 import type { AllMatchDays, MatchWithId } from '@/types/match';
+import type { Team } from '@/types/team';
 
 interface MatchAdminProps {}
 
@@ -107,6 +110,8 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     isLoading: isPredictionConfigLoading,
     isError: isPredictionConfigError,
   } = useQuery<PredictionCutoffConfig>('predictionConfig', getPredictionConfig, QUERY_OPTIONS);
+
+  const { data: teams } = useQuery<Team[]>('adminTeams', getAllTeams, QUERY_OPTIONS);
 
   useEffect(() => {
     if (!allMatchDays) {
@@ -507,14 +512,13 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Edit Match</h3>
             <div className={styles.formGrid}>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Home"
+              <TeamSearchDropdown
+                teams={teams || []}
                 value={selectedMatchForm.home}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) => (prev ? { ...prev, home: e.target.value } : null))
+                onChange={(name) =>
+                  setSelectedMatchForm((prev) => (prev ? { ...prev, home: name } : null))
                 }
+                placeholder="Home"
               />
               <input
                 className={styles.input}
@@ -562,14 +566,13 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                   )
                 }
               />
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Away"
+              <TeamSearchDropdown
+                teams={teams || []}
                 value={selectedMatchForm.away}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) => (prev ? { ...prev, away: e.target.value } : null))
+                onChange={(name) =>
+                  setSelectedMatchForm((prev) => (prev ? { ...prev, away: name } : null))
                 }
+                placeholder="Away"
               />
             </div>
 
@@ -595,12 +598,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Create Match</h3>
             <div className={styles.formGrid}>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Home"
+              <TeamSearchDropdown
+                teams={teams || []}
                 value={newMatchForm.home}
-                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, home: e.target.value }))}
+                onChange={(name) => setNewMatchForm((prev) => ({ ...prev, home: name }))}
+                placeholder="Home"
               />
               <input
                 className={styles.input}
@@ -626,12 +628,11 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                   }))
                 }
               />
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Away"
+              <TeamSearchDropdown
+                teams={teams || []}
                 value={newMatchForm.away}
-                onChange={(e) => setNewMatchForm((prev) => ({ ...prev, away: e.target.value }))}
+                onChange={(name) => setNewMatchForm((prev) => ({ ...prev, away: name }))}
+                placeholder="Away"
               />
             </div>
 

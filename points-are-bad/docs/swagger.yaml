@@ -129,6 +129,15 @@ definitions:
       match_day:
         type: integer
     type: object
+  schema.NewTeam:
+    properties:
+      atk_strength:
+        type: number
+      def_strength:
+        type: number
+      team_name:
+        type: string
+    type: object
   schema.PhoneNumber:
     properties:
       phone_number:
@@ -149,6 +158,17 @@ definitions:
         type: integer
       position:
         type: integer
+    type: object
+  schema.Team:
+    properties:
+      atk_strength:
+        type: number
+      def_strength:
+        type: number
+      team_id:
+        type: string
+      team_name:
+        type: string
     type: object
   schema.Token:
     properties:
@@ -239,6 +259,127 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Update prediction cutoff time
+      tags:
+      - admin
+  /admin/teams:
+    delete:
+      parameters:
+      - description: Team ID
+        in: query
+        name: team_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Delete team
+      tags:
+      - admin
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.Team'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get all teams
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: New team payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.NewTeam'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/schema.Team'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Create team
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Team update payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.Team'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.Team'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update team
       tags:
       - admin
   /admin/users:

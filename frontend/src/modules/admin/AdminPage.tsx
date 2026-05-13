@@ -4,6 +4,7 @@ import { useQuery } from 'react-query';
 
 import withUser from '../auth/withUser';
 import MatchAdmin from './MatchAdmin';
+import TeamAdmin from './TeamAdmin';
 import UserAdmin from './UserAdmin';
 import Error from '../shared/Error';
 import Loading from '../shared/Loading';
@@ -57,6 +58,7 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
         <NavigationButton text="PAB Home" onClick={() => router.push('/')} />
         <NavigationButton text="Users" onClick={() => setAdminState('user')} />
         <NavigationButton text="Matches" onClick={() => setAdminState('match')} />
+        <NavigationButton text="Teams" onClick={() => setAdminState('team')} />
         <button
           className={styles.navButton}
           onClick={async () => {
@@ -73,6 +75,7 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
         </button>
       </div>
       {adminState === 'match' && <MatchAdmin />}
+      {adminState === 'team' && <TeamAdmin />}
       {adminState === 'user' && <UserAdmin />}
       {showPointsUpdated && <div className={styles.toast}>Points have been recalculated.</div>}
     </div>

@@ -32,6 +32,7 @@ class TestContext:
     created_match_id: str | None = None
     created_match_day_id: str | None = None
     created_match_day: int | None = None
+    created_team_id: str | None = None
 
 
 TestFn = Callable[[TestContext], None]
@@ -1007,6 +1008,195 @@ def test_match_delete(ctx: TestContext) -> None:
         expect_status(valid, 204, "DELETE /match valid delete")
 
 
+def test_admin_teams_get(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams"
+
+    unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(unauthorized, 401, "GET /admin/teams no auth")
+
+    valid = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(valid, 200, "GET /admin/teams valid auth")
+
+    try:
+        teams = valid.json()
+    except ValueError as exc:
+        raise TestFailure(
+            f"GET /admin/teams valid auth: response body is not valid JSON: {valid.text!r}"
+        ) from exc
+
+    if not isinstance(teams, list):
+        raise TestFailure("GET /admin/teams valid auth: expected JSON array")
+
+
+def test_admin_teams_create(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams"
+    team_name = f"TestTeam-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.post(
+        url,
+        json={"team_name": team_name, "atk_strength": 1.5, "def_strength": 0.8},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "POST /admin/teams no auth")
+
+    malformed = ctx.session.post(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, 400, "POST /admin/teams malformed JSON")
+
+    empty_name = ctx.session.post(
+        url,
+        json={"team_name": "", "atk_strength": 1.0, "def_strength": 1.0},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(empty_name, 400, "POST /admin/teams empty team_name")
+
+    created = ctx.session.post(
+        url,
+        json={"team_name": team_name, "atk_strength": 1.5, "def_strength": 0.8},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(created, 201, "POST /admin/teams valid create")
+
+    body = expect_json_object(created, "POST /admin/teams valid create")
+    team_id = body.get("team_id")
+    if not isinstance(team_id, str) or not team_id:
+        raise TestFailure("POST /admin/teams valid create: missing team_id")
+    if body.get("team_name") != team_name:
+        raise TestFailure("POST /admin/teams valid create: team_name mismatch")
+    if body.get("atk_strength") != 1.5:
+        raise TestFailure("POST /admin/teams valid create: atk_strength mismatch")
+    if body.get("def_strength") != 0.8:
+        raise TestFailure("POST /admin/teams valid create: def_strength mismatch")
+
+    ctx.created_team_id = team_id
+
+    get_after = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(get_after, 200, "GET /admin/teams after create")
+    teams_after = get_after.json()
+    if not any(
+        isinstance(t, dict) and t.get("team_id") == team_id for t in teams_after
+    ):
+        raise TestFailure("GET /admin/teams after create: created team not in list")
+
+
+def test_admin_teams_update(ctx: TestContext) -> None:
+    if not ctx.created_team_id:
+        raise TestFailure("PUT /admin/teams: created team_id missing")
+
+    url = f"{ctx.base_url}/admin/teams"
+    updated_name = f"Updated-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": updated_name,
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "PUT /admin/teams no auth")
+
+    malformed = ctx.session.put(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, 400, "PUT /admin/teams malformed JSON")
+
+    missing_id = ctx.session.put(
+        url,
+        json={"team_id": "", "team_name": updated_name, "atk_strength": 2.0, "def_strength": 1.2},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(missing_id, 400, "PUT /admin/teams missing team_id")
+
+    missing_name = ctx.session.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": "",
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(missing_name, 400, "PUT /admin/teams missing team_name")
+
+    updated = ctx.session.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": updated_name,
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(updated, 200, "PUT /admin/teams valid update")
+
+    body = expect_json_object(updated, "PUT /admin/teams valid update")
+    if body.get("team_name") != updated_name:
+        raise TestFailure("PUT /admin/teams valid update: team_name not updated")
+    if body.get("atk_strength") != 2.0:
+        raise TestFailure("PUT /admin/teams valid update: atk_strength not updated")
+    if body.get("def_strength") != 1.2:
+        raise TestFailure("PUT /admin/teams valid update: def_strength not updated")
+
+
+def test_admin_teams_delete(ctx: TestContext) -> None:
+    if not ctx.created_team_id:
+        raise TestFailure("DELETE /admin/teams: created team_id missing")
+
+    url = f"{ctx.base_url}/admin/teams"
+
+    unauthorized = requests.delete(
+        url, params={"team_id": ctx.created_team_id}, timeout=ctx.timeout_seconds
+    )
+    expect_status(unauthorized, 401, "DELETE /admin/teams no auth")
+
+    missing_id = ctx.session.delete(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(missing_id, 400, "DELETE /admin/teams missing team_id")
+
+    valid = ctx.session.delete(
+        url,
+        params={"team_id": ctx.created_team_id},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "DELETE /admin/teams valid delete")
+
+    get_after = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(get_after, 200, "GET /admin/teams after delete")
+    teams_after = get_after.json()
+    if any(
+        isinstance(t, dict) and t.get("team_id") == ctx.created_team_id
+        for t in teams_after
+    ):
+        raise TestFailure("DELETE /admin/teams: team still present after deletion")
+
+    ctx.created_team_id = None
+
+
 def test_auth_logout(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/logout"
 
@@ -1092,6 +1282,10 @@ def main() -> int:
         ("prediction_day_get", test_prediction_day_get),
         ("prediction_update", test_prediction_update),
         ("match_delete", test_match_delete),
+        ("admin_teams_get", test_admin_teams_get),
+        ("admin_teams_create", test_admin_teams_create),
+        ("admin_teams_update", test_admin_teams_update),
+        ("admin_teams_delete", test_admin_teams_delete),
         ("auth_logout", test_auth_logout),
         ("system_healthz", test_system_healthz),
         ("system_config", test_system_config),

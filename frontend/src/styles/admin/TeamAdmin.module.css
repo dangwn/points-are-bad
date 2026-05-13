@@ -1,0 +1,196 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px 20px;
+}
+
+.tableTitle {
+  color: var(--text-color);
+  margin: 8px 0 16px;
+  font-size: 2em;
+}
+
+.createRow {
+  width: min(1100px, 95%);
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.searchInput {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+}
+
+.filtersRow {
+  width: min(1100px, 95%);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.filterField {
+  flex: 1;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.tableWrapper {
+  width: min(1100px, 95%);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.tableHead {
+  color: var(--text-color);
+  font-weight: 700;
+  padding: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tableElement {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-color);
+}
+
+.button {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+  padding: 9px 12px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.button:hover {
+  background-color: var(--primary-hover-color);
+}
+
+.errorText {
+  color: #ff8f8f;
+  font-weight: 600;
+  margin: 2px 0 8px;
+}
+
+.empty {
+  color: var(--text-color);
+  margin-top: 10px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(100dvh - 12px - env(safe-area-inset-bottom));
+  transform: translate(-50%, -100%);
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 0.95em;
+  font-weight: 600;
+  z-index: 1000;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+}
+
+.modal {
+  width: min(520px, 94vw);
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal * {
+  background-color: transparent;
+}
+
+.modalTitle {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+}
+
+.modalActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.modal .button {
+  border: 1px solid #ffffff;
+}
+
+@media (max-width: 768px) {
+  .filtersRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filterField {
+    max-width: 100%;
+  }
+
+  .searchInput {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -53,3 +53,11 @@ CREATE TABLE predictions (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (match_id) REFERENCES matches(match_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+
+CREATE TABLE teams (
+    team_id VARCHAR(36) PRIMARY KEY,
+    team_name VARCHAR(64) UNIQUE NOT NULL,
+    atk_strength DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK (atk_strength >= 0),
+    def_strength DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK (def_strength >= 0)
+);

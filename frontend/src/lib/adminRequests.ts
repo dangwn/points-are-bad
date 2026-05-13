@@ -1,5 +1,6 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
 import type { PredictionCutoffConfig } from '../types/config';
+import type { Team, NewTeam } from '../types/team';
 import type { AdminCreateUserPayload, AdminUser, AdminUsersApiResponse } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
@@ -266,4 +267,77 @@ export const updatePredictionCutoffTime = async (
   }
 
   return response.json();
+};
+
+export const getAllTeams = async (): Promise<Team[]> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Error fetching teams');
+  }
+
+  return response.json();
+};
+
+export const createTeam = async (team: NewTeam): Promise<Team> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(team),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not create team');
+  }
+
+  return response.json();
+};
+
+export const updateTeam = async (team: Team): Promise<Team> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(team),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not update team');
+  }
+
+  return response.json();
+};
+
+export const deleteTeam = async (teamId: string): Promise<void> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams?team_id=${teamId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: '*/*',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not delete team');
+  }
 };
