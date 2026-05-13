@@ -1197,6 +1197,68 @@ def test_admin_teams_delete(ctx: TestContext) -> None:
     ctx.created_team_id = None
 
 
+def test_admin_teams_upload(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams/upload"
+
+    unauthorized = requests.post(url, timeout=ctx.timeout_seconds)
+    expect_status(unauthorized, 401, "POST /admin/teams/upload no auth")
+
+    no_file = ctx.session.post(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(no_file, 400, "POST /admin/teams/upload no file")
+
+    bad_csv = "wrong,header\nfoo,1.0\n"
+    bad_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", bad_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(bad_resp, 400, "POST /admin/teams/upload bad header")
+
+    empty_csv = "team_name,atk_strength,def_strength\n"
+    empty_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", empty_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(empty_resp, 400, "POST /admin/teams/upload empty CSV")
+
+    team_name = f"CSVTeam-{uuid.uuid4().hex[:8]}"
+    valid_csv = f"team_name,atk_strength,def_strength\n{team_name},1.3,0.9\n"
+    valid_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", valid_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid_resp, 200, "POST /admin/teams/upload valid")
+
+    body = expect_json_object(valid_resp, "POST /admin/teams/upload valid")
+    if body.get("upserted", 0) < 1:
+        raise TestFailure("POST /admin/teams/upload valid: expected upserted >= 1")
+
+    get_resp = ctx.session.get(
+        f"{ctx.base_url}/admin/teams",
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    teams = get_resp.json()
+    if not any(t.get("team_name") == team_name for t in teams):
+        raise TestFailure("POST /admin/teams/upload: team not found after upload")
+
+    uploaded_team = next(t for t in teams if t.get("team_name") == team_name)
+    cleanup = ctx.session.delete(
+        f"{ctx.base_url}/admin/teams",
+        params={"team_id": uploaded_team["team_id"]},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(cleanup, 200, "DELETE /admin/teams upload cleanup")
+
+
 def test_auth_logout(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/logout"
 
@@ -1286,6 +1348,7 @@ def main() -> int:
         ("admin_teams_create", test_admin_teams_create),
         ("admin_teams_update", test_admin_teams_update),
         ("admin_teams_delete", test_admin_teams_delete),
+        ("admin_teams_upload", test_admin_teams_upload),
         ("auth_logout", test_auth_logout),
         ("system_healthz", test_system_healthz),
         ("system_config", test_system_config),

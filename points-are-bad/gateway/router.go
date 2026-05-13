@@ -46,6 +46,7 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("POST", "/admin/teams", createTeamHandler)
 	router.AddHandler("PUT", "/admin/teams", updateTeamHandler)
 	router.AddHandler("DELETE", "/admin/teams", deleteTeamHandler)
+	router.AddHandler("POST", "/admin/teams/upload", uploadTeamsHandler)
 
 	return router
 }

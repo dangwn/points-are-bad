@@ -6,6 +6,7 @@ import (
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/google/uuid"
+	"gorm.io/gorm/clause"
 )
 
 // CreateTeam inserts a new team and returns it.
@@ -70,4 +71,20 @@ func (d *Driver) DeleteTeamByID(ctx context.Context, id string) error {
 		return errors.New("no team found with given id")
 	}
 	return nil
+}
+
+// UpsertTeams creates or updates teams by name.
+func (d *Driver) UpsertTeams(ctx context.Context, teams []s.Team) (int64, error) {
+	if len(teams) == 0 {
+		return 0, nil
+	}
+
+	result := d.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "team_name"}},
+		DoUpdates: clause.AssignmentColumns([]string{"atk_strength", "def_strength"}),
+	}).Create(&teams)
+	if result.Error != nil {
+		return 0, result.Error
+	}
+	return result.RowsAffected, nil
 }

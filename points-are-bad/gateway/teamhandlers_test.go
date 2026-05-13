@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -163,6 +164,123 @@ func TestDeleteTeamHandler_MissingTeamID(t *testing.T) {
 	p := newTestPlatform()
 	deleteTeamHandler(p, c)
 
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
+	}
+}
+
+func TestUploadTeamsHandler_Unauthorized(t *testing.T) {
+	tests := []struct {
+		name  string
+		token string
+	}{
+		{"no token", ""},
+		{"non-admin token", makeTestToken(false)},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", nil)
+			if tc.token != "" {
+				c.Request.Header.Set("Authorization", tc.token)
+			}
+
+			p := newTestPlatform()
+			uploadTeamsHandler(p, c)
+
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
+			}
+		})
+	}
+}
+
+func TestUploadTeamsHandler_NoFile(t *testing.T) {
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	_ = writer.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
+	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	c.Request.Header.Set("Authorization", makeTestToken(true))
+
+	p := newTestPlatform()
+	uploadTeamsHandler(p, c)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
+	}
+}
+
+func TestUploadTeamsHandler_InvalidCSVHeader(t *testing.T) {
+	csvContent := "wrong,header,columns\nfoo,1.0,2.0\n"
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, _ := writer.CreateFormFile("file", "teams.csv")
+	_, _ = part.Write([]byte(csvContent))
+	_ = writer.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
+	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	c.Request.Header.Set("Authorization", makeTestToken(true))
+
+	p := newTestPlatform()
+	uploadTeamsHandler(p, c)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
+	}
+}
+
+func TestUploadTeamsHandler_EmptyCSV(t *testing.T) {
+	csvContent := "team_name,atk_strength,def_strength\n"
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, _ := writer.CreateFormFile("file", "teams.csv")
+	_, _ = part.Write([]byte(csvContent))
+	_ = writer.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
+	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	c.Request.Header.Set("Authorization", makeTestToken(true))
+
+	p := newTestPlatform()
+	uploadTeamsHandler(p, c)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
+	}
+}
+
+func TestUploadTeamsHandler_InvalidRows(t *testing.T) {
+	csvContent := "team_name,atk_strength,def_strength\n,1.0,2.0\nTeam,-1.0,2.0\n"
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, _ := writer.CreateFormFile("file", "teams.csv")
+	_, _ = part.Write([]byte(csvContent))
+	_ = writer.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
+	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	c.Request.Header.Set("Authorization", makeTestToken(true))
+
+	p := newTestPlatform()
+	uploadTeamsHandler(p, c)
+
+	// All rows invalid -> 400
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
 	}

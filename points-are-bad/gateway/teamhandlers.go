@@ -1,11 +1,16 @@
 package gateway
 
 import (
+	"encoding/csv"
+	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // getTeamsHandler returns all teams ordered by name.
@@ -147,4 +152,110 @@ func deleteTeamHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "team deleted"})
+}
+
+// uploadTeamsHandler accepts a CSV file and upserts teams.
+// @Summary Upload teams CSV
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept multipart/form-data
+// @Produce json
+// @Param file formData file true "CSV file"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 500 {string} string
+// @Router /admin/teams/upload [post]
+func uploadTeamsHandler(p *platform.PABApi, c *gin.Context) {
+	if !IsCurrentUserAdmin(c) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	file, err := c.FormFile("file")
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	f, err := file.Open()
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+	defer f.Close()
+
+	reader := csv.NewReader(f)
+
+	header, err := reader.Read()
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	if len(header) != 3 || header[0] != "team_name" || header[1] != "atk_strength" || header[2] != "def_strength" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid CSV header: expected team_name,atk_strength,def_strength"})
+		return
+	}
+
+	var validTeams []schema.Team
+	var parseErrors []string
+
+	for lineNum := 2; ; lineNum++ {
+		record, err := reader.Read()
+		if err != nil {
+			break
+		}
+
+		if len(record) != 3 {
+			parseErrors = append(parseErrors, fmt.Sprintf("line %d: expected 3 columns", lineNum))
+			continue
+		}
+
+		teamName := strings.TrimSpace(record[0])
+		if teamName == "" || len(teamName) > 64 {
+			parseErrors = append(parseErrors, fmt.Sprintf("line %d: invalid team_name", lineNum))
+			continue
+		}
+
+		atk, err := strconv.ParseFloat(strings.TrimSpace(record[1]), 64)
+		if err != nil || atk < 0 {
+			parseErrors = append(parseErrors, fmt.Sprintf("line %d: invalid atk_strength", lineNum))
+			continue
+		}
+
+		def, err := strconv.ParseFloat(strings.TrimSpace(record[2]), 64)
+		if err != nil || def < 0 {
+			parseErrors = append(parseErrors, fmt.Sprintf("line %d: invalid def_strength", lineNum))
+			continue
+		}
+
+		validTeams = append(validTeams, schema.Team{
+			Id:          uuid.NewString(),
+			TeamName:    teamName,
+			AtkStrength: atk,
+			DefStrength: def,
+		})
+	}
+
+	if len(validTeams) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "no valid rows in CSV", "errors": parseErrors})
+		return
+	}
+
+	upserted, err := p.Driver.UpsertTeams(c.Request.Context(), validTeams)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"upserted": upserted,
+		"skipped":  len(parseErrors),
+		"errors":   parseErrors,
+	})
 }

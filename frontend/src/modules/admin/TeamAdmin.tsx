@@ -1,9 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from 'react-query';
 
 import Loading from '../shared/Loading';
 import ErrorComponent from '../shared/Error';
-import { createTeam, deleteTeam, getAllTeams, updateTeam } from '@/lib/adminRequests';
+import {
+  createTeam,
+  deleteTeam,
+  getAllTeams,
+  updateTeam,
+  uploadTeamsCSV,
+} from '@/lib/adminRequests';
 import { QUERY_OPTIONS } from '@/lib/constants';
 import styles from '@/styles/admin/TeamAdmin.module.css';
 import type { Team, NewTeam } from '@/types/team';
@@ -46,6 +52,8 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
   });
   const [message, setMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [isUploading, setIsUploading] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     data: teams,
@@ -187,6 +195,27 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
     }
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const result = await uploadTeamsCSV(file);
+      await queryClient.invalidateQueries('adminTeams');
+      showToast(`Uploaded: ${result.upserted} teams processed, ${result.skipped} skipped`);
+    } catch {
+      showToast('Failed to upload CSV');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleCreateTeam = async () => {
     if (!newTeamForm.team_name.trim()) {
       setErrorMessage('Please fill all required fields.');
@@ -244,6 +273,20 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
         >
           Create Team
         </button>
+        <button
+          className={styles.button}
+          disabled={isUploading}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {isUploading ? 'Uploading...' : 'Upload CSV'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv"
+          style={{ display: 'none' }}
+          onChange={handleFileUpload}
+        />
       </div>
 
       <div className={styles.filtersRow}>

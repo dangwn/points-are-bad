@@ -30,7 +30,7 @@ const TeamSearchDropdown: React.FC<TeamSearchDropdownProps> = ({
   }, []);
 
   const filteredTeams = teams.filter((team) =>
-    team.team_name.toLowerCase().includes(value.toLowerCase()),
+    team.team_name.toLowerCase().includes(value.toLowerCase())
   );
 
   useEffect(() => {
@@ -61,14 +61,10 @@ const TeamSearchDropdown: React.FC<TeamSearchDropdownProps> = ({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setHighlightedIndex((prev) =>
-        prev < filteredTeams.length - 1 ? prev + 1 : 0,
-      );
+      setHighlightedIndex((prev) => (prev < filteredTeams.length - 1 ? prev + 1 : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlightedIndex((prev) =>
-        prev > 0 ? prev - 1 : filteredTeams.length - 1,
-      );
+      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : filteredTeams.length - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (highlightedIndex >= 0 && highlightedIndex < filteredTeams.length) {
@@ -110,7 +106,9 @@ const TeamSearchDropdown: React.FC<TeamSearchDropdownProps> = ({
           {filteredTeams.map((team, index) => (
             <div
               key={team.team_id}
-              className={`${styles.dropdownItem}${index === highlightedIndex ? ` ${styles.highlighted}` : ''}`}
+              className={`${styles.dropdownItem}${
+                index === highlightedIndex ? ` ${styles.highlighted}` : ''
+              }`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleSelect(team.team_name)}
               onMouseEnter={() => setHighlightedIndex(index)}

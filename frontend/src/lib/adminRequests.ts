@@ -341,3 +341,27 @@ export const deleteTeam = async (teamId: string): Promise<void> => {
     throw new Error('Could not delete team');
   }
 };
+
+export const uploadTeamsCSV = async (
+  file: File
+): Promise<{ upserted: number; skipped: number; errors: string[] }> => {
+  const accessToken: string = getAccessToken();
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response: Response = await fetch(`${API_HOST}/admin/teams/upload`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    body: formData,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not upload teams CSV');
+  }
+
+  return response.json();
+};
