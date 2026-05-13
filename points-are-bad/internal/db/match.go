@@ -20,6 +20,7 @@ func (d *Driver) CreateMatch(ctx context.Context, m s.MatchInfo) (*s.Match, erro
 		Home:             m.Home,
 		Away:             m.Away,
 		MatchDay:         m.MatchDay,
+		CanHavePenalties: m.CanHavePenalties,
 	}
 
 	if result := d.db.WithContext(ctx).Create(match); result.Error != nil {

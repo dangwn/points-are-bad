@@ -72,6 +72,36 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
             <strong>{NULL_PREDICTION_PENALTY}</strong> points for that match.
           </p>
 
+          <h2 className={styles.heading}>Penalty Predictions</h2>
+          <p className={styles.bodyText}>
+            Some matches (e.g. knockout rounds) may go to penalties. When a match is marked as
+            eligible for penalties, you will see a checkbox in your predictions.
+          </p>
+          <ul className={styles.list}>
+            <li>Tick the box if you think the match will go to penalties.</li>
+            <li>
+              If your penalty prediction is wrong, you receive <strong>+1 point</strong> on top of
+              your score prediction points.
+            </li>
+            <li>
+              A prediction is only counted as a <strong>correct score</strong> (0 points) if you
+              also get the penalty prediction right.
+            </li>
+          </ul>
+
+          <h3 className={styles.subHeading}>Example</h3>
+          <p className={styles.bodyText}>
+            You predict <strong>1-1</strong> with penalties. The match ends <strong>1-1</strong> but
+            without penalties.
+          </p>
+          <ul className={styles.list}>
+            <li>Score gap: 0 points</li>
+            <li>Penalty prediction wrong: +1 point</li>
+            <li>
+              Total: <strong>1 point</strong> (not a correct score)
+            </li>
+          </ul>
+
           <h2 className={styles.heading}>Leaderboard Ordering</h2>
           <p className={styles.bodyText}>
             If players are close, the leaderboard is sorted using these tiebreakers in order:

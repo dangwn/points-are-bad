@@ -3,6 +3,7 @@ export type MatchWithoutGoals = {
   match_day: number;
   home: string;
   away: string;
+  can_have_penalties: boolean;
 };
 
 export type MatchDaySelection = {
@@ -24,6 +25,7 @@ export type MatchDayMatches = {
 export type Match = MatchWithoutGoals & {
   home_goals: number | null;
   away_goals: number | null;
+  penalties: boolean | null;
 };
 
 export type MatchWithId = Match & {

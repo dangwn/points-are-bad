@@ -38,7 +38,9 @@ CREATE TABLE matches (
     home VARCHAR(64) NOT NULL,
     away VARCHAR(64) NOT NULL,
     home_goals INTEGER DEFAULT NULL,
-    away_goals INTEGER DEFAULT NULL
+    away_goals INTEGER DEFAULT NULL,
+    can_have_penalties BOOLEAN NOT NULL DEFAULT FALSE,
+    penalties BOOLEAN DEFAULT NULL
 );
 
 CREATE INDEX idx_matches_match_datetime_utc ON matches (match_datetime_utc);
@@ -48,6 +50,7 @@ CREATE TABLE predictions (
     prediction_id VARCHAR(36) PRIMARY KEY,
     home_goals INTEGER DEFAULT NULL,
     away_goals INTEGER DEFAULT NULL,
+    penalties BOOLEAN DEFAULT NULL,
     user_id VARCHAR(36),
     match_id VARCHAR(36),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,

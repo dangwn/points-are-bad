@@ -7,7 +7,7 @@
     padding: 20px;
     border-radius: 10px;
     margin: 0 auto;
-    max-width: 80%;
+    max-width: 600px;
     font-family: 'inter';
   }
 
@@ -52,7 +52,6 @@
     font-weight: bold;
     padding: 10px;
     text-align: center;
-    width: calc(100% / 5);
     font-size: clamp(1.1em, 2vw, 1.6em);
   }
 
@@ -60,7 +59,6 @@
     padding: 10px;
     text-align: center;
     font-size: clamp(0.8em, 2vw, 1.2em);
-    width: calc(100% / 5);
   }
 
   .tableInput {
@@ -115,3 +113,20 @@
     border-style: solid;
     color: #93939366;
   }
+
+.penaltyCorrect {
+  color: var(--muted-text-color);
+  font-size: 0.75em;
+}
+
+.penaltyWrong {
+  color: #ab0000;
+  font-size: 0.75em;
+}
+
+.penaltyCheckbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--primary-color);
+}

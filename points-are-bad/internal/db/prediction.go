@@ -4,7 +4,6 @@ import (
 	"context"
 
 	s "github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
-	"gorm.io/gorm"
 )
 
 var predictionModel s.Prediction
@@ -30,21 +29,17 @@ func (d *Driver) GetUserPredictionsByIDAndMatchDay(ctx context.Context, userID s
 
 // UpdateUserPredictions saves prediction goal values for a user.
 func (d *Driver) UpdateUserPredictions(ctx context.Context, userID string, preds []s.UserPrediction) error {
-	goals := map[string]interface{}{
-		"home_goals": nil,
-		"away_goals": nil,
-	}
-
-	var result *gorm.DB
 	for _, p := range preds {
-		goals["home_goals"] = p.HomeGoals
-		goals["away_goals"] = p.AwayGoals
-
-		result = d.db.WithContext(ctx).Model(predictionModel).Where(
-			"user_id = ?", userID,
-		).Where(
-			"prediction_id = ?", p.PredictionId,
-		).Updates(goals)
+		result := d.db.WithContext(ctx).
+			Model(predictionModel).
+			Select("home_goals", "away_goals", "penalties").
+			Where("user_id = ?", userID).
+			Where("prediction_id = ?", p.PredictionId).
+			Updates(map[string]interface{}{
+				"home_goals": p.HomeGoals,
+				"away_goals": p.AwayGoals,
+				"penalties":  p.Penalties,
+			})
 
 		if result.Error != nil {
 			return result.Error

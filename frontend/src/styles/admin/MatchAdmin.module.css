@@ -259,3 +259,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: var(--text-color);
+  cursor: pointer;
+}

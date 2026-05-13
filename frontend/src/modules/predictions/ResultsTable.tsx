@@ -14,10 +14,20 @@ const calculateMatchPoints = (pred: UserPrediction): number => {
   } else if (pred.home_goals === null || pred.away_goals === null) {
     return NULL_PREDICTION_PENALTY;
   }
-  return (
+
+  let points =
     Math.abs(pred.home_goals - pred.match.home_goals) +
-    Math.abs(pred.away_goals - pred.match.away_goals)
-  );
+    Math.abs(pred.away_goals - pred.match.away_goals);
+
+  if (
+    pred.match.can_have_penalties &&
+    pred.match.penalties !== null &&
+    pred.penalties !== pred.match.penalties
+  ) {
+    points += 1;
+  }
+
+  return points;
 };
 
 const displayScore = (goals: number | null): string | number => {
@@ -54,6 +64,17 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
                 <td className={styles.tableElement}>{displayScore(prediction.match.home_goals)}</td>
                 <td className={styles.tableElement} rowSpan={2}>
                   {calculateMatchPoints(prediction)}
+                  {prediction.match.can_have_penalties && prediction.match.penalties !== null && (
+                    <div
+                      className={
+                        prediction.penalties === prediction.match.penalties
+                          ? styles.penaltyCorrect
+                          : styles.penaltyWrong
+                      }
+                    >
+                      {prediction.penalties === prediction.match.penalties ? 'Pens +0' : 'Pens +1'}
+                    </div>
+                  )}
                 </td>
               </tr>
               <tr>

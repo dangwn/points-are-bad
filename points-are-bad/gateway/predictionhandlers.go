@@ -11,14 +11,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time) schema.UserPredictionsByMatchDay {
+func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time, cutoffTimeUTC string) schema.UserPredictionsByMatchDay {
 	response := schema.UserPredictionsByMatchDay{}
 	for _, prediction := range predictions {
-		if prediction.Match.MatchDateTimeUTC.After(nowUTC) {
-			response.UpcomingPredictions = append(response.UpcomingPredictions, prediction)
+		locked, err := timeutil.IsPredictionLockedUTC(nowUTC, prediction.Match.MatchDateTimeUTC, cutoffTimeUTC)
+		if err != nil || locked {
+			response.CompletedPredictions = append(response.CompletedPredictions, prediction)
 			continue
 		}
-		response.CompletedPredictions = append(response.CompletedPredictions, prediction)
+		response.UpcomingPredictions = append(response.UpcomingPredictions, prediction)
 	}
 
 	if response.UpcomingPredictions == nil {
@@ -100,7 +101,7 @@ func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC()))
+	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC(), p.GetPredictionCutoffTimeUTC()))
 }
 
 // updatePlayerPredictionsHandler updates predictions for the authenticated user.

@@ -34,18 +34,24 @@ func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) e
                 FROM (
                     SELECT user_id, SUM(points) as points, COUNT(CASE WHEN points = 0 THEN 1 END) as correct_scores, MAX(points) as largest_error
                     FROM (
-                        SELECT user_id, COALESCE(ABS(pred_hg-hg) + ABS(pred_ag-ag), ?) as points
+                        SELECT user_id,
+                            CASE
+                                WHEN pred_hg IS NULL OR pred_ag IS NULL THEN ?
+                                WHEN can_have_penalties AND penalties IS NOT NULL AND (pred_penalties IS NULL OR pred_penalties != penalties)
+                                    THEN ABS(pred_hg - hg) + ABS(pred_ag - ag) + 1
+                                ELSE ABS(pred_hg - hg) + ABS(pred_ag - ag)
+                            END as points
                         FROM (
-                            SELECT user_id, pred_hg, pred_ag, home_goals as hg, away_goals as ag
+                            SELECT user_id, pred_hg, pred_ag, pred_penalties, home_goals as hg, away_goals as ag, can_have_penalties, penalties
                             FROM (
-                                SELECT user_id, home_goals as pred_hg, away_goals as pred_ag, match_id
+                                SELECT user_id, home_goals as pred_hg, away_goals as pred_ag, penalties as pred_penalties, match_id
                                 FROM predictions
                             ) as t1
                             JOIN matches on t1.match_id = matches.match_id
                             WHERE
-							matches.match_datetime_utc < ? AND
-							matches.home_goals IS NOT NULL AND
-							matches.away_goals IS NOT NULL
+                            matches.match_datetime_utc < ? AND
+                            matches.home_goals IS NOT NULL AND
+                            matches.away_goals IS NOT NULL
                         ) as t2
                     ) as t3
                     GROUP BY user_id

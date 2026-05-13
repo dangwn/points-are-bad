@@ -1764,6 +1764,9 @@ const docTemplate = `{
                 "away_goals": {
                     "type": "integer"
                 },
+                "can_have_penalties": {
+                    "type": "boolean"
+                },
                 "home": {
                     "type": "string"
                 },
@@ -1778,6 +1781,9 @@ const docTemplate = `{
                 },
                 "match_id": {
                     "type": "string"
+                },
+                "penalties": {
+                    "type": "boolean"
                 }
             }
         },
@@ -1817,6 +1823,9 @@ const docTemplate = `{
             "properties": {
                 "away": {
                     "type": "string"
+                },
+                "can_have_penalties": {
+                    "type": "boolean"
                 },
                 "home": {
                     "type": "string"
@@ -1913,6 +1922,9 @@ const docTemplate = `{
                 "home_goals": {
                     "type": "integer"
                 },
+                "penalties": {
+                    "type": "boolean"
+                },
                 "prediction_id": {
                     "type": "string"
                 }
@@ -1929,6 +1941,9 @@ const docTemplate = `{
                 },
                 "match": {
                     "$ref": "#/definitions/schema.Match"
+                },
+                "penalties": {
+                    "type": "boolean"
                 },
                 "prediction_id": {
                     "type": "string"

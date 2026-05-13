@@ -1757,6 +1757,9 @@
                 "away_goals": {
                     "type": "integer"
                 },
+                "can_have_penalties": {
+                    "type": "boolean"
+                },
                 "home": {
                     "type": "string"
                 },
@@ -1771,6 +1774,9 @@
                 },
                 "match_id": {
                     "type": "string"
+                },
+                "penalties": {
+                    "type": "boolean"
                 }
             }
         },
@@ -1810,6 +1816,9 @@
             "properties": {
                 "away": {
                     "type": "string"
+                },
+                "can_have_penalties": {
+                    "type": "boolean"
                 },
                 "home": {
                     "type": "string"
@@ -1906,6 +1915,9 @@
                 "home_goals": {
                     "type": "integer"
                 },
+                "penalties": {
+                    "type": "boolean"
+                },
                 "prediction_id": {
                     "type": "string"
                 }
@@ -1922,6 +1934,9 @@
                 },
                 "match": {
                     "$ref": "#/definitions/schema.Match"
+                },
+                "penalties": {
+                    "type": "boolean"
                 },
                 "prediction_id": {
                     "type": "string"

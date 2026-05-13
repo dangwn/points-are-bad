@@ -39,6 +39,8 @@ type MatchEditForm = {
   match_day: number;
   home_goals: string;
   away_goals: string;
+  can_have_penalties: boolean;
+  penalties: boolean | null;
 };
 
 type NewMatchForm = {
@@ -46,6 +48,7 @@ type NewMatchForm = {
   away: string;
   match_datetime_local: string;
   match_day: number | '';
+  can_have_penalties: boolean;
 };
 
 const buildEditForm = (match: MatchWithId): MatchEditForm => {
@@ -59,6 +62,8 @@ const buildEditForm = (match: MatchWithId): MatchEditForm => {
       match.home_goals === null || Number.isNaN(match.home_goals) ? '' : String(match.home_goals),
     away_goals:
       match.away_goals === null || Number.isNaN(match.away_goals) ? '' : String(match.away_goals),
+    can_have_penalties: match.can_have_penalties,
+    penalties: match.penalties,
   };
 };
 
@@ -92,6 +97,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     away: '',
     match_datetime_local: '',
     match_day: '',
+    can_have_penalties: false,
   });
   const [predictionCutoffTime, setPredictionCutoffTime] = useState<string>('00:00');
   const [predictionCutoffError, setPredictionCutoffError] = useState<string>('');
@@ -263,6 +269,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       away: '',
       match_datetime_local: '',
       match_day: '',
+      can_have_penalties: false,
     });
     setErrorMessage('');
   };
@@ -334,6 +341,8 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         match_day: selectedMatchForm.match_day,
         home_goals: parseGoalsInput(selectedMatchForm.home_goals),
         away_goals: parseGoalsInput(selectedMatchForm.away_goals),
+        can_have_penalties: selectedMatchForm.can_have_penalties,
+        penalties: selectedMatchForm.can_have_penalties ? selectedMatchForm.penalties : null,
       };
 
       await updateMatch(payload);
@@ -382,6 +391,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         away: newMatchForm.away.trim(),
         match_datetime_utc: toUTCDateTimeFromLocalInput(newMatchForm.match_datetime_local),
         match_day: newMatchForm.match_day,
+        can_have_penalties: newMatchForm.can_have_penalties,
       });
       await refreshMatchData();
       closeCreateModal();
@@ -474,6 +484,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               <th className={styles.tableHead}>HG</th>
               <th className={styles.tableHead}>AG</th>
               <th className={styles.tableHead}>A</th>
+              <th className={styles.tableHead}>Pens</th>
               <th className={styles.tableHead}>Day</th>
               <th className={styles.tableHead}>When</th>
               <th className={styles.tableHead}>Action</th>
@@ -486,6 +497,15 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 <td className={styles.tableElement}>{match.home_goals ?? '-'}</td>
                 <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
                 <td className={styles.tableElement}>{match.away}</td>
+                <td className={styles.tableElement}>
+                  {match.can_have_penalties
+                    ? match.penalties === null
+                      ? '?'
+                      : match.penalties
+                        ? 'Yes'
+                        : 'No'
+                    : '-'}
+                </td>
                 <td className={styles.tableElement}>{match.match_day}</td>
                 <td className={styles.tableElement}>{`${toLocalDateFromUTC(
                   match.match_datetime_utc
@@ -574,6 +594,20 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 }
                 placeholder="Away"
               />
+              {selectedMatchForm.can_have_penalties && (
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    checked={selectedMatchForm.penalties ?? false}
+                    onChange={(e) =>
+                      setSelectedMatchForm((prev) =>
+                        prev ? { ...prev, penalties: e.target.checked } : null
+                      )
+                    }
+                  />
+                  Penalties occurred
+                </label>
+              )}
             </div>
 
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
@@ -634,6 +668,16 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 onChange={(name) => setNewMatchForm((prev) => ({ ...prev, away: name }))}
                 placeholder="Away"
               />
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={newMatchForm.can_have_penalties}
+                  onChange={(e) =>
+                    setNewMatchForm((prev) => ({ ...prev, can_have_penalties: e.target.checked }))
+                  }
+                />
+                Can have penalties
+              </label>
             </div>
 
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
