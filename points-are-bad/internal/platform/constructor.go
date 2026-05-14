@@ -60,7 +60,7 @@ func FromConfig(config *PABConfig) (*PABApi, error) {
 		config:   config,
 		compiled: false,
 
-		predictionCutoffTimeUTC: config.PredictionCutoffTimeUTC,
+		predictionCutoffHoursBefore: config.PredictionCutoffHoursBefore,
 
 		Client: requests.BasicClient(),
 

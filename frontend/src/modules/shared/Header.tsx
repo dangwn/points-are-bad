@@ -1,7 +1,7 @@
 import { invalidateSession } from '@/lib/session';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from 'react-query';
 
 import styles from '@/styles/Header.module.css';
@@ -24,8 +24,22 @@ const DropdownButton: React.FC<DropdownButtonProps> = ({ text, onClick }) => {
 
 const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!showDropdown) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDropdown]);
 
   const handleLogout = useMutation(async () => {
     await invalidateSession({ router, queryClient });
@@ -35,6 +49,13 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
     setShowDropdown(!showDropdown);
   };
 
+  const navigateTo = (path: string) => {
+    setShowDropdown(false);
+    if (router.pathname !== path) {
+      router.push(path);
+    }
+  };
+
   return (
     <header className={styles.header}>
       <div className={styles.title}>
@@ -42,7 +63,7 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
           Points Are Bad
         </Link>
       </div>
-      <div>
+      <div ref={menuRef}>
         <button
           className={`${styles.menu} ${showDropdown ? styles.menuOpen : ''}`}
           onClick={handleDropdownClick}
@@ -54,14 +75,14 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
         </button>
         {showDropdown && (
           <div className={styles.dropdown}>
-            <button className={styles.dropdownButtonTop} onClick={() => router.push('/')}>
+            <button className={styles.dropdownButtonTop} onClick={() => navigateTo('/')}>
               Home
             </button>
-            <DropdownButton text="Rules" onClick={() => router.push('/rules')} />
-            <DropdownButton text="Predictions" onClick={() => router.push('/predictions')} />
-            <DropdownButton text="Leaderboard" onClick={() => router.push('/leaderboard')} />
-            <DropdownButton text="Settings" onClick={() => router.push('/settings')} />
-            {isAdmin && <DropdownButton text="Admin" onClick={() => router.push('/admin')} />}
+            <DropdownButton text="Rules" onClick={() => navigateTo('/rules')} />
+            <DropdownButton text="Predictions" onClick={() => navigateTo('/predictions')} />
+            <DropdownButton text="Leaderboard" onClick={() => navigateTo('/leaderboard')} />
+            <DropdownButton text="Settings" onClick={() => navigateTo('/settings')} />
+            {isAdmin && <DropdownButton text="Admin" onClick={() => navigateTo('/admin')} />}
             <button className={styles.dropdownButtonBottom} onClick={() => handleLogout.mutate()}>
               Logout
             </button>

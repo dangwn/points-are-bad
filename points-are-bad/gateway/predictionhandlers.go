@@ -11,10 +11,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time, cutoffTimeUTC string) schema.UserPredictionsByMatchDay {
+func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time, cutoffHoursBefore int) schema.UserPredictionsByMatchDay {
 	response := schema.UserPredictionsByMatchDay{}
 	for _, prediction := range predictions {
-		locked, err := timeutil.IsPredictionLockedUTC(nowUTC, prediction.Match.MatchDateTimeUTC, cutoffTimeUTC)
+		locked, err := timeutil.IsPredictionLockedUTC(nowUTC, prediction.Match.MatchDateTimeUTC, cutoffHoursBefore)
 		if err != nil || locked {
 			response.CompletedPredictions = append(response.CompletedPredictions, prediction)
 			continue
@@ -39,7 +39,7 @@ func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, no
 // @Success 200 {object} schema.PredictionCutoffConfig
 // @Router /prediction/config [get]
 func getPredictionConfigHandler(p *platform.PABApi, c *gin.Context) {
-	c.JSON(http.StatusOK, schema.PredictionCutoffConfig{PredictionCutoffTimeUTC: p.GetPredictionCutoffTimeUTC()})
+	c.JSON(http.StatusOK, schema.PredictionCutoffConfig{PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore()})
 }
 
 // getPlayerPredictionsHandler returns predictions for the authenticated user.
@@ -101,7 +101,7 @@ func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC(), p.GetPredictionCutoffTimeUTC()))
+	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC(), p.GetPredictionCutoffHoursBefore()))
 }
 
 // updatePlayerPredictionsHandler updates predictions for the authenticated user.
@@ -144,7 +144,7 @@ func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 			predByID[userPrediction.PredictionId] = userPrediction
 		}
 
-		cutoff := p.GetPredictionCutoffTimeUTC()
+		cutoff := p.GetPredictionCutoffHoursBefore()
 		nowUTC := time.Now().UTC()
 
 		for _, pred := range preds {
@@ -178,12 +178,12 @@ func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 	p.Logger.Info("User [" + user.Id + "] updated predictions")
 }
 
-func predictionLockedAt(nowUTC time.Time, match schema.Match, cutoffTimeUTC string) (bool, error) {
+func predictionLockedAt(nowUTC time.Time, match schema.Match, cutoffHoursBefore int) (bool, error) {
 	if match.MatchDateTimeUTC.IsZero() {
 		return false, errors.New("match_datetime_utc is required for prediction lock evaluation")
 	}
 
-	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffTimeUTC)
+	isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffHoursBefore)
 	if err != nil {
 		return false, err
 	}

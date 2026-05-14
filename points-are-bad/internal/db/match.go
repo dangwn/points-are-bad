@@ -116,7 +116,7 @@ func (d *Driver) GetMatchesByMatchDay(ctx context.Context, matchDay int) ([]s.Ma
 }
 
 // GetMatchDaySelection returns current, next, and selected match day values.
-func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cutoffTimeUTC string) (*s.MatchDaySelection, error) {
+func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cutoffHoursBefore int) (*s.MatchDaySelection, error) {
 	var matches []s.MatchInfo
 	if err := d.db.WithContext(ctx).
 		Model(matchModel).
@@ -148,7 +148,7 @@ func (d *Driver) GetMatchDaySelection(ctx context.Context, nowUTC time.Time, cut
 			orderedMatchDays = append(orderedMatchDays, matchDay)
 		}
 
-		isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffTimeUTC)
+		isLocked, err := timeutil.IsPredictionLockedUTC(nowUTC, match.MatchDateTimeUTC, cutoffHoursBefore)
 		if err != nil {
 			return nil, err
 		}

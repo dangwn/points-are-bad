@@ -138,7 +138,7 @@
 
           # Points
           NULL_PREDICTION_PENALTY=10
-          PREDICTION_CUTOFF_TIME_UTC=00:00
+          PREDICTION_CUTOFF_HOURS_BEFORE=4
 
           # RabbitMQ transport to Sheep
           RABBITMQ_URL=amqp://guest:guest@host.docker.internal:5672/

@@ -30,8 +30,8 @@ type PABApi struct {
 	config   *PABConfig
 	compiled bool
 
-	predictionCutoffTimeUTC string
-	predictionCutoffMu      sync.RWMutex
+	predictionCutoffHoursBefore int
+	predictionCutoffMu          sync.RWMutex
 
 	Client *requests.HTTPClient
 
@@ -91,17 +91,17 @@ func (p *PABApi) Config() *PABConfig {
 	return p.config
 }
 
-// GetPredictionCutoffTimeUTC returns the active cutoff time in HH:MM UTC format.
-func (p *PABApi) GetPredictionCutoffTimeUTC() string {
+// GetPredictionCutoffHoursBefore returns the hours-before-kickoff cutoff.
+func (p *PABApi) GetPredictionCutoffHoursBefore() int {
 	p.predictionCutoffMu.RLock()
 	defer p.predictionCutoffMu.RUnlock()
-	return p.predictionCutoffTimeUTC
+	return p.predictionCutoffHoursBefore
 }
 
-// SetPredictionCutoffTimeUTC updates the active cutoff time in HH:MM UTC format.
-func (p *PABApi) SetPredictionCutoffTimeUTC(cutoff string) {
+// SetPredictionCutoffHoursBefore updates the hours-before-kickoff cutoff.
+func (p *PABApi) SetPredictionCutoffHoursBefore(hours int) {
 	p.predictionCutoffMu.Lock()
-	p.predictionCutoffTimeUTC = cutoff
+	p.predictionCutoffHoursBefore = hours
 	p.predictionCutoffMu.Unlock()
 }
 

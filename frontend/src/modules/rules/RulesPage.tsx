@@ -5,7 +5,6 @@ import Header from '../shared/Header';
 import withUser from '../auth/withUser';
 
 import { NULL_PREDICTION_PENALTY, QUERY_OPTIONS } from '@/lib/constants';
-import { toLocalTimeOfDayFromUTC } from '@/lib/change';
 import { getPredictionConfig } from '@/lib/requests';
 import type { PredictionCutoffConfig } from '@/types/config';
 import styles from '@/styles/RulesPage.module.css';
@@ -22,8 +21,7 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
     QUERY_OPTIONS
   );
 
-  const predictionCutoffTimeUTC: string = data?.prediction_cutoff_time_utc || '00:00';
-  const predictionCutoffTimeLocal: string = toLocalTimeOfDayFromUTC(predictionCutoffTimeUTC);
+  const cutoffHoursBefore: number = data?.prediction_cutoff_hours_before ?? 4;
 
   return (
     <div>
@@ -40,7 +38,7 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <ul className={styles.list}>
             <li>Enter a home and away score for each match.</li>
             <li>
-              Predictions lock at <strong>{predictionCutoffTimeLocal}</strong> (your local time).
+              Predictions lock <strong>{cutoffHoursBefore} hours</strong> before each match kicks off.
             </li>
             <li>Lower points are better.</li>
           </ul>

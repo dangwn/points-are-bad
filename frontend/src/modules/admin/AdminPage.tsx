@@ -43,6 +43,9 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
     <div className={styles.page}>
       <h1 className={styles.title}>Admin</h1>
       <div className={styles.tabBar}>
+        <button className={styles.tab} onClick={() => router.push('/')}>
+          Home
+        </button>
         <button
           className={`${styles.tab} ${adminState === 'user' ? styles.tabActive : ''}`}
           onClick={() => setAdminState('user')}
@@ -74,9 +77,6 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
           }}
         >
           Update Pts
-        </button>
-        <button className={styles.tab} onClick={() => router.push('/')}>
-          Home
         </button>
       </div>
       {adminState === 'match' && <MatchAdmin />}

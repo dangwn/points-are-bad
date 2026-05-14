@@ -31,7 +31,7 @@ const docTemplate = `{
                 "tags": [
                     "admin"
                 ],
-                "summary": "Update prediction cutoff time",
+                "summary": "Update prediction cutoff",
                 "parameters": [
                     {
                         "description": "Prediction cutoff config",
@@ -1863,8 +1863,8 @@ const docTemplate = `{
         "schema.PredictionCutoffConfig": {
             "type": "object",
             "properties": {
-                "prediction_cutoff_time_utc": {
-                    "type": "string"
+                "prediction_cutoff_hours_before": {
+                    "type": "integer"
                 }
             }
         },

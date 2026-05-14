@@ -151,8 +151,8 @@ definitions:
     type: object
   schema.PredictionCutoffConfig:
     properties:
-      prediction_cutoff_time_utc:
-        type: string
+      prediction_cutoff_hours_before:
+        type: integer
     type: object
   schema.Score:
     properties:
@@ -268,7 +268,7 @@ paths:
             type: string
       security:
       - ApiKeyAuth: []
-      summary: Update prediction cutoff time
+      summary: Update prediction cutoff
       tags:
       - admin
   /admin/teams:

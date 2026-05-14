@@ -103,7 +103,7 @@ services:
       FRONTEND_DOMAIN: "http://localhost:3000"
       TOP_LEVEL_DOMAIN: ".localhost:3000"
       NULL_PREDICTION_PENALTY: "10"
-      PREDICTION_CUTOFF_TIME_UTC: "00:00"
+      PREDICTION_CUTOFF_HOURS_BEFORE: "4"
       RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
       RABBITMQ_EXCHANGE: "whatsapp-io"
       RABBITMQ_OUTGOING_QUEUE: "outgoing-messages"

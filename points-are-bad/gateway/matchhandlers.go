@@ -214,8 +214,8 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 	nowUTC := time.Now().UTC()
 	todayDate := nowUTC.Format("2006-01-02")
 	cacheBucket := nowUTC.Unix() / 300
-	cutoffTimeUTC := p.GetPredictionCutoffTimeUTC()
-	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate + "__" + cutoffTimeUTC + "__" + strconv.FormatInt(cacheBucket, 10)
+	cutoffHours := p.GetPredictionCutoffHoursBefore()
+	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate + "__" + strconv.Itoa(cutoffHours) + "__" + strconv.FormatInt(cacheBucket, 10)
 
 	if cachedSelection, err := p.Redis.Get(cacheKey); err == nil {
 		var selection schema.MatchDaySelection
@@ -229,7 +229,7 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), nowUTC, cutoffTimeUTC)
+	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), nowUTC, cutoffHours)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)

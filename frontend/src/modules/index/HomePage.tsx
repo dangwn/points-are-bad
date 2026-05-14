@@ -142,8 +142,8 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   };
   const upcomingMatches: MatchWithoutGoals[] =
     selectedMatchDay === null ? [] : matchesByDay[selectedMatchDay]?.upcoming_matches || [];
-  const predictionCutoffTimeUTC: string =
-    predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
+  const cutoffHoursBefore: number =
+    predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
     is_admin: false,
@@ -151,7 +151,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
 
   const nowUTC: Date = new Date();
   const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter((match) =>
-    isPredictionEditableUTC(match, predictionCutoffTimeUTC, nowUTC)
+    isPredictionEditableUTC(match, cutoffHoursBefore, nowUTC)
   );
 
   return (

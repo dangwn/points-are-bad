@@ -10,7 +10,7 @@ import {
   getAllTeams,
   getFullMatchesByMatchDay,
   getPredictionConfig,
-  updatePredictionCutoffTime,
+  updatePredictionCutoff,
   updateMatch,
 } from '@/lib/adminRequests';
 import {
@@ -18,10 +18,7 @@ import {
   toLocalDateFromUTC,
   toLocalDateTimeInputFromUTC,
   toLocalTimeFromUTC,
-  toLocalTimeInputFromUTC,
-  toLocalTimeOfDayFromUTC,
   toUTCDateTimeFromLocalInput,
-  toUTCTimeFromLocalInput,
 } from '@/lib/change';
 import { QUERY_OPTIONS } from '@/lib/constants';
 import { getAllMatchDays } from '@/lib/requests';
@@ -101,7 +98,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     match_day: '',
     can_have_penalties: false,
   });
-  const [predictionCutoffTime, setPredictionCutoffTime] = useState<string>('00:00');
+  const [predictionCutoffHours, setPredictionCutoffHours] = useState<number>(4);
   const [predictionCutoffError, setPredictionCutoffError] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -192,8 +189,8 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   }, [selectedMatchDay, matchesByDay]);
 
   useEffect(() => {
-    if (predictionConfig?.prediction_cutoff_time_utc) {
-      setPredictionCutoffTime(toLocalTimeInputFromUTC(predictionConfig.prediction_cutoff_time_utc));
+    if (predictionConfig?.prediction_cutoff_hours_before !== undefined) {
+      setPredictionCutoffHours(predictionConfig.prediction_cutoff_hours_before);
     }
   }, [predictionConfig]);
 
@@ -288,25 +285,21 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   };
 
   const handleUpdatePredictionCutoff = async () => {
-    if (predictionCutoffTime.trim() === '') {
-      setPredictionCutoffError('Please choose a cutoff time.');
+    if (predictionCutoffHours < 0 || !Number.isInteger(predictionCutoffHours)) {
+      setPredictionCutoffError('Hours must be a non-negative whole number.');
       return;
     }
 
-    const predictionCutoffTimeUTC = toUTCTimeFromLocalInput(predictionCutoffTime);
-
     try {
-      const updatedConfig = await updatePredictionCutoffTime(predictionCutoffTimeUTC);
-      setPredictionCutoffTime(toLocalTimeInputFromUTC(updatedConfig.prediction_cutoff_time_utc));
+      const updatedConfig = await updatePredictionCutoff(predictionCutoffHours);
+      setPredictionCutoffHours(updatedConfig.prediction_cutoff_hours_before);
       setPredictionCutoffError('');
       setIsCutoffEditing(false);
       showToast(
-        `Prediction cutoff set to ${toLocalTimeOfDayFromUTC(
-          updatedConfig.prediction_cutoff_time_utc
-        )} (local time).`
+        `Predictions now lock ${updatedConfig.prediction_cutoff_hours_before}h before kickoff.`
       );
     } catch (e: any) {
-      setPredictionCutoffError(e?.message || 'Could not update prediction cutoff time.');
+      setPredictionCutoffError(e?.message || 'Could not update prediction cutoff.');
     }
   };
 
@@ -431,9 +424,9 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         <div className={styles.cutoffCard}>
           <span className={styles.cutoffLabel}>Prediction cutoff</span>
           <span className={styles.cutoffValue}>
-            {predictionConfig?.prediction_cutoff_time_utc
-              ? toLocalTimeOfDayFromUTC(predictionConfig.prediction_cutoff_time_utc)
-              : '--:--'}
+            {predictionConfig?.prediction_cutoff_hours_before !== undefined
+              ? `${predictionConfig.prediction_cutoff_hours_before}h before kickoff`
+              : '--'}
           </span>
           <button className={styles.cutoffEditLink} onClick={() => setIsCutoffEditing(true)}>
             Edit
@@ -441,19 +434,6 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         </div>
       ) : (
         <div className={styles.cutoffEditRow}>
-          <span className={styles.cutoffLabel}>Cutoff (local)</span>
-          <input
-            className={styles.cutoffInput}
-            type="time"
-            value={predictionCutoffTime}
-            onChange={(e) => {
-              setPredictionCutoffTime(e.target.value);
-              setPredictionCutoffError('');
-            }}
-          />
-          <button className={styles.cutoffSaveButton} onClick={handleUpdatePredictionCutoff}>
-            Save
-          </button>
           <button
             className={styles.cutoffCancelButton}
             onClick={() => {
@@ -462,6 +442,20 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             }}
           >
             Cancel
+          </button>
+          <input
+            className={styles.cutoffInput}
+            type="number"
+            min="0"
+            step="1"
+            value={predictionCutoffHours}
+            onChange={(e) => {
+              setPredictionCutoffHours(Number(e.target.value));
+              setPredictionCutoffError('');
+            }}
+          />
+          <button className={styles.cutoffSaveButton} onClick={handleUpdatePredictionCutoff}>
+            Save
           </button>
         </div>
       )}

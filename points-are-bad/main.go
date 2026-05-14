@@ -70,7 +70,7 @@ func main() {
 			Port:     config.SQLPort,
 			DBName:   config.SQLDB,
 		},
-		PredictionCutoffTimeUTC: config.PredictionCutoffTimeUTC,
+		PredictionCutoffHoursBefore: config.PredictionCutoffHoursBefore,
 		OmitHTTPLogging:         config.IsProd,
 	}
 

@@ -239,8 +239,8 @@ export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => 
   return response.json();
 };
 
-export const updatePredictionCutoffTime = async (
-  predictionCutoffTimeUTC: string
+export const updatePredictionCutoff = async (
+  predictionCutoffHoursBefore: number
 ): Promise<PredictionCutoffConfig> => {
   const accessToken: string = getAccessToken();
   const response: Response = await fetch(`${API_HOST}/admin/matches/cutoff`, {
@@ -251,19 +251,19 @@ export const updatePredictionCutoffTime = async (
       accept: 'application/json',
     },
     body: JSON.stringify({
-      prediction_cutoff_time_utc: predictionCutoffTimeUTC,
+      prediction_cutoff_hours_before: predictionCutoffHoursBefore,
     }),
     credentials: 'include',
   });
 
   if (!response.ok) {
     if (response.status === 400) {
-      throw new Error('Cutoff time must use HH:MM format');
+      throw new Error('Cutoff hours must be a non-negative whole number');
     }
     if (response.status === 401) {
       throw new Error('Admin access required');
     }
-    throw new Error('Could not update prediction cutoff time');
+    throw new Error('Could not update prediction cutoff');
   }
 
   return response.json();
