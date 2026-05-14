@@ -1,6 +1,5 @@
 import React from 'react';
 
-import Cell from './Cell';
 import { createPositionString } from '@/lib/change';
 
 import styles from '@/styles/HomePage.module.css';
@@ -21,37 +20,28 @@ const PointsTable: React.FC<PointsTableProps> = ({
   position,
 }) => {
   return (
-    <div className={styles.pointsTableContainer}>
-      <div className={styles.pointsTable}>
-        <Cell
-          className={styles.topCell}
-          topText={username}
-          bottomText={createPositionString(position)}
-          topSize="clamp(1em,12vw,3em)"
-          bottomSize="1.5em"
-        />
-        <div className={styles.pointsContainer}>
-          <Cell
-            className={styles.cell}
-            topText={correctScores}
-            bottomText="Correct Scores"
-            topSize="2em"
-            bottomSize="1em"
-          />
-          <Cell
-            className={styles.cell}
-            topText={points}
-            bottomText="Points"
-            topSize="2.6em"
-            bottomSize="1.3em"
-          />
-          <Cell
-            className={styles.cell}
-            topText={largestError}
-            bottomText="Largest Error"
-            topSize="2em"
-            bottomSize="1em"
-          />
+    <div className={styles.profileCard}>
+      <div className={styles.profileTopSection}>
+        <div className={styles.profileAvatar}>
+          <span className={styles.profileAvatarLetter}>{username ? username.charAt(0) : ''}</span>
+        </div>
+        <div className={styles.profileInfo}>
+          <div className={styles.profileUsername}>{username}</div>
+          <div className={styles.profilePosition}>{createPositionString(position)}</div>
+        </div>
+      </div>
+      <div className={styles.statsRow}>
+        <div className={styles.statBox}>
+          <div className={styles.statValuePrimary}>{points}</div>
+          <div className={styles.statLabel}>Points</div>
+        </div>
+        <div className={styles.statBox}>
+          <div className={styles.statValue}>{correctScores}</div>
+          <div className={styles.statLabel}>Correct Scores</div>
+        </div>
+        <div className={styles.statBox}>
+          <div className={styles.statValue}>{largestError}</div>
+          <div className={styles.statLabel}>Largest Error</div>
         </div>
       </div>
     </div>

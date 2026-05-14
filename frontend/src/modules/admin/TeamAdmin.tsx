@@ -261,20 +261,26 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.tableTitle}>Teams</h2>
-
-      <div className={styles.createRow}>
+      {/* Actions row */}
+      <div className={styles.actionsRow}>
+        <input
+          className={styles.searchInput}
+          type="text"
+          placeholder="Search teams..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
         <button
-          className={styles.button}
+          className={styles.createButton}
           onClick={() => {
             setErrorMessage('');
             setIsCreateModalOpen(true);
           }}
         >
-          Create Team
+          + Create
         </button>
         <button
-          className={styles.button}
+          className={styles.uploadButton}
           disabled={isUploading}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -289,45 +295,23 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
         />
       </div>
 
-      <div className={styles.filtersRow}>
-        <div className={styles.filterField}>
-          <input
-            className={styles.searchInput}
-            type="text"
-            placeholder="Search teams by regex (name)"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </div>
-      </div>
-
       {regexValidation.error && <p className={styles.errorText}>{regexValidation.error}</p>}
 
-      <div className={styles.tableWrapper}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.tableHead}>Team Name</th>
-              <th className={styles.tableHead}>ATK</th>
-              <th className={styles.tableHead}>DEF</th>
-              <th className={styles.tableHead}>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredTeams.map((team) => (
-              <tr key={team.team_id}>
-                <td className={styles.tableElement}>{team.team_name}</td>
-                <td className={styles.tableElement}>{team.atk_strength}</td>
-                <td className={styles.tableElement}>{team.def_strength}</td>
-                <td className={styles.tableElement}>
-                  <button className={styles.button} onClick={() => handleOpenEditModal(team)}>
-                    Edit
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Team cards */}
+      <div className={styles.teamList}>
+        {filteredTeams.map((team) => (
+          <div key={team.team_id} className={styles.teamCard}>
+            <div className={styles.teamInfo}>
+              <span className={styles.teamName}>{team.team_name}</span>
+              <span className={styles.teamStats}>
+                ATK {team.atk_strength.toFixed(2)} / DEF {team.def_strength.toFixed(2)}
+              </span>
+            </div>
+            <button className={styles.editLink} onClick={() => handleOpenEditModal(team)}>
+              Edit
+            </button>
+          </div>
+        ))}
       </div>
 
       {filteredTeams.length === 0 && regexValidation.isValid && (
@@ -336,60 +320,70 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
 
       {message && <div className={styles.toast}>{message}</div>}
 
+      {/* Edit modal */}
       {isEditModalOpen && selectedTeamForm && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Edit Team</h3>
-            <div className={styles.formGrid}>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Team name"
-                value={selectedTeamForm.team_name}
-                onChange={(e) =>
-                  setSelectedTeamForm((prev) =>
-                    prev ? { ...prev, team_name: e.target.value } : null
-                  )
-                }
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="ATK strength"
-                value={selectedTeamForm.atk_strength}
-                onChange={(e) =>
-                  setSelectedTeamForm((prev) =>
-                    prev ? { ...prev, atk_strength: e.target.value } : null
-                  )
-                }
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="DEF strength"
-                value={selectedTeamForm.def_strength}
-                onChange={(e) =>
-                  setSelectedTeamForm((prev) =>
-                    prev ? { ...prev, def_strength: e.target.value } : null
-                  )
-                }
-              />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>Team Name</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="Team name"
+                  value={selectedTeamForm.team_name}
+                  onChange={(e) =>
+                    setSelectedTeamForm((prev) =>
+                      prev ? { ...prev, team_name: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>ATK Strength</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder="ATK strength"
+                  value={selectedTeamForm.atk_strength}
+                  onChange={(e) =>
+                    setSelectedTeamForm((prev) =>
+                      prev ? { ...prev, atk_strength: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>DEF Strength</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder="DEF strength"
+                  value={selectedTeamForm.def_strength}
+                  onChange={(e) =>
+                    setSelectedTeamForm((prev) =>
+                      prev ? { ...prev, def_strength: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
             </div>
 
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
 
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleUpdateTeam}>
-                Save Changes
+              <button className={styles.primaryButton} onClick={handleUpdateTeam}>
+                Save
               </button>
-              <button className={styles.button} onClick={handleDeleteTeam}>
-                Delete Team
+              <button className={styles.deleteButton} onClick={handleDeleteTeam}>
+                Delete
               </button>
-              <button className={styles.button} onClick={closeEditModal}>
+              <button className={styles.cancelButton} onClick={closeEditModal}>
                 Cancel
               </button>
             </div>
@@ -397,49 +391,61 @@ const TeamAdmin: React.FC<TeamAdminProps> = ({}) => {
         </div>
       )}
 
+      {/* Create modal */}
       {isCreateModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Create Team</h3>
-            <div className={styles.formGrid}>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Team name"
-                value={newTeamForm.team_name}
-                onChange={(e) => setNewTeamForm((prev) => ({ ...prev, team_name: e.target.value }))}
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="ATK strength"
-                value={newTeamForm.atk_strength}
-                onChange={(e) =>
-                  setNewTeamForm((prev) => ({ ...prev, atk_strength: e.target.value }))
-                }
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="DEF strength"
-                value={newTeamForm.def_strength}
-                onChange={(e) =>
-                  setNewTeamForm((prev) => ({ ...prev, def_strength: e.target.value }))
-                }
-              />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>Team Name</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="Team name"
+                  value={newTeamForm.team_name}
+                  onChange={(e) =>
+                    setNewTeamForm((prev) => ({ ...prev, team_name: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>ATK Strength</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder="ATK strength"
+                  value={newTeamForm.atk_strength}
+                  onChange={(e) =>
+                    setNewTeamForm((prev) => ({ ...prev, atk_strength: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>DEF Strength</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder="DEF strength"
+                  value={newTeamForm.def_strength}
+                  onChange={(e) =>
+                    setNewTeamForm((prev) => ({ ...prev, def_strength: e.target.value }))
+                  }
+                />
+              </div>
             </div>
 
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
 
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleCreateTeam}>
+              <button className={styles.primaryButton} onClick={handleCreateTeam}>
                 Create
               </button>
-              <button className={styles.button} onClick={closeCreateModal}>
+              <button className={styles.cancelButton} onClick={closeCreateModal}>
                 Cancel
               </button>
             </div>

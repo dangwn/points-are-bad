@@ -3,7 +3,7 @@ import { useMutation } from 'react-query';
 import { useRouter } from 'next/router';
 
 import { updateUserPredictions } from '@/lib/requests';
-import { preventNegativeInputs } from '@/lib/change';
+import { preventNonIntegerInput } from '@/lib/change';
 import { toLocalDateFromUTC, toLocalTimeFromUTC } from '@/lib/change';
 import styles from '@/styles/PredictionsPage.module.css';
 import type { UserPrediction, NewPrediction } from '@/types/predictions';
@@ -15,18 +15,15 @@ interface PredictionTableProps {
 
 const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterControl }) => {
   const [predictionsData, setPredictionsData] = useState<UserPrediction[]>(predictions);
-  const [isEditing, setIsEditing] = useState<boolean>(false);
   const [predictionError, setPredictionError] = useState<string>('');
   const router = useRouter();
 
   useEffect(() => {
     setPredictionsData(predictions);
-    setIsEditing(false);
     setPredictionError('');
   }, [predictions]);
 
   const submitEditedPredictions = useMutation(async () => {
-    // Reduce data to new prediction type, and remove nulls and NaNs
     const newUserPredictions: NewPrediction[] = predictionsData
       .map((pred) => ({
         prediction_id: pred.prediction_id,
@@ -41,7 +38,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterC
           pred.away_goals !== null &&
           !isNaN(pred.away_goals)
       );
-    // No need to send the request if there are no predictions to send
+
     if (newUserPredictions.length === 0) {
       router.reload();
     }
@@ -78,141 +75,86 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions, filterC
 
   return (
     <div className={styles.container}>
-      <div className={styles.tableTitle}>Predictions</div>
+      <div className={styles.pageTitle}>Predictions</div>
       {filterControl}
-      <table className={styles.table}>
-        <colgroup>
-          <col style={{ width: '25%' }} />
-          <col style={{ width: '35%' }} />
-          <col style={{ width: '25%' }} />
-          <col style={{ width: '15%' }} />
-        </colgroup>
-        <tbody>
-          {predictionsData.map((prediction) => (
-            <React.Fragment key={prediction.prediction_id}>
-              <tr>
-                <td className={styles.tableElement} rowSpan={2}>
-                  {`${toLocalDateFromUTC(prediction.match.match_datetime_utc)} ${toLocalTimeFromUTC(
-                    prediction.match.match_datetime_utc
-                  )}`}
-                </td>
-                <td className={styles.tableElement}>{prediction.match.home}</td>
-                {isEditing ? (
-                  <td className={styles.tableElement}>
-                    <input
-                      className={styles.tableInput}
-                      type="number"
-                      onKeyDown={preventNegativeInputs}
-                      min={0}
-                      placeholder={
-                        prediction.home_goals !== null && !isNaN(prediction.home_goals)
-                          ? prediction.home_goals.toString()
-                          : '-'
-                      }
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        handlePredictionsChange(
-                          prediction.prediction_id,
-                          parseInt(e.target.value, 10),
-                          true
-                        );
-                      }}
-                    />
-                  </td>
-                ) : (
-                  <td className={styles.tableElement}>
-                    {prediction.home_goals !== null ? prediction.home_goals : '-'}
-                  </td>
-                )}
-                <td className={styles.tableElement}>Pens?</td>
-              </tr>
-              <tr>
-                <td className={styles.tableElement}>{prediction.match.away}</td>
-                {isEditing ? (
-                  <td className={styles.tableElement}>
-                    <input
-                      className={styles.tableInput}
-                      type="number"
-                      onKeyDown={preventNegativeInputs}
-                      min={0}
-                      placeholder={
-                        prediction.away_goals !== null && !isNaN(prediction.away_goals)
-                          ? prediction.away_goals.toString()
-                          : '-'
-                      }
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        handlePredictionsChange(
-                          prediction.prediction_id,
-                          parseInt(e.target.value, 10),
-                          false
-                        );
-                      }}
-                    />
-                  </td>
-                ) : (
-                  <td className={styles.tableElement}>
-                    {prediction.away_goals !== null ? prediction.away_goals : '-'}
-                  </td>
-                )}
-                {prediction.match.can_have_penalties ? (
-                  isEditing ? (
-                    <td className={styles.tableElement}>
-                      <input
-                        className={styles.penaltyCheckbox}
-                        type="checkbox"
-                        checked={prediction.penalties ?? false}
-                        onChange={(e) =>
-                          handlePenaltiesChange(prediction.prediction_id, e.target.checked)
-                        }
-                      />
-                    </td>
-                  ) : (
-                    <td className={styles.tableElement}>
-                      {prediction.penalties === null ? '-' : prediction.penalties ? 'Yes' : 'No'}
-                    </td>
-                  )
-                ) : (
-                  <td className={styles.tableElement}>-</td>
-                )}
-              </tr>
-              <tr>
-                <td colSpan={4}>
-                  <hr className={styles.hr} />
-                </td>
-              </tr>
-            </React.Fragment>
-          ))}
-          {isEditing ? (
-            <tr>
-              <td colSpan={4}>
-                <button
-                  className={styles.button}
-                  onClick={() => {
-                    submitEditedPredictions.mutate();
-                  }}
-                >
-                  Save
-                </button>
-              </td>
-            </tr>
-          ) : null}
-          <tr>
-            <td colSpan={4}>
-              <button
-                className={styles.button}
-                onClick={() => {
-                  setIsEditing(!isEditing);
-                  setPredictionError('');
+      <div className={styles.cardList}>
+        {predictionsData.map((prediction) => (
+          <div key={prediction.prediction_id} className={styles.predictionCard}>
+            <div className={styles.cardTeams}>
+              <span className={styles.teamName}>{prediction.match.home}</span>
+              <span className={styles.teamName}>{prediction.match.away}</span>
+            </div>
+            <div className={styles.cardDateTime}>
+              <span className={styles.dateText}>
+                {toLocalDateFromUTC(prediction.match.match_datetime_utc)}
+              </span>
+              <span className={styles.timeText}>
+                {toLocalTimeFromUTC(prediction.match.match_datetime_utc)}
+              </span>
+            </div>
+            <div className={styles.cardInputs}>
+              <input
+                className={styles.goalInput}
+                type="number"
+                onKeyDown={preventNonIntegerInput}
+                min={0}
+                placeholder={
+                  prediction.home_goals !== null && !isNaN(prediction.home_goals)
+                    ? prediction.home_goals.toString()
+                    : '-'
+                }
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  handlePredictionsChange(
+                    prediction.prediction_id,
+                    parseInt(e.target.value, 10),
+                    true
+                  );
                 }}
-              >
-                {isEditing ? 'Cancel' : 'Edit'}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      {predictionError === '' ? null : (
-        <div className={styles.predictionError}>{predictionError}</div>
-      )}
+              />
+              <input
+                className={styles.goalInput}
+                type="number"
+                onKeyDown={preventNonIntegerInput}
+                min={0}
+                placeholder={
+                  prediction.away_goals !== null && !isNaN(prediction.away_goals)
+                    ? prediction.away_goals.toString()
+                    : '-'
+                }
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  handlePredictionsChange(
+                    prediction.prediction_id,
+                    parseInt(e.target.value, 10),
+                    false
+                  );
+                }}
+              />
+            </div>
+            {prediction.match.can_have_penalties && (
+              <div className={styles.cardPenalty}>
+                <span className={styles.penaltyLabel}>Pens</span>
+                <input
+                  className={styles.penaltyCheckbox}
+                  type="checkbox"
+                  checked={prediction.penalties ?? false}
+                  onChange={(e) =>
+                    handlePenaltiesChange(prediction.prediction_id, e.target.checked)
+                  }
+                />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <button
+        className={styles.saveButton}
+        onClick={() => {
+          submitEditedPredictions.mutate();
+        }}
+      >
+        Save Predictions
+      </button>
+      {predictionError !== '' && <div className={styles.predictionError}>{predictionError}</div>}
     </div>
   );
 };

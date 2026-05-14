@@ -157,19 +157,21 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   return (
     <div>
       <Header isAdmin={user.is_admin} />
-      <PointsTable
-        username={user.username}
-        points={sessionUserPoints.points}
-        correctScores={sessionUserPoints.correct_scores}
-        largestError={sessionUserPoints.largest_error}
-        position={sessionUserPoints.position}
-      />
-      <UpcomingMatches
-        matchData={editableUpcomingMatches}
-        selectedMatchDay={selectedMatchDay}
-        availableMatchDays={availableMatchDays}
-        onChangeMatchDay={setSelectedMatchDay}
-      />
+      <div className={styles.pageContainer}>
+        <PointsTable
+          username={user.username}
+          points={sessionUserPoints.points}
+          correctScores={sessionUserPoints.correct_scores}
+          largestError={sessionUserPoints.largest_error}
+          position={sessionUserPoints.position}
+        />
+        <UpcomingMatches
+          matchData={editableUpcomingMatches}
+          selectedMatchDay={selectedMatchDay}
+          availableMatchDays={availableMatchDays}
+          onChangeMatchDay={setSelectedMatchDay}
+        />
+      </div>
     </div>
   );
 };

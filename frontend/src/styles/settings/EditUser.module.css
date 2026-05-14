@@ -1,79 +1,132 @@
-@import url(https://fonts.googleapis.com/css?family=Inter);
-
 .editUserContainer {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  letter-spacing: 1px;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.settingsRow {
+  background: var(--surface-color);
+  border-radius: 10px;
+  height: 56px;
+  display: flex;
   align-items: center;
-  padding: 20px;
-  border-radius: 5px;
-  margin: 0 auto;
-  max-width: calc(100%/2.5);
+  padding: 0 16px;
+  justify-content: space-between;
+}
+
+.rowLeft {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.rowLabel {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  margin: 0;
+}
+
+.rowValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0;
+}
+
+.changeLink {
+  font-size: 12px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.changeLink:hover {
+  color: var(--primary-hover-color);
+}
+
+.editPanel {
+  background: var(--surface-color);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input::placeholder {
+  color: var(--muted-text-color);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--primary-color);
 }
 
 .button {
   background-color: var(--primary-color);
   color: var(--text-color);
   padding: 10px;
-  border-radius: 5px;
+  border-radius: 8px;
   border: none;
-  margin-top: 5px;
   cursor: pointer;
-  font-size: 0.8em;
-  width: calc(100% / 3);
-  min-width: 100px;
-}
-.button:hover{
-background-color: var(--primary-hover-color);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
 }
 
-.h2 {
+.button:hover {
+  background-color: var(--primary-hover-color);
+}
+
+.cancelLink {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  text-align: center;
+}
+
+.cancelLink:hover {
   color: var(--text-color);
-  margin-top: 10px;
-  font-size: 30px;
-  text-align: center;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-.input {
-  background-color: var(--surface-color);
-  color: var(--muted-text-color);
-  border-color: var(--muted-text-color);
-  border-radius: 5px;
-  padding: 10px;
-  margin-top: 5px;
-  font-size: 1em;
-  border: solid;
-  text-align: center;
-  width: 40%
-}
-.input::placeholder {
-  color: var(--muted-text-color);
-  text-align: center;
-}
-.input:-ms-input-placeholder {
-  color: var(--muted-text-color);
-  text-align: center;
-}
-.input::-ms-input-placeholder {
-  color: var(--muted-text-color);
-  text-align: center;
-}
-
-.editUserError{
-  text-align: center;
-  color: #ab0000;
 }
 
 .error {
-  color: #ab0000;
-}
-
-.message {
-  color: #45A29E;
+  color: var(--error-color);
+  font-size: 12px;
+  margin: 4px 0 0;
+  text-align: center;
 }

@@ -33,21 +33,21 @@ const DangerZone: React.FC = () => {
   return (
     <>
       <div className={styles.dangerZoneContainer}>
-        <h2 className={styles.h2}>Danger Zone</h2>
-        <button className={styles.button} onClick={() => setShowConfirmation(true)}>
-          Delete Account
+        <p className={styles.sectionLabel}>DANGER ZONE</p>
+        <button className={styles.dangerRow} onClick={() => setShowConfirmation(true)}>
+          <span className={styles.dangerText}>Delete Account</span>
+          <span className={styles.chevron}>&rsaquo;</span>
         </button>
       </div>
       {showConfirmation ? (
         <div className={styles.deleteUserPopup}>
           <div className={styles.deleteUserPopupContainer}>
-            <h2 className={styles.h2}>Delete account? This action cannot be undone.</h2>
+            <p className={styles.popupTitle}>Delete account? This action cannot be undone.</p>
             <button className={styles.popupButton} onClick={() => handleDeleteUser.mutate()}>
               Confirm
             </button>
-            <br />
             <button
-              className={styles.popupButton}
+              className={styles.popupCancel}
               onClick={() => {
                 setShowConfirmation(false);
                 setDeleteUserError('');

@@ -1,132 +1,302 @@
 @import url(https://fonts.googleapis.com/css?family=Inter);
 
+/* Page container */
 .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 20px;
-    border-radius: 10px;
-    margin: 0 auto;
-    max-width: 600px;
-    font-family: 'inter';
-  }
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 0 20px;
+  font-family: 'Inter', sans-serif;
+}
 
+/* Page title */
+.pageTitle {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-color);
+  margin-bottom: 12px;
+}
+
+/* Match day filter */
 .matchDayFilterRow {
-    display: flex;
-    justify-content: center;
-    margin: 8px 0 10px;
+  margin-bottom: 16px;
 }
 
 .matchDayFilterSelect {
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 6px 10px;
-    background: var(--background-color);
-    color: var(--text-color);
-    font-size: 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: var(--surface-color);
+  color: var(--text-color);
+  font-size: 12px;
 }
 
+/* Empty state */
 .emptyPredictions {
-    text-align: center;
-    color: var(--muted-text-color);
-    margin: 8px 0 14px;
-    font-size: 0.95rem;
-}
-
-  .tableTitle {
-    font-size: 3em;
-    color: var(--text-color);
-    margin-bottom: 20px;
-    text-align: center;
-    font-weight: bold;
-  }
-
-  .table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: center;
-  }
-
-  .th {
-    color: var(--text-color);
-    font-weight: bold;
-    padding: 10px;
-    text-align: center;
-    font-size: clamp(1.1em, 2vw, 1.6em);
-  }
-
-  .tableElement {
-    padding: 10px;
-    text-align: center;
-    font-size: clamp(0.8em, 2vw, 1.2em);
-  }
-
-  .tableInput {
-    padding: 10px;
-    text-align: center;
-    font-size: clamp(0.6em, 2vw, 0.8em);
-    width: calc(100% /1.5);
-    background-color: var(--surface-color);
-    color: var(--muted-text-color);
-    border-color: var(--muted-text-color);
-    border-radius: 5px;
-    border: solid;
-  }
-  .tableInput::placeholder {
-    color: var(--muted-text-color);
-    text-align: center;
-  }
-  .tableInput:-ms-input-placeholder {
-    color: var(--muted-text-color);
-    text-align: center;
-  }
-  .tableInput::-ms-input-placeholder {
-    color: var(--muted-text-color);
-    text-align: center;
-  }
-  .tableInput:focus {
-        background-color: var(--muted-text-color);
-        color: var(--surface-color);
-    }
-
-  .button {
-      background-color: var(--primary-color);
-      color: var(--text-color);
-      padding: 10px;
-      border-radius: 5px;
-      border: none;
-      margin-top: 5px;
-      cursor: pointer;
-      font-size: 0.8em;
-      width: calc(100% / 3)
-  }
-  .button:hover{
-    background-color: var(--primary-hover-color);
-  }
-
-  .predictionError{
-    text-align: center;
-    color: #ab0000;
-  }
-
-  .hr {
-    border-style: solid;
-    color: #93939366;
-  }
-
-.penaltyCorrect {
+  text-align: center;
   color: var(--muted-text-color);
-  font-size: 0.75em;
+  margin: 16px 0;
+  font-size: 13px;
 }
 
-.penaltyWrong {
-  color: #ab0000;
-  font-size: 0.75em;
+/* Prediction cards */
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.predictionCard {
+  background: var(--surface-color);
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 88px;
+  display: flex;
+  align-items: center;
+}
+
+.cardTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.teamName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.cardDateTime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 12px;
+}
+
+.dateText,
+.timeText {
+  font-size: 10px;
+  color: var(--muted-text-color);
+}
+
+.cardInputs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goalInput {
+  width: 44px;
+  height: 28px;
+  background: var(--surface-focus-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-color);
+  outline: none;
+}
+
+.goalInput::placeholder {
+  color: var(--muted-text-color);
+}
+
+.goalInput:focus {
+  border-color: var(--primary-color);
+}
+
+/* Hide number input spinners */
+.goalInput::-webkit-outer-spin-button,
+.goalInput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.goalInput[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.cardPenalty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+}
+
+.penaltyLabel {
+  font-size: 9px;
+  color: var(--muted-text-color);
 }
 
 .penaltyCheckbox {
   width: 18px;
   height: 18px;
+  border-radius: 4px;
   cursor: pointer;
   accent-color: var(--primary-color);
+}
+
+/* Save button */
+.saveButton {
+  width: 100%;
+  height: 40px;
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.saveButton:hover {
+  opacity: 0.9;
+}
+
+/* Error message */
+.predictionError {
+  text-align: center;
+  color: var(--error-color);
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+/* Results section */
+.resultsSection {
+  margin-top: 32px;
+}
+
+.resultsTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color);
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--border-color);
+  margin-bottom: 12px;
+}
+
+.resultsHeader {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  margin-bottom: 8px;
+}
+
+.resultsHeaderMatch {
+  flex: 1;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+}
+
+.resultsHeaderPred,
+.resultsHeaderActual,
+.resultsHeaderPens,
+.resultsHeaderPts {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  text-align: center;
+}
+
+.resultsHeaderPred {
+  width: 48px;
+}
+
+.resultsHeaderActual {
+  width: 56px;
+}
+
+.resultsHeaderPens {
+  width: 40px;
+}
+
+.resultsHeaderPts {
+  width: 36px;
+}
+
+/* Result cards */
+.resultsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resultCard {
+  background: var(--surface-color);
+  border-radius: 8px;
+  height: 64px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+}
+
+.resultMatch {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resultHome {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.resultAway {
+  font-size: 12px;
+  color: var(--muted-text-color);
+}
+
+.resultPred,
+.resultActual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-color);
+}
+
+.resultPred {
+  width: 48px;
+}
+
+.resultActual {
+  width: 56px;
+}
+
+.resultPens {
+  width: 40px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.resultPensCorrect {
+  color: var(--success-color);
+}
+
+.resultPensWrong {
+  color: var(--error-color);
+}
+
+.resultPts {
+  width: 36px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.resultPtsZero {
+  color: var(--success-color);
+}
+
+.resultPtsPositive {
+  color: var(--primary-color);
 }

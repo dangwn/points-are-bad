@@ -18,12 +18,11 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
   onChangeMatchDay,
 }) => {
   return (
-    <div className={styles.upcomingMatchesContainer}>
-      <div className={styles.upcomingMatchesTableTitle}>Upcoming Fixtures</div>
-      <div className={styles.matchDayFilterRow}>
+    <div className={styles.upcomingSection}>
+      <div className={styles.upcomingHeader}>
+        <div className={styles.upcomingTitle}>Upcoming</div>
         <select
-          id="matchDayFilter"
-          className={styles.matchDayFilterSelect}
+          className={styles.matchDaySelect}
           value={selectedMatchDay ?? ''}
           disabled={availableMatchDays.length === 0}
           onChange={(e) => {
@@ -39,33 +38,21 @@ const UpcomingMatches: React.FC<UpcomingMatchesProps> = ({
           ))}
         </select>
       </div>
-      <table className={styles.upcomingMatchesTable}>
-        <thead>
-          <tr>
-            <th className={styles.upcomingMatchesTh}>Home</th>
-            <th className={styles.upcomingMatchesTh}></th>
-            <th className={styles.upcomingMatchesTh}>Away</th>
-          </tr>
-        </thead>
-        <tbody>
-          {matchData.length === 0 && (
-            <tr>
-              <td className={styles.upcomingMatchesTableElement} colSpan={3}>
-                No upcoming fixtures found.
-              </td>
-            </tr>
-          )}
-          {matchData.map((match, index) => (
-            <tr key={index}>
-              <td className={styles.upcomingMatchesTableElement}>{match.home}</td>
-              <td className={styles.upcomingMatchesTableElement}>{`${toLocalDateFromUTC(
-                match.match_datetime_utc
-              )} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}</td>
-              <td className={styles.upcomingMatchesTableElement}>{match.away}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className={styles.matchList}>
+        {matchData.length === 0 && (
+          <div className={styles.emptyMessage}>No upcoming fixtures found.</div>
+        )}
+        {matchData.map((match, index) => (
+          <div key={index} className={styles.matchCard}>
+            <div className={styles.matchHome}>{match.home}</div>
+            <div className={styles.matchDateTime}>
+              <div className={styles.matchDate}>{toLocalDateFromUTC(match.match_datetime_utc)}</div>
+              <div className={styles.matchTime}>{toLocalTimeFromUTC(match.match_datetime_utc)}</div>
+            </div>
+            <div className={styles.matchAway}>{match.away}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

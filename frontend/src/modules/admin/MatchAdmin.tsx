@@ -14,6 +14,7 @@ import {
   updateMatch,
 } from '@/lib/adminRequests';
 import {
+  preventNonIntegerInput,
   toLocalDateFromUTC,
   toLocalDateTimeInputFromUTC,
   toLocalTimeFromUTC,
@@ -91,6 +92,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
   const [searchRegex, setSearchRegex] = useState<string>('');
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [isCutoffEditing, setIsCutoffEditing] = useState<boolean>(false);
   const [selectedMatchForm, setSelectedMatchForm] = useState<MatchEditForm | null>(null);
   const [newMatchForm, setNewMatchForm] = useState<NewMatchForm>({
     home: '',
@@ -297,6 +299,7 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
       const updatedConfig = await updatePredictionCutoffTime(predictionCutoffTimeUTC);
       setPredictionCutoffTime(toLocalTimeInputFromUTC(updatedConfig.prediction_cutoff_time_utc));
       setPredictionCutoffError('');
+      setIsCutoffEditing(false);
       showToast(
         `Prediction cutoff set to ${toLocalTimeOfDayFromUTC(
           updatedConfig.prediction_cutoff_time_utc
@@ -409,14 +412,38 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
     return <ErrorComponent />;
   }
 
+  const formatPenalties = (match: MatchWithId): string => {
+    if (!match.can_have_penalties) return 'N/A';
+    if (match.penalties === null) return '?';
+    return match.penalties ? 'Yes' : 'No';
+  };
+
+  const formatScore = (match: MatchWithId): string => {
+    const home = match.home_goals ?? '-';
+    const away = match.away_goals ?? '-';
+    return `${home} - ${away}`;
+  };
+
   return (
     <div className={styles.container}>
-      <div className={styles.cutoffPanel}>
-        <h3 className={styles.cutoffTitle}>Prediction Cutoff (Local Time)</h3>
-        <p className={styles.cutoffDescription}>This applies globally to all users and matches.</p>
-        <div className={styles.cutoffControls}>
+      {/* Cutoff config */}
+      {!isCutoffEditing ? (
+        <div className={styles.cutoffCard}>
+          <span className={styles.cutoffLabel}>Prediction cutoff</span>
+          <span className={styles.cutoffValue}>
+            {predictionConfig?.prediction_cutoff_time_utc
+              ? toLocalTimeOfDayFromUTC(predictionConfig.prediction_cutoff_time_utc)
+              : '--:--'}
+          </span>
+          <button className={styles.cutoffEditLink} onClick={() => setIsCutoffEditing(true)}>
+            Edit
+          </button>
+        </div>
+      ) : (
+        <div className={styles.cutoffEditRow}>
+          <span className={styles.cutoffLabel}>Cutoff (local)</span>
           <input
-            className={styles.input}
+            className={styles.cutoffInput}
             type="time"
             value={predictionCutoffTime}
             onChange={(e) => {
@@ -424,101 +451,103 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
               setPredictionCutoffError('');
             }}
           />
-          <button className={styles.button} onClick={handleUpdatePredictionCutoff}>
-            Save Cutoff
+          <button className={styles.cutoffSaveButton} onClick={handleUpdatePredictionCutoff}>
+            Save
+          </button>
+          <button
+            className={styles.cutoffCancelButton}
+            onClick={() => {
+              setIsCutoffEditing(false);
+              setPredictionCutoffError('');
+            }}
+          >
+            Cancel
           </button>
         </div>
-        {predictionCutoffError && <p className={styles.errorText}>{predictionCutoffError}</p>}
-      </div>
+      )}
+      {predictionCutoffError && <p className={styles.errorText}>{predictionCutoffError}</p>}
 
-      <h2 className={styles.tableTitle}>Matches</h2>
-
-      <div className={styles.createRow}>
+      {/* Filters row */}
+      <div className={styles.filtersRow}>
+        <input
+          className={styles.searchInput}
+          type="text"
+          placeholder="Search matches..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <select
+          className={styles.matchDaySelect}
+          value={selectedMatchDay ?? ''}
+          disabled={availableMatchDays.length === 0}
+          onChange={(e) => {
+            const nextValue = e.target.value;
+            setSelectedMatchDay(nextValue === '' ? null : Number(nextValue));
+          }}
+        >
+          {availableMatchDays.length === 0 && <option value="">No days</option>}
+          {availableMatchDays.map((matchDay) => (
+            <option key={matchDay} value={matchDay}>
+              Day {matchDay}
+            </option>
+          ))}
+        </select>
         <button
-          className={styles.button}
+          className={styles.createMatchButton}
           onClick={() => {
             setErrorMessage('');
             setIsCreateModalOpen(true);
           }}
         >
-          Create Match
+          + Match
         </button>
-      </div>
-      <div className={styles.filtersRow}>
-        <div className={styles.filterField}>
-          <select
-            className={`${styles.input} ${styles.matchDaySelect}`}
-            value={selectedMatchDay ?? ''}
-            disabled={availableMatchDays.length === 0}
-            onChange={(e) => {
-              const nextValue = e.target.value;
-              setSelectedMatchDay(nextValue === '' ? null : Number(nextValue));
-            }}
-          >
-            {availableMatchDays.length === 0 && <option value="">No matchdays found</option>}
-            {availableMatchDays.map((matchDay) => (
-              <option key={matchDay} value={matchDay}>
-                Match Day {matchDay}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.filterField}>
-          <input
-            className={styles.searchInput}
-            type="text"
-            placeholder="Search matches by regex (home/away/date/time)"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </div>
       </div>
 
       {regexValidation.error && <p className={styles.errorText}>{regexValidation.error}</p>}
 
-      <div className={styles.tableWrapper}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.tableHead}>H</th>
-              <th className={styles.tableHead}>HG</th>
-              <th className={styles.tableHead}>AG</th>
-              <th className={styles.tableHead}>A</th>
-              <th className={styles.tableHead}>Pens</th>
-              <th className={styles.tableHead}>Day</th>
-              <th className={styles.tableHead}>When</th>
-              <th className={styles.tableHead}>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredMatches.map((match) => (
-              <tr key={match.match_id}>
-                <td className={styles.tableElement}>{match.home}</td>
-                <td className={styles.tableElement}>{match.home_goals ?? '-'}</td>
-                <td className={styles.tableElement}>{match.away_goals ?? '-'}</td>
-                <td className={styles.tableElement}>{match.away}</td>
-                <td className={styles.tableElement}>
-                  {match.can_have_penalties
-                    ? match.penalties === null
-                      ? '?'
-                      : match.penalties
-                        ? 'Yes'
-                        : 'No'
-                    : '-'}
-                </td>
-                <td className={styles.tableElement}>{match.match_day}</td>
-                <td className={styles.tableElement}>{`${toLocalDateFromUTC(
-                  match.match_datetime_utc
-                )} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}</td>
-                <td className={styles.tableElement}>
-                  <button className={styles.button} onClick={() => handleOpenEditModal(match)}>
-                    Edit Match
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Match cards */}
+      <div className={styles.matchList}>
+        {filteredMatches.map((match) => (
+          <div key={match.match_id} className={styles.matchCard}>
+            <div className={styles.matchTeams}>
+              <span className={styles.homeTeam}>{match.home}</span>
+              <span className={styles.awayTeam}>{match.away}</span>
+            </div>
+            <div className={styles.matchCenter}>
+              <span className={styles.matchDate}>
+                {`${toLocalDateFromUTC(match.match_datetime_utc)} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}
+              </span>
+              <span className={styles.matchDay}>Day {match.match_day}</span>
+            </div>
+            <div className={styles.matchRight}>
+              <div className={styles.matchStat}>
+                <span className={styles.matchStatLabel}>Score</span>
+                <span
+                  className={
+                    match.home_goals !== null ? styles.matchStatValue : styles.matchStatValueEmpty
+                  }
+                >
+                  {formatScore(match)}
+                </span>
+              </div>
+              <button className={styles.editLink} onClick={() => handleOpenEditModal(match)}>
+                Edit
+              </button>
+              <div className={styles.matchStat}>
+                <span className={styles.matchStatLabel}>Pens</span>
+                <span
+                  className={
+                    match.can_have_penalties && match.penalties !== null
+                      ? styles.matchStatValue
+                      : styles.matchStatValueEmpty
+                  }
+                >
+                  {formatPenalties(match)}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       {filteredMatches.length === 0 && regexValidation.isValid && (
@@ -527,73 +556,94 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
 
       {message && <div className={styles.toast}>{message}</div>}
 
+      {/* Edit modal */}
       {isEditModalOpen && selectedMatchForm && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Edit Match</h3>
-            <div className={styles.formGrid}>
-              <TeamSearchDropdown
-                teams={teams || []}
-                value={selectedMatchForm.home}
-                onChange={(name) =>
-                  setSelectedMatchForm((prev) => (prev ? { ...prev, home: name } : null))
-                }
-                placeholder="Home"
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                placeholder="Home goals"
-                value={selectedMatchForm.home_goals}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) =>
-                    prev ? { ...prev, home_goals: e.target.value } : null
-                  )
-                }
-              />
-              <input
-                className={styles.input}
-                type="datetime-local"
-                value={selectedMatchForm.match_datetime_local}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) =>
-                    prev ? { ...prev, match_datetime_local: e.target.value } : null
-                  )
-                }
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={-1}
-                placeholder="Match day"
-                value={selectedMatchForm.match_day}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) =>
-                    prev ? { ...prev, match_day: Number(e.target.value) } : null
-                  )
-                }
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={0}
-                placeholder="Away goals"
-                value={selectedMatchForm.away_goals}
-                onChange={(e) =>
-                  setSelectedMatchForm((prev) =>
-                    prev ? { ...prev, away_goals: e.target.value } : null
-                  )
-                }
-              />
-              <TeamSearchDropdown
-                teams={teams || []}
-                value={selectedMatchForm.away}
-                onChange={(name) =>
-                  setSelectedMatchForm((prev) => (prev ? { ...prev, away: name } : null))
-                }
-                placeholder="Away"
-              />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>Home</label>
+                <TeamSearchDropdown
+                  teams={teams || []}
+                  value={selectedMatchForm.home}
+                  onChange={(name) =>
+                    setSelectedMatchForm((prev) => (prev ? { ...prev, home: name } : null))
+                  }
+                  placeholder="Home"
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Away</label>
+                <TeamSearchDropdown
+                  teams={teams || []}
+                  value={selectedMatchForm.away}
+                  onChange={(name) =>
+                    setSelectedMatchForm((prev) => (prev ? { ...prev, away: name } : null))
+                  }
+                  placeholder="Away"
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Date & Time</label>
+                <input
+                  className={styles.input}
+                  type="datetime-local"
+                  value={selectedMatchForm.match_datetime_local}
+                  onChange={(e) =>
+                    setSelectedMatchForm((prev) =>
+                      prev ? { ...prev, match_datetime_local: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Match Day</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={-1}
+                  placeholder="Match day"
+                  value={selectedMatchForm.match_day}
+                  onChange={(e) =>
+                    setSelectedMatchForm((prev) =>
+                      prev ? { ...prev, match_day: Number(e.target.value) } : null
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Home Goals</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  onKeyDown={preventNonIntegerInput}
+                  placeholder="Home goals"
+                  value={selectedMatchForm.home_goals}
+                  onChange={(e) =>
+                    setSelectedMatchForm((prev) =>
+                      prev ? { ...prev, home_goals: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Away Goals</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  onKeyDown={preventNonIntegerInput}
+                  placeholder="Away goals"
+                  value={selectedMatchForm.away_goals}
+                  onChange={(e) =>
+                    setSelectedMatchForm((prev) =>
+                      prev ? { ...prev, away_goals: e.target.value } : null
+                    )
+                  }
+                />
+              </div>
               {selectedMatchForm.can_have_penalties && (
                 <label className={styles.checkboxLabel}>
                   <input
@@ -613,13 +663,13 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
 
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleUpdateMatch}>
-                Save Changes
+              <button className={styles.primaryButton} onClick={handleUpdateMatch}>
+                Save
               </button>
-              <button className={styles.button} onClick={handleDeleteMatch}>
-                Delete Match
+              <button className={styles.deleteButton} onClick={handleDeleteMatch}>
+                Delete
               </button>
-              <button className={styles.button} onClick={closeEditModal}>
+              <button className={styles.cancelButton} onClick={closeEditModal}>
                 Cancel
               </button>
             </div>
@@ -627,47 +677,60 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
         </div>
       )}
 
+      {/* Create modal */}
       {isCreateModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Create Match</h3>
-            <div className={styles.formGrid}>
-              <TeamSearchDropdown
-                teams={teams || []}
-                value={newMatchForm.home}
-                onChange={(name) => setNewMatchForm((prev) => ({ ...prev, home: name }))}
-                placeholder="Home"
-              />
-              <input
-                className={styles.input}
-                type="number"
-                min={1}
-                placeholder="Match day"
-                value={newMatchForm.match_day}
-                onChange={(e) =>
-                  setNewMatchForm((prev) => ({
-                    ...prev,
-                    match_day: e.target.value === '' ? '' : Number(e.target.value),
-                  }))
-                }
-              />
-              <input
-                className={styles.input}
-                type="datetime-local"
-                value={newMatchForm.match_datetime_local}
-                onChange={(e) =>
-                  setNewMatchForm((prev) => ({
-                    ...prev,
-                    match_datetime_local: e.target.value,
-                  }))
-                }
-              />
-              <TeamSearchDropdown
-                teams={teams || []}
-                value={newMatchForm.away}
-                onChange={(name) => setNewMatchForm((prev) => ({ ...prev, away: name }))}
-                placeholder="Away"
-              />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>Home</label>
+                <TeamSearchDropdown
+                  teams={teams || []}
+                  value={newMatchForm.home}
+                  onChange={(name) => setNewMatchForm((prev) => ({ ...prev, home: name }))}
+                  placeholder="Home"
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Away</label>
+                <TeamSearchDropdown
+                  teams={teams || []}
+                  value={newMatchForm.away}
+                  onChange={(name) => setNewMatchForm((prev) => ({ ...prev, away: name }))}
+                  placeholder="Away"
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Date & Time</label>
+                <input
+                  className={styles.input}
+                  type="datetime-local"
+                  value={newMatchForm.match_datetime_local}
+                  onChange={(e) =>
+                    setNewMatchForm((prev) => ({
+                      ...prev,
+                      match_datetime_local: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Match Day</label>
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={1}
+                  placeholder="Match day"
+                  value={newMatchForm.match_day}
+                  onChange={(e) =>
+                    setNewMatchForm((prev) => ({
+                      ...prev,
+                      match_day: e.target.value === '' ? '' : Number(e.target.value),
+                    }))
+                  }
+                />
+              </div>
               <label className={styles.checkboxLabel}>
                 <input
                   type="checkbox"
@@ -683,10 +746,10 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
 
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleCreateMatch}>
+              <button className={styles.primaryButton} onClick={handleCreateMatch}>
                 Create
               </button>
-              <button className={styles.button} onClick={closeCreateModal}>
+              <button className={styles.cancelButton} onClick={closeCreateModal}>
                 Cancel
               </button>
             </div>

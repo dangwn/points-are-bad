@@ -147,7 +147,7 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
       )}
       {selectedMatchDay !== null && upcomingPredictions.length === 0 && (
         <div className={styles.container}>
-          <div className={styles.tableTitle}>Predictions</div>
+          <div className={styles.pageTitle}>Predictions</div>
           {matchDayFilterControl}
           <div className={styles.emptyPredictions}>
             No upcoming predictions for match day {selectedMatchDay}.

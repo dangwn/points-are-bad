@@ -20,19 +20,6 @@ interface AdminPageProps {
   isAdmin: boolean;
 }
 
-interface NavigationButtonProps {
-  text: string;
-  onClick: () => void;
-}
-
-const NavigationButton: React.FC<NavigationButtonProps> = ({ text, onClick }) => {
-  return (
-    <button className={styles.navButton} onClick={onClick}>
-      {text}
-    </button>
-  );
-};
-
 const AdminPage: React.FC<AdminPageProps> = ({}) => {
   const [adminState, setAdminState] = useState<string>('user');
   const [showPointsUpdated, setShowPointsUpdated] = useState<boolean>(false);
@@ -54,13 +41,28 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
 
   return (
     <div className={styles.page}>
-      <div className={styles.navActions}>
-        <NavigationButton text="PAB Home" onClick={() => router.push('/')} />
-        <NavigationButton text="Users" onClick={() => setAdminState('user')} />
-        <NavigationButton text="Matches" onClick={() => setAdminState('match')} />
-        <NavigationButton text="Teams" onClick={() => setAdminState('team')} />
+      <h1 className={styles.title}>Admin</h1>
+      <div className={styles.tabBar}>
         <button
-          className={styles.navButton}
+          className={`${styles.tab} ${adminState === 'user' ? styles.tabActive : ''}`}
+          onClick={() => setAdminState('user')}
+        >
+          Users
+        </button>
+        <button
+          className={`${styles.tab} ${adminState === 'match' ? styles.tabActive : ''}`}
+          onClick={() => setAdminState('match')}
+        >
+          Matches
+        </button>
+        <button
+          className={`${styles.tab} ${adminState === 'team' ? styles.tabActive : ''}`}
+          onClick={() => setAdminState('team')}
+        >
+          Teams
+        </button>
+        <button
+          className={styles.tab}
           onClick={async () => {
             try {
               await updatePoints();
@@ -71,7 +73,10 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
             }
           }}
         >
-          Update Points
+          Update Pts
+        </button>
+        <button className={styles.tab} onClick={() => router.push('/')}>
+          Home
         </button>
       </div>
       {adminState === 'match' && <MatchAdmin />}

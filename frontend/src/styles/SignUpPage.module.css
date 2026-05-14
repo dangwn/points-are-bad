@@ -1,94 +1,226 @@
-@import url(https://fonts.googleapis.com/css?family=Inter);
-@import url(https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap);
-@import url(https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap);
-
 .container {
-    display: flex;
-    justify-content: center;
-    font-family: 'inter';
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
 }
 
 .signUpPageContainer {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    max-width: 40%;
-    height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 326px;
+  padding: 0 16px;
 }
 
 .signUpHeader {
-    font-weight: 900;
-    font-size: clamp(1rem, 10vw, 2.5em);
-    text-align: center;
-    white-space: nowrap;
+  font-weight: 700;
+  font-size: 28px;
+  text-align: center;
+  color: var(--text-color);
+  margin: 0 0 4px 0;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  text-align: center;
+  margin: 0 0 24px 0;
+}
+
+.verificationSent {
+  text-align: center;
+  color: var(--text-color);
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.formWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.card {
+  background: var(--surface-color);
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.fieldGroup {
+  margin-bottom: 16px;
+}
+
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  margin-bottom: 6px;
 }
 
 .input {
-    background-color: var(--surface-color);
-    color: var(--muted-text-color);
-    border-color: var(--muted-text-color);
-    border-radius: 5px;
-    padding: 10px;
-    margin-top: 5px;
-    font-size: 1em;
-    border: solid;
-}
-.input:focus {
-    background-color: var(--muted-text-color);
-    color: var(--surface-color);
+  background-color: var(--surface-focus-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 42px;
+  padding: 0 16px;
+  font-size: 13px;
+  width: 100%;
+  box-sizing: border-box;
+  outline: none;
+  font-family: 'Inter', sans-serif;
 }
 
-.signUpHR {
-    width: 100%;
-    background-color: var(--text-color);
-    border-top: None;
-    height: 1px
+.input::placeholder {
+  color: var(--muted-text-color);
+}
+
+.input:focus {
+  border-color: var(--primary-color);
 }
 
 .signUpForm {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 100%
+  display: flex;
+  flex-direction: column;
+  width: 100%;
 }
 
-.phoneNumberRow {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    gap: 8px;
+.phoneInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.phonePrefixInput {
-    width: 4ch;
-    min-width: 4ch;
-    max-width: 4ch;
-    text-align: center;
+.phoneInput :global(.PhoneInputCountry) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.phoneNumberInput {
-    flex: 1;
+.phoneInput :global(.PhoneInputCountrySelect) {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--surface-focus-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color);
+  font-size: 13px;
+  height: 42px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.phoneInput :global(.PhoneInputCountrySelect:focus) {
+  border-color: var(--primary-color);
+  outline: none;
+}
+
+.phoneInput :global(.PhoneInputInput) {
+  background-color: var(--surface-focus-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 42px;
+  padding: 0 16px;
+  font-size: 13px;
+  flex: 1;
+  outline: none;
+  font-family: 'Inter', sans-serif;
+}
+
+.phoneInput :global(.PhoneInputInput::placeholder) {
+  color: var(--muted-text-color);
+}
+
+.phoneInput :global(.PhoneInputInput:focus) {
+  border-color: var(--primary-color);
 }
 
 .button {
-    background-color: var(--primary-color);
-    color: var(--text-color);
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-    cursor: pointer;
-    font-size: 18px;
-    margin: 5px;
-    font-size: 1.1em;
-    font-weight: 600;
+  background-color: var(--primary-color);
+  color: var(--bg-color);
+  border: none;
+  border-radius: 8px;
+  height: 44px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  margin-top: 20px;
 }
+
 .button:hover {
-    background-color: var(--primary-hover-color);
+  opacity: 0.9;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.helperText {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  text-align: center;
+  margin-top: 16px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 28px 0;
+}
+
+.dividerLine {
+  flex: 1;
+  height: 0.5px;
+  background-color: var(--border-color);
+}
+
+.dividerText {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  padding: 0 12px;
+}
+
+.alreadyAccount {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  text-align: center;
+  margin: 0 0 12px 0;
+}
+
+.outlineButton {
+  background: none;
+  border: 1px solid var(--muted-text-color);
+  color: var(--text-color);
+  border-radius: 8px;
+  height: 44px;
+  width: 230px;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+}
+
+.outlineButton:hover {
+  border-color: var(--text-color);
 }
 
 .error {
-    text-align: center;
-    color: #d30000;
+  text-align: center;
+  color: #ef4444;
+  font-size: 12px;
+  margin-top: 12px;
 }

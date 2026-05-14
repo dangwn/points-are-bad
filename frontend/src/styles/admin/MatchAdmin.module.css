@@ -1,151 +1,268 @@
 .container {
   display: flex;
   flex-direction: column;
-  align-items: center;
   width: 100%;
-  padding: 10px 14px 20px;
-}
-
-.tableTitle {
-  color: var(--text-color);
-  margin: 8px 0 16px;
-  font-size: 2em;
-}
-
-.cutoffPanel {
-  width: fit-content;
-  max-width: min(560px, calc(100vw - 24px));
+  padding: 16px 20px 20px;
   box-sizing: border-box;
-  border: 1px solid var(--border-color);
+}
+
+/* Cutoff config row */
+.cutoffCard {
+  background: var(--surface-color);
   border-radius: 8px;
-  background-color: transparent;
-  padding: 10px 16px;
-  margin: 6px 0 10px;
-  text-align: center;
-}
-
-.cutoffTitle {
-  margin: 0;
-  color: var(--text-color);
-  font-size: 1.2em;
-  background-color: transparent;
-}
-
-.cutoffDescription {
-  margin: 6px 0 10px;
-  color: var(--text-color);
-  opacity: 0.9;
-  background-color: transparent;
-}
-
-.cutoffControls {
+  height: 40px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  padding: 0 16px;
+  margin-bottom: 12px;
+  gap: 12px;
 }
 
-.cutoffControls .input {
-  width: 130px;
+.cutoffLabel {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  white-space: nowrap;
+}
+
+.cutoffValue {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color);
+  flex: 1;
+}
+
+.cutoffEditLink {
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-family: inherit;
+  padding: 0;
+}
+
+.cutoffEditLink:hover {
+  color: var(--primary-hover-color);
+}
+
+.cutoffEditRow {
+  background: var(--surface-color);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+
+.cutoffInput {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--text-color);
+  font-size: 12px;
+  width: 100px;
   text-align: center;
 }
 
-.cutoffPanel .button {
-  border: 1px solid #ffffff;
-  background-color: transparent;
+.cutoffSaveButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border: none;
+  border-radius: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
 }
 
-.cutoffPanel .button:hover {
-  background-color: var(--primary-hover-color);
+.cutoffSaveButton:hover {
+  background: var(--primary-hover-color);
 }
 
+.cutoffCancelButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text-color);
+  border-radius: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* Filters row */
 .filtersRow {
-  width: min(1100px, 95%);
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
-  box-sizing: border-box;
-}
-
-.filterField {
-  flex: 1;
-  max-width: 420px;
-  min-width: 0;
-}
-
-.createRow {
-  width: min(1100px, 95%);
-  display: flex;
-  justify-content: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .searchInput {
   flex: 1;
-  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text-color);
+  font-size: 12px;
   box-sizing: border-box;
-  height: 40px;
-  padding: 0 10px;
+}
+
+.searchInput::placeholder {
+  color: var(--muted-text-color);
+}
+
+.matchDaySelect {
+  background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  background-color: var(--surface-color);
-  color: var(--text-color);
+  height: 36px;
+  padding: 0 12px;
+  color: var(--primary-color);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
 }
 
-.tableWrapper {
-  width: min(1100px, 95%);
-  overflow-x: auto;
-}
-
-.table {
-  width: 100%;
-  min-width: 1040px;
-  border-collapse: collapse;
-  text-align: center;
-}
-
-.tableHead {
-  color: var(--text-color);
-  font-weight: 700;
-  padding: 10px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.tableElement {
-  padding: 10px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-color);
-}
-
-.button {
-  background-color: var(--primary-color);
-  color: var(--text-color);
-  padding: 9px 12px;
-  border-radius: 5px;
+.createMatchButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-weight: 600;
+  font-size: 11px;
   border: none;
   cursor: pointer;
-  font-size: 0.9em;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.createMatchButton:hover {
+  background: var(--primary-hover-color);
+}
+
+/* Match cards */
+.matchList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matchCard {
+  background: var(--surface-color);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  min-height: 56px;
+}
+
+.matchTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.homeTeam {
+  font-size: 13px;
   font-weight: 600;
+  color: var(--text-color);
 }
 
-.button:hover {
-  background-color: var(--primary-hover-color);
+.awayTeam {
+  font-size: 13px;
+  color: var(--muted-text-color);
 }
 
+.matchCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 12px;
+}
+
+.matchDate {
+  font-size: 11px;
+  color: var(--muted-text-color);
+}
+
+.matchDay {
+  font-size: 10px;
+  color: var(--muted-text-color);
+}
+
+.matchRight {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.matchStat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.matchStatLabel {
+  font-size: 9px;
+  color: var(--muted-text-color);
+  text-transform: uppercase;
+}
+
+.matchStatValue {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.matchStatValueEmpty {
+  font-size: 13px;
+  color: var(--muted-text-color);
+}
+
+.editLink {
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  align-self: center;
+}
+
+.editLink:hover {
+  color: var(--primary-hover-color);
+}
+
+/* Error and empty */
 .errorText {
-  color: #ff8f8f;
+  color: var(--error-color);
   font-weight: 600;
+  font-size: 12px;
   margin: 2px 0 8px;
 }
 
 .empty {
-  color: var(--text-color);
-  margin-top: 10px;
+  color: var(--muted-text-color);
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
 }
 
 .toast {
@@ -161,110 +278,150 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 10px 16px;
-  font-size: 0.95em;
+  font-size: 12px;
   font-weight: 600;
   z-index: 1000;
 }
 
+/* Modal styles */
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  z-index: 1000;
 }
 
 .modal {
-  width: min(520px, 94vw);
-  background-color: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 16px;
+  background: var(--surface-color);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 342px;
+  width: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.modal * {
-  background-color: transparent;
 }
 
 .modalTitle {
-  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--text-color);
+  margin: 0 0 20px;
 }
 
-.formGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  margin-bottom: 4px;
 }
 
 .input {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 16px;
+  color: var(--text-color);
   width: 100%;
   box-sizing: border-box;
-  padding: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background-color: var(--surface-color);
-  color: var(--text-color);
+  font-size: 13px;
 }
 
-.matchDaySelect {
-  height: 40px;
-  padding: 0 34px 0 10px;
-}
-
-.modalActions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
-.modal .button {
-  border: 1px solid #ffffff;
-}
-
-@media (max-width: 768px) {
-  .filtersRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .filterField {
-    max-width: 100%;
-  }
-
-  .searchInput {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .cutoffControls {
-    align-items: center;
-  }
-
-  .cutoffControls .button {
-    width: auto;
-  }
-
-  .cutoffControls .input {
-    width: 130px;
-  }
-
-  .formGrid {
-    grid-template-columns: 1fr;
-  }
+.input::placeholder {
+  color: var(--muted-text-color);
 }
 
 .checkboxLabel {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
+  gap: 10px;
   color: var(--text-color);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.checkboxLabel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.checkboxLabel input[type='checkbox']:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.modalActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.primaryButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.primaryButton:hover {
+  background: var(--primary-hover-color);
+}
+
+.deleteButton {
+  background: var(--error-color);
+  color: var(--text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.deleteButton:hover {
+  opacity: 0.9;
+}
+
+.cancelButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.cancelButton:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
 }

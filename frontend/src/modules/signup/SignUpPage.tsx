@@ -13,7 +13,8 @@ const SignUpPage: React.FC<SignUpPageProps> = ({}) => {
   return (
     <div className={styles.container}>
       <div className={styles.signUpPageContainer}>
-        <h1 className={styles.signUpHeader}>Sign Up</h1>
+        <h1 className={styles.signUpHeader}>Points Are Bad</h1>
+        <p className={styles.subtitle}>Create your account</p>
         <SignUpForm
           onSuccess={() => {
             router.push('/');

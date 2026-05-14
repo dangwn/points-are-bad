@@ -38,54 +38,66 @@ const displayScore = (goals: number | null): string | number => {
 };
 
 const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
+  if (predictions.length === 0) {
+    return null;
+  }
+
   return (
     <div className={styles.container}>
-      <div className={styles.tableTitle}>Results</div>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th className={styles.th}></th>
-            <th className={styles.th}>Predicted</th>
-            <th className={styles.th}>Score</th>
-            <th className={styles.th}>Points</th>
-          </tr>
-        </thead>
-        <tbody>
-          {predictions.map((prediction, index) => (
-            <React.Fragment key={prediction.prediction_id || index}>
-              <tr>
-                <td colSpan={4}>
-                  <hr className={styles.hr} />
-                </td>
-              </tr>
-              <tr>
-                <td className={styles.tableElement}>{prediction.match.home}</td>
-                <td className={styles.tableElement}>{displayScore(prediction.home_goals)}</td>
-                <td className={styles.tableElement}>{displayScore(prediction.match.home_goals)}</td>
-                <td className={styles.tableElement} rowSpan={2}>
-                  {calculateMatchPoints(prediction)}
-                  {prediction.match.can_have_penalties && prediction.match.penalties !== null && (
-                    <div
-                      className={
-                        prediction.penalties === prediction.match.penalties
-                          ? styles.penaltyCorrect
-                          : styles.penaltyWrong
-                      }
+      <div className={styles.resultsSection}>
+        <div className={styles.resultsTitle}>Results</div>
+        <div className={styles.resultsHeader}>
+          <span className={styles.resultsHeaderMatch}>MATCH</span>
+          <span className={styles.resultsHeaderPred}>PRED</span>
+          <span className={styles.resultsHeaderActual}>ACTUAL</span>
+          <span className={styles.resultsHeaderPens}>PENS</span>
+          <span className={styles.resultsHeaderPts}>PTS</span>
+        </div>
+        <div className={styles.resultsList}>
+          {predictions.map((prediction, index) => {
+            const points = calculateMatchPoints(prediction);
+            const penaltyCorrect =
+              prediction.match.can_have_penalties &&
+              prediction.match.penalties !== null &&
+              prediction.penalties === prediction.match.penalties;
+
+            return (
+              <div key={prediction.prediction_id || index} className={styles.resultCard}>
+                <div className={styles.resultMatch}>
+                  <span className={styles.resultHome}>{prediction.match.home}</span>
+                  <span className={styles.resultAway}>{prediction.match.away}</span>
+                </div>
+                <div className={styles.resultPred}>
+                  <span>{displayScore(prediction.home_goals)}</span>
+                  <span>{displayScore(prediction.away_goals)}</span>
+                </div>
+                <div className={styles.resultActual}>
+                  <span>{displayScore(prediction.match.home_goals)}</span>
+                  <span>{displayScore(prediction.match.away_goals)}</span>
+                </div>
+                <div className={styles.resultPens}>
+                  {prediction.match.can_have_penalties && prediction.match.penalties !== null ? (
+                    <span
+                      className={penaltyCorrect ? styles.resultPensCorrect : styles.resultPensWrong}
                     >
-                      {prediction.penalties === prediction.match.penalties ? 'Pens +0' : 'Pens +1'}
-                    </div>
+                      {penaltyCorrect ? '+0' : '+1'}
+                    </span>
+                  ) : (
+                    <span>-</span>
                   )}
-                </td>
-              </tr>
-              <tr>
-                <td className={styles.tableElement}>{prediction.match.away}</td>
-                <td className={styles.tableElement}>{displayScore(prediction.away_goals)}</td>
-                <td className={styles.tableElement}>{displayScore(prediction.match.away_goals)}</td>
-              </tr>
-            </React.Fragment>
-          ))}
-        </tbody>
-      </table>
+                </div>
+                <div
+                  className={`${styles.resultPts} ${
+                    points === 0 ? styles.resultPtsZero : styles.resultPtsPositive
+                  }`}
+                >
+                  {points}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };

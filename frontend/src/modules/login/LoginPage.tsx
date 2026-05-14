@@ -13,18 +13,21 @@ const LoginPage: React.FC<LoginPageProps> = ({}) => {
     <div className={styles.container}>
       <div className={styles.loginPageContainer}>
         <h1 className={styles.loginHeader}>Points Are Bad</h1>
+        <p className={styles.subtitle}>Sign in to continue</p>
         <LoginForm onSuccess={() => router.push('/')} />
-        <hr className={styles.loginHR} />
-        <div className={styles.loginButtonContainer}>
-          <button
-            className={styles.button}
-            onClick={() => {
-              router.push('/signup');
-            }}
-          >
-            Create an Account
-          </button>
+        <div className={styles.divider}>
+          <span className={styles.dividerLine} />
+          <span className={styles.dividerText}>or</span>
+          <span className={styles.dividerLine} />
         </div>
+        <button
+          className={styles.outlineButton}
+          onClick={() => {
+            router.push('/signup');
+          }}
+        >
+          Create an Account
+        </button>
       </div>
     </div>
   );

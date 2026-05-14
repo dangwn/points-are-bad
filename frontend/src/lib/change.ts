@@ -1,5 +1,9 @@
-export const preventNegativeInputs = (e: React.KeyboardEvent<HTMLInputElement>): void => {
-  if (e.key === '-' || e.key === '_') {
+export const preventNonIntegerInput = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+  const allowed = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) {
+    return;
+  }
+  if (!/^[0-9]$/.test(e.key)) {
     e.preventDefault();
   }
 };

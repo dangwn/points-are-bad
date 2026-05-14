@@ -1,74 +1,86 @@
-@import url(https://fonts.googleapis.com/css?family=Inter);
-@import url(https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap);
-
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 20px;
-    font-family: 'inter';
-  }
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+}
 
-  .title a {
-    color: var(--text-color);
-    font-size: 30px;
-    text-decoration: none;
-    font-weight: bold;
-  }
-  .a:hover{
-    color:  var(--muted-text-color);
-  }
+.title a {
+  color: var(--text-color);
+  font-size: 16px;
+  text-decoration: none;
+  font-weight: 700;
+}
 
-  .menu {
-    background-color: var(--primary-color);
-    color: var(--text-color);
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-    margin-top: 10px;
-    cursor: pointer;
-    font-size: 1em;
-    font-weight: bold;
-  }
-  .menu:hover{
-    background-color: var(--primary-hover-color);
-  }
+.a:hover {
+  color: var(--muted-text-color);
+}
 
-  .dropdown {
-    position: absolute;
-    top: 65px;
-    right: 10px;
-    background-color: var(--surface-color);
-    border-radius: 5px;
-    border: 1px solid var(--muted-text-color);
-    z-index: 1;
-  }
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+}
 
-  .dropdownButton, .dropdownButtonTop, .dropdownButtonBottom {
-    display: block;
-    width: 100%;
-    padding: 10px;
-    background: none;
-    border: none;
-    text-align: left;
-    cursor: pointer;
-    color: var(--muted-text-color);
-  }
+.menuLine {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--muted-text-color);
+  transition: background-color 0.15s;
+}
 
-  .dropdownButton:hover{
-    background-color: var(--primary-hover-color);
-    color: var(--text-color);
-  }
+.menu:hover .menuLine {
+  background-color: var(--primary-color);
+}
 
-  .dropdownButtonTop:hover {
-    background-color: var(--primary-hover-color);
-    color: var(--text-color);
-    border-top-left-radius: 5px;
-    border-top-right-radius: 5px;
-  }
-  .dropdownButtonBottom:hover {
-    background-color: var(--primary-hover-color);
-    color: var(--text-color);
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
-  }
+.menuOpen .menuLine {
+  background-color: var(--primary-color);
+}
+
+.dropdown {
+  position: absolute;
+  top: 56px;
+  right: 20px;
+  background-color: var(--surface-color);
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  z-index: 100;
+  min-width: 134px;
+  overflow: hidden;
+}
+
+.dropdownButton,
+.dropdownButtonTop,
+.dropdownButtonBottom {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  border-bottom: 0.5px solid var(--border-color);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-color);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+}
+
+.dropdownButton:hover,
+.dropdownButtonTop:hover {
+  background-color: var(--surface-focus-color);
+}
+
+.dropdownButtonBottom {
+  border-bottom: none;
+  color: var(--error-color);
+}
+
+.dropdownButtonBottom:hover {
+  background-color: var(--surface-focus-color);
+}

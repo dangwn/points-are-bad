@@ -69,7 +69,8 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <h2 className={styles.heading}>Missed Predictions</h2>
           <p className={styles.bodyText}>
             If you do not submit a prediction for a match, you receive a fixed penalty of{' '}
-            <strong>{NULL_PREDICTION_PENALTY}</strong> points for that match.
+            <strong className={styles.penalty}>{NULL_PREDICTION_PENALTY}</strong> points for that
+            match.
           </p>
 
           <h2 className={styles.heading}>Penalty Predictions</h2>
@@ -80,8 +81,9 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <ul className={styles.list}>
             <li>Tick the box if you think the match will go to penalties.</li>
             <li>
-              If your penalty prediction is wrong, you receive <strong>+1 point</strong> on top of
-              your score prediction points.
+              If your penalty prediction is wrong, you receive{' '}
+              <strong className={styles.penalty}>+1 point</strong> on top of your score prediction
+              points.
             </li>
             <li>
               A prediction is only counted as a <strong>correct score</strong> (0 points) if you
@@ -106,7 +108,7 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <p className={styles.bodyText}>
             If players are close, the leaderboard is sorted using these tiebreakers in order:
           </p>
-          <ol className={styles.list}>
+          <ol className={`${styles.list} ${styles.orderedList}`}>
             <li>
               <strong>Points</strong> (lowest)
             </li>

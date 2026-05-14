@@ -1,102 +1,182 @@
 @import url(https://fonts.googleapis.com/css?family=Inter);
 
-.pointsTableContainer{
-    display: flex;
-    justify-content: center;
-    font-family: 'inter';
+/* Page container */
+.pageContainer {
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 0 20px;
+  font-family: 'Inter', sans-serif;
 }
 
-.upcomingMatchesContainer {
-    border-radius: 10px;
-    padding: 20px;
-    margin: 0 auto;
-    max-width: 33.33%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-.matchDayFilterRow {
-    display: flex;
-    align-items: center;
-    margin-bottom: 14px;
-    width: 100%;
-    justify-content: center;
+/* Profile Card (PointsTable) */
+.profileCard {
+  background: var(--surface-color);
+  border-radius: 12px;
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.matchDayFilterSelect {
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 6px 10px;
-    background: var(--background-color);
-    color: var(--text-color);
-    font-size: 0.95rem;
+.profileTopSection {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
 }
 
-.pointsTable {
-    display: flex;
-    justify-content: center;
-    flex-direction: column;
-    width: 50%;
-    align-items: center;
+.profileAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.pointsContainer {
-    display: flex;
-    justify-content: center;
-    font-family: 'inter';
-    align-items: center;
-}
-.cellContainer {
-    flex-direction: row;
+.profileAvatarLetter {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-color);
+  text-transform: uppercase;
 }
 
-.cell {
-    align-self: flex-start;
-    text-align: center;
-    margin: 10px;
-    width: 30%
+.profileInfo {
+  margin-left: 12px;
 }
 
-.topCell {
-    text-align: center;
-    margin: 10px;
-    /* width: 25% */
+.profileUsername {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color);
+  line-height: 1.2;
 }
 
-.upcomingMatchesTableTitle {
-    font-size: 2em;
-    color: var(--text-color);
-    margin-bottom: 20px;
-    text-align: center;
-    font-weight: bold;
-  }
+.profilePosition {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  line-height: 1.3;
+}
 
-  .upcomingMatchesTable {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: center;
-  }
+.statsRow {
+  display: flex;
+  gap: 10px;
+}
 
-  .upcomingMatchesTh {
-    color: var(--text-color);
-    font-weight: bold;
-    padding: 10px;
-    text-align: center;
-    width: calc(100% / 3);
-    font-size: 1.4em;
-  }
+.statBox {
+  flex: 1;
+  background: var(--surface-elevated);
+  border-radius: 8px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
 
-  .upcomingMatchesTd {
-    padding: 10px;
-    text-align: center;
-    font-size: 1.2em;
-    width: calc(100% / 3);
-  }
+.statValue {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color);
+  line-height: 1.2;
+}
 
-  .upcomingMatchesTableElement {
-    padding: 10px;
-    text-align: center;
-    width: calc(100% / 3);
-    font-size:1.1em;
-  }
+.statValuePrimary {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary-color);
+  line-height: 1.2;
+}
+
+.statLabel {
+  font-size: 9px;
+  color: var(--muted-text-color);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Upcoming Matches */
+.upcomingSection {
+  margin-top: 24px;
+  width: 100%;
+}
+
+.upcomingHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.upcomingTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.matchDaySelect {
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--primary-color);
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  cursor: pointer;
+}
+
+.matchList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matchCard {
+  background: var(--surface-color);
+  border-radius: 10px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.matchHome {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+  flex: 1;
+  text-align: left;
+}
+
+.matchDateTime {
+  flex: 1;
+  text-align: center;
+}
+
+.matchDate {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  line-height: 1.4;
+}
+
+.matchTime {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  line-height: 1.4;
+}
+
+.matchAway {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+  flex: 1;
+  text-align: right;
+}
+
+.emptyMessage {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  text-align: center;
+  padding: 20px 0;
+}

@@ -1,36 +1,44 @@
-@import url(https://fonts.googleapis.com/css?family=Inter);
-
 .dangerZoneContainer {
   display: flex;
   flex-direction: column;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  letter-spacing: 1px;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.dangerRow {
+  background: var(--surface-color);
+  border-radius: 10px;
+  height: 52px;
+  display: flex;
   align-items: center;
-  padding: 20px;
-  border-radius: 5px;
-  margin: 0 auto;
-  max-width: calc(100%/2.5);
-}
-
-.button {
-  background-color: #ab0000;
-  color: var(--text-color);
-  padding: 10px;
-  border-radius: 5px;
-  border: none;
-  margin-top: 5px;
+  padding: 0 16px;
+  justify-content: space-between;
   cursor: pointer;
-  font-size: 0.8em;
-  width: calc(100% / 3);
-  min-width: 100px;
-}
-.button:hover{
-background-color: #890101;
+  border: none;
+  width: 100%;
+  font-family: inherit;
 }
 
-.h2 {
-  color: var(--text-color);
-  margin-top: 10px;
-  font-size: 30px;
-  text-align: center;
+.dangerRow:hover {
+  opacity: 0.9;
+}
+
+.dangerText {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--error-color);
+}
+
+.chevron {
+  font-size: 14px;
+  color: var(--error-color);
 }
 
 .deleteUserPopup {
@@ -43,36 +51,63 @@ background-color: #890101;
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.6);
 }
 
 .deleteUserPopupContainer {
-  padding: 20px;
-  border-radius: 5px;
+  background: var(--surface-color);
+  border-radius: 12px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  width: calc(100%/2.5)
+  gap: 12px;
+  max-width: 320px;
+  width: 90%;
+}
+
+.popupTitle {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  margin: 0;
 }
 
 .popupButton {
-  background-color: #ab0000;
+  background-color: var(--error-color);
   color: var(--text-color);
-  padding: 15px;
-  border-radius: 5px;
+  padding: 10px 16px;
+  border-radius: 8px;
   border: none;
   cursor: pointer;
-  font-size: 1em;
-  width: calc(100% / 3);
-  min-width: 100px;
-}
-.popupButton:hover{
-  background-color: #890101;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+  font-family: inherit;
 }
 
-.deleteUserError{
+.popupButton:hover {
+  opacity: 0.9;
+}
+
+.popupCancel {
+  font-size: 12px;
+  color: var(--muted-text-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.popupCancel:hover {
+  color: var(--text-color);
+}
+
+.deleteUserError {
   text-align: center;
-  color: #ab0000;
+  color: var(--error-color);
+  font-size: 12px;
+  margin: 0;
 }

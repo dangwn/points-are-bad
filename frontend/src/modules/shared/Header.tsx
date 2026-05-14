@@ -42,9 +42,15 @@ const Header: React.FC<HeaderProps> = ({ isAdmin }) => {
           Points Are Bad
         </Link>
       </div>
-      <div className={styles.user}>
-        <button className={styles.menu} onClick={handleDropdownClick}>
-          Menu
+      <div>
+        <button
+          className={`${styles.menu} ${showDropdown ? styles.menuOpen : ''}`}
+          onClick={handleDropdownClick}
+          aria-label="Menu"
+        >
+          <span className={styles.menuLine}></span>
+          <span className={styles.menuLine}></span>
+          <span className={styles.menuLine}></span>
         </button>
         {showDropdown && (
           <div className={styles.dropdown}>

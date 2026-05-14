@@ -1,104 +1,139 @@
 .container {
   display: flex;
   flex-direction: column;
-  align-items: center;
   width: 100%;
-  padding: 10px 14px 20px;
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
 }
 
-.tableTitle {
-  color: var(--text-color);
-  margin: 8px 0 16px;
-  font-size: 2em;
-}
-
-.createRow {
-  width: min(1100px, 95%);
+/* Actions row */
+.actionsRow {
   display: flex;
-  justify-content: center;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .searchInput {
   flex: 1;
-  width: 100%;
   min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-  height: 40px;
-  padding: 0 10px;
+  background: var(--surface-color);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background-color: var(--surface-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
   color: var(--text-color);
-}
-
-.filtersRow {
-  width: min(1100px, 95%);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  font-size: 12px;
   box-sizing: border-box;
 }
 
-.filterField {
-  flex: 1;
-  max-width: 420px;
-  min-width: 0;
+.searchInput::placeholder {
+  color: var(--muted-text-color);
 }
 
-.tableWrapper {
-  width: min(1100px, 95%);
-  overflow-x: auto;
-}
-
-.table {
-  width: 100%;
-  min-width: 600px;
-  border-collapse: collapse;
-  text-align: center;
-}
-
-.tableHead {
-  color: var(--text-color);
-  font-weight: 700;
-  padding: 10px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.tableElement {
-  padding: 10px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-color);
-}
-
-.button {
-  background-color: var(--primary-color);
-  color: var(--text-color);
-  padding: 9px 12px;
-  border-radius: 5px;
+.createButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-weight: 600;
+  font-size: 11px;
   border: none;
   cursor: pointer;
-  font-size: 0.9em;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.createButton:hover {
+  background: var(--primary-hover-color);
+}
+
+.uploadButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 11px;
+  color: var(--muted-text-color);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.uploadButton:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
+}
+
+.uploadButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Team cards */
+.teamList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teamCard {
+  background: var(--surface-color);
+  border-radius: 8px;
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.teamInfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.teamName {
+  font-size: 13px;
   font-weight: 600;
+  color: var(--text-color);
 }
 
-.button:hover {
-  background-color: var(--primary-hover-color);
+.teamStats {
+  font-size: 10px;
+  color: var(--muted-text-color);
 }
 
+.editLink {
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.editLink:hover {
+  color: var(--primary-hover-color);
+}
+
+/* Error and empty */
 .errorText {
-  color: #ff8f8f;
+  color: var(--error-color);
   font-weight: 600;
+  font-size: 12px;
   margin: 2px 0 8px;
 }
 
 .empty {
-  color: var(--text-color);
-  margin-top: 10px;
+  color: var(--muted-text-color);
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
 }
 
 .toast {
@@ -114,84 +149,124 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 10px 16px;
-  font-size: 0.95em;
+  font-size: 12px;
   font-weight: 600;
   z-index: 1000;
 }
 
+/* Modal styles */
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  z-index: 1000;
 }
 
 .modal {
-  width: min(520px, 94vw);
-  background-color: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 16px;
+  background: var(--surface-color);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 342px;
+  width: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.modal * {
-  background-color: transparent;
 }
 
 .modalTitle {
-  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--text-color);
+  margin: 0 0 20px;
 }
 
-.formGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  margin-bottom: 4px;
 }
 
 .input {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 16px;
+  color: var(--text-color);
   width: 100%;
   box-sizing: border-box;
-  padding: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background-color: var(--surface-color);
-  color: var(--text-color);
+  font-size: 13px;
+}
+
+.input::placeholder {
+  color: var(--muted-text-color);
 }
 
 .modalActions {
   display: flex;
   gap: 8px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  margin-top: 8px;
 }
 
-.modal .button {
-  border: 1px solid #ffffff;
+.primaryButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
 }
 
-@media (max-width: 768px) {
-  .filtersRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
+.primaryButton:hover {
+  background: var(--primary-hover-color);
+}
 
-  .filterField {
-    max-width: 100%;
-  }
+.deleteButton {
+  background: var(--error-color);
+  color: var(--text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
 
-  .searchInput {
-    width: 100%;
-    min-width: 0;
-  }
+.deleteButton:hover {
+  opacity: 0.9;
+}
 
-  .formGrid {
-    grid-template-columns: 1fr;
-  }
+.cancelButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.cancelButton:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
 }
