@@ -30,8 +30,3 @@ export type UserPredictionsByMatchDay = {
   completed_predictions: UserPrediction[];
   upcoming_predictions: UserPrediction[];
 };
-
-export type UserPredictionsByMatchDay = {
-  completed_predictions: UserPrediction[];
-  upcoming_predictions: UserPrediction[];
-};
