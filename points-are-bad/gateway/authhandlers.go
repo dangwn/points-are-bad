@@ -170,6 +170,31 @@ func sendVerificationMessageHandler(p *platform.PABApi, c *gin.Context) {
 	c.Status(http.StatusAccepted)
 }
 
+// checkVerificationTokenHandler checks if a verification token is valid.
+// @Summary Check verification token
+// @Tags auth
+// @Produce json
+// @Param token query string true "Verification token"
+// @Success 200 {string} string
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Router /auth/verify/check [get]
+func checkVerificationTokenHandler(p *platform.PABApi, c *gin.Context) {
+	token := c.Query("token")
+	if token == "" {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	_, err := p.Redis.Get(token)
+	if err != nil {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	c.Status(http.StatusOK)
+}
+
 // createUserHandler creates a user using a verification token.
 // @Summary Create user
 // @Tags auth

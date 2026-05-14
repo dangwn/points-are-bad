@@ -6,7 +6,7 @@ import type { Value } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 
 import { setAccessToken } from '@/lib/accessToken';
-import { createUser, sendVerificationWhatsApp } from '@/lib/requests';
+import { checkVerificationToken, createUser, sendVerificationWhatsApp } from '@/lib/requests';
 
 import styles from '@/styles/SignUpPage.module.css';
 import type { SignUpData } from '@/types/auth';
@@ -25,14 +25,20 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
     password: '',
     confirmPassword: '',
   });
+  const [tokenInvalid, setTokenInvalid] = useState<boolean>(false);
   const [signUpError, setSignUpError] = useState<string>('');
   const router = useRouter();
 
   useEffect(() => {
     const { token } = router.query;
     if (typeof token === 'string') {
-      // @TODO add token verification
-      setVerificationToken(token);
+      checkVerificationToken(token).then((valid) => {
+        if (valid) {
+          setVerificationToken(token);
+        } else {
+          setTokenInvalid(true);
+        }
+      });
     }
     setVerificationSent(false);
   }, [router.query]);
@@ -96,6 +102,17 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
       [e.target.name]: e.target.value,
     }));
   };
+
+  if (tokenInvalid) {
+    return (
+      <div className={styles.formWrapper}>
+        <p className={styles.error}>This verification link is invalid or has expired.</p>
+        <button className={styles.outlineButton} onClick={() => router.push('/login')}>
+          Back to Login
+        </button>
+      </div>
+    );
+  }
 
   if (verificationSent) {
     return (

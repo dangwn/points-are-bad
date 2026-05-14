@@ -303,6 +303,18 @@ def test_auth_delete(ctx: TestContext) -> None:
     expect_status(forbidden, 403, "DELETE /auth/delete only-admin deletion blocked")
 
 
+def test_auth_verify_check(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/auth/verify/check"
+
+    missing_token = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(missing_token, 400, "GET /auth/verify/check missing token")
+
+    invalid_token = requests.get(
+        url, params={"token": "nonexistent-token"}, timeout=ctx.timeout_seconds
+    )
+    expect_status(invalid_token, 401, "GET /auth/verify/check invalid token")
+
+
 def test_admin_users(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/admin/users"
 
@@ -803,10 +815,10 @@ def test_prediction_config_get(ctx: TestContext) -> None:
     expect_status(valid, 200, "GET /prediction/config")
 
     body = expect_json_object(valid, "GET /prediction/config")
-    cutoff = body.get("prediction_cutoff_time_utc")
-    if not isinstance(cutoff, str) or not re.fullmatch(r"\d{2}:\d{2}", cutoff):
+    cutoff = body.get("prediction_cutoff_hours_before")
+    if not isinstance(cutoff, int) or cutoff < 0:
         raise TestFailure(
-            "GET /prediction/config: expected prediction_cutoff_time_utc as HH:MM"
+            "GET /prediction/config: expected prediction_cutoff_hours_before as non-negative int"
         )
 
 
@@ -818,13 +830,13 @@ def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
     expect_status(original_response, 200, "GET /prediction/config before cutoff update")
     original_cutoff = expect_json_object(
         original_response, "GET /prediction/config before cutoff update"
-    ).get("prediction_cutoff_time_utc")
-    if not isinstance(original_cutoff, str) or not original_cutoff:
+    ).get("prediction_cutoff_hours_before")
+    if not isinstance(original_cutoff, int):
         raise TestFailure("GET /prediction/config before cutoff update: missing cutoff")
 
     unauthorized = requests.put(
         update_url,
-        json={"prediction_cutoff_time_utc": "14:30"},
+        json={"prediction_cutoff_hours_before": 6},
         timeout=ctx.timeout_seconds,
     )
     expect_status(unauthorized, 401, "PUT /admin/matches/cutoff no auth")
@@ -839,23 +851,23 @@ def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
 
     invalid = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": "25:61"},
+        json={"prediction_cutoff_hours_before": -1},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
     expect_status(invalid, 400, "PUT /admin/matches/cutoff invalid value")
 
-    target_cutoff = "14:30"
+    target_cutoff = 6
     updated = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": target_cutoff},
+        json={"prediction_cutoff_hours_before": target_cutoff},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
     expect_status(updated, 202, "PUT /admin/matches/cutoff valid update")
 
     updated_body = expect_json_object(updated, "PUT /admin/matches/cutoff valid update")
-    if updated_body.get("prediction_cutoff_time_utc") != target_cutoff:
+    if updated_body.get("prediction_cutoff_hours_before") != target_cutoff:
         raise TestFailure(
             "PUT /admin/matches/cutoff valid update: expected updated cutoff in response"
         )
@@ -865,14 +877,14 @@ def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
     read_after_body = expect_json_object(
         read_after, "GET /prediction/config after cutoff update"
     )
-    if read_after_body.get("prediction_cutoff_time_utc") != target_cutoff:
+    if read_after_body.get("prediction_cutoff_hours_before") != target_cutoff:
         raise TestFailure(
             "GET /prediction/config after cutoff update: expected persisted in-memory cutoff"
         )
 
     restore = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": original_cutoff},
+        json={"prediction_cutoff_hours_before": original_cutoff},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
@@ -1323,6 +1335,7 @@ def main() -> int:
         ("auth_update_username", test_auth_update_username),
         ("auth_update_password", test_auth_update_password),
         ("auth_delete", test_auth_delete),
+        ("auth_verify_check", test_auth_verify_check),
         ("admin_users", test_admin_users),
         ("admin_update_user_password", test_admin_update_user_password),
         ("admin_create_user", test_admin_create_user),

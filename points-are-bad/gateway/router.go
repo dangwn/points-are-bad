@@ -14,6 +14,7 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("DELETE", "/auth/logout", logoutHandler)
 	router.AddHandler("POST", "/auth/refresh", refreshTokensHandler)
 	router.AddHandler("POST", "/auth/verify", sendVerificationMessageHandler)
+	router.AddHandler("GET", "/auth/verify/check", checkVerificationTokenHandler)
 	router.AddHandler("GET", "/auth/display", displayUserHandler)
 	router.AddHandler("PUT", "/auth/update/username", updateUsernameHandler)
 	router.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)

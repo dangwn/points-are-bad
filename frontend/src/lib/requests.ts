@@ -43,6 +43,13 @@ export const createUser = async (
   return response.json();
 };
 
+export const checkVerificationToken = async (token: string): Promise<boolean> => {
+  const response = await fetch(
+    `${API_HOST}/auth/verify/check?token=${encodeURIComponent(token)}`
+  );
+  return response.ok;
+};
+
 export const deleteCurrentUser = async (): Promise<Response> => {
   const accessToken: string = getAccessToken();
   return await fetch(`${API_HOST}/auth/delete`, {
