@@ -44,9 +44,7 @@ export const createUser = async (
 };
 
 export const checkVerificationToken = async (token: string): Promise<boolean> => {
-  const response = await fetch(
-    `${API_HOST}/auth/verify/check?token=${encodeURIComponent(token)}`
-  );
+  const response = await fetch(`${API_HOST}/auth/verify/check?token=${encodeURIComponent(token)}`);
   return response.ok;
 };
 

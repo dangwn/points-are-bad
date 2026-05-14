@@ -509,7 +509,9 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
             </div>
             <div className={styles.matchCenter}>
               <span className={styles.matchDate}>
-                {`${toLocalDateFromUTC(match.match_datetime_utc)} ${toLocalTimeFromUTC(match.match_datetime_utc)}`}
+                {`${toLocalDateFromUTC(match.match_datetime_utc)} ${toLocalTimeFromUTC(
+                  match.match_datetime_utc
+                )}`}
               </span>
               <span className={styles.matchDay}>Day {match.match_day}</span>
             </div>

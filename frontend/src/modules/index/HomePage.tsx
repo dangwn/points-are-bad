@@ -142,8 +142,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   };
   const upcomingMatches: MatchWithoutGoals[] =
     selectedMatchDay === null ? [] : matchesByDay[selectedMatchDay]?.upcoming_matches || [];
-  const cutoffHoursBefore: number =
-    predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
+  const cutoffHoursBefore: number = predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
     is_admin: false,

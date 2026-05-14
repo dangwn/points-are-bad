@@ -38,7 +38,8 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <ul className={styles.list}>
             <li>Enter a home and away score for each match.</li>
             <li>
-              Predictions lock <strong>{cutoffHoursBefore} hours</strong> before each match kicks off.
+              Predictions lock <strong>{cutoffHoursBefore} hours</strong> before each match kicks
+              off.
             </li>
             <li>Lower points are better.</li>
           </ul>
