@@ -778,6 +778,32 @@ paths:
       summary: Send verification message
       tags:
       - auth
+  /auth/verify/check:
+    get:
+      parameters:
+      - description: Verification token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      summary: Check verification token
+      tags:
+      - auth
   /config:
     get:
       produces:

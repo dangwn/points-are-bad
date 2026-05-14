@@ -23,8 +23,7 @@ import (
 // @Failure 500 {string} string
 // @Router /admin/teams [get]
 func getTeamsHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -51,8 +50,7 @@ func getTeamsHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [post]
 func createTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -91,8 +89,7 @@ func createTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [put]
 func updateTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -128,8 +125,7 @@ func updateTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [delete]
 func deleteTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -167,8 +163,7 @@ func deleteTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams/upload [post]
 func uploadTeamsHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 

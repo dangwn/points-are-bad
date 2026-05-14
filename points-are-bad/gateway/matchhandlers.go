@@ -342,8 +342,7 @@ func getMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full/day [get]
 func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -396,8 +395,7 @@ func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [post]
 func createMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -449,8 +447,7 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [put]
 func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -509,8 +506,7 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [delete]
 func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -553,8 +549,7 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full [get]
 func getFullMatchesHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 

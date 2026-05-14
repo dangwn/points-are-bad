@@ -25,8 +25,7 @@ const maxAdminUserSearchLength = 256
 // @Failure 500 {string} string
 // @Router /admin/users [get]
 func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -74,8 +73,7 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /admin/users/password [put]
 func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -115,8 +113,7 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/users [post]
 func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 
@@ -168,8 +165,7 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 401 {string} string
 // @Router /admin/matches/cutoff [put]
 func updatePredictionCutoffHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
+	if !requireCurrentUserAdmin(c) {
 		return
 	}
 

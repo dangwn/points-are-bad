@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"errors"
+	"net/http"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
@@ -63,4 +64,13 @@ func IsCurrentUserAdmin(c *gin.Context) bool {
 		return false
 	}
 	return user.IsAdmin
+}
+
+func requireCurrentUserAdmin(c *gin.Context) bool {
+	if !IsCurrentUserAdmin(c) {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return false
+	}
+
+	return true
 }

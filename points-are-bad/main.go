@@ -71,7 +71,7 @@ func main() {
 			DBName:   config.SQLDB,
 		},
 		PredictionCutoffHoursBefore: config.PredictionCutoffHoursBefore,
-		OmitHTTPLogging:         config.IsProd,
+		OmitHTTPLogging:             config.IsProd,
 	}
 
 	api, err := platform.FromConfig(pabConfig)

@@ -28,7 +28,7 @@ var (
 	APIPort string = f.GetEnv("API_PORT", "9000")
 
 	// Points
-	NullPredictionPenalty        int = f.GetEnv("NULL_PREDICTION_PENALTY", 10)
+	NullPredictionPenalty       int = f.GetEnv("NULL_PREDICTION_PENALTY", 10)
 	PredictionCutoffHoursBefore int = f.GetEnv("PREDICTION_CUTOFF_HOURS_BEFORE", 4)
 
 	// Gateway
