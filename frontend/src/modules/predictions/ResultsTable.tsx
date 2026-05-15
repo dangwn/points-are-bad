@@ -9,10 +9,11 @@ interface ResultsTableResults {
 }
 
 const calculateMatchPoints = (pred: UserPrediction): number => {
+  if (pred.home_goals === null || pred.away_goals === null) {
+    return NULL_PREDICTION_PENALTY;
+  }
   if (pred.match.home_goals === null || pred.match.away_goals === null) {
     return 0;
-  } else if (pred.home_goals === null || pred.away_goals === null) {
-    return NULL_PREDICTION_PENALTY;
   }
 
   let points =

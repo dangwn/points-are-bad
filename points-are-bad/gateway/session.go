@@ -69,4 +69,3 @@ func GetSessionUser(c *gin.Context) (schema.SessionUser, bool) {
 	}
 	return *user, true
 }
-

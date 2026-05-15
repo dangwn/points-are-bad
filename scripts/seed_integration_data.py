@@ -79,11 +79,13 @@ def create_matches(session: Session, cfg: SeedConfig, auth_headers: dict[str, st
     for match_day in range(1, 5):
         for match_index in range(1, 6):
             kickoff = start_time + timedelta(days=match_day - 1, hours=(match_index - 1) * 2)
+            can_have_penalties = match_index >= 4
             payload = {
                 "match_datetime_utc": kickoff.isoformat().replace("+00:00", "Z"),
                 "home": f"Team-{match_day}-{match_index}-A",
                 "away": f"Team-{match_day}-{match_index}-B",
                 "match_day": match_day,
+                "can_have_penalties": can_have_penalties,
             }
             response = session.post(
                 f"{cfg.base_url}/match",
