@@ -12,6 +12,7 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
@@ -33,9 +34,12 @@ func makeTestToken(isAdmin bool) string {
 }
 
 func newTestPlatform() *platform.PABApi {
-	return &platform.PABApi{
+	p := &platform.PABApi{
 		Logger: logging.NewLogger(),
+		Redis:  redis.NewLocalClient(),
 	}
+	p.InitGlobalState()
+	return p
 }
 
 func TestCreateTeamHandler_EmptyTeamName(t *testing.T) {

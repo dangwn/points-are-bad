@@ -72,7 +72,16 @@ export const sendVerificationWhatsApp = async (phoneNumber: string): Promise<voi
   });
   if (!response.ok) {
     if (response.status === 403) {
-      throw new Error('Phone number already in use!');
+      let errorMessage = 'Phone number already in use!';
+      try {
+        const data = await response.json();
+        if (data.error) {
+          errorMessage = data.error;
+        }
+      } catch {
+        // No JSON body — use default message
+      }
+      throw new Error(errorMessage);
     } else if (response.status === 400) {
       throw new Error('Phone number invalid or not on WhatsApp');
     }

@@ -269,6 +269,36 @@ export const updatePredictionCutoff = async (
   return response.json();
 };
 
+export const updateNewUserAcceptance = async (
+  acceptNewUsers: boolean
+): Promise<PredictionCutoffConfig> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/users/acceptance`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      accept_new_users: acceptNewUsers,
+    }),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error('Invalid request');
+    }
+    if (response.status === 401) {
+      throw new Error('Admin access required');
+    }
+    throw new Error('Could not update signup acceptance');
+  }
+
+  return response.json();
+};
+
 export const getAllTeams = async (): Promise<Team[]> => {
   const accessToken: string = getAccessToken();
   const response: Response = await fetch(`${API_HOST}/admin/teams`, {

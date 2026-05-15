@@ -6,6 +6,49 @@
   box-sizing: border-box;
 }
 
+.signupToggleCard {
+  background: var(--surface-color);
+  border-radius: 8px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.signupToggleLabel {
+  font-size: 11px;
+  color: var(--muted-text-color);
+  white-space: nowrap;
+}
+
+.signupToggleValue {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-color);
+  flex: 1;
+}
+
+.signupToggleButton {
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-family: inherit;
+  padding: 0;
+}
+
+.signupToggleButton:hover {
+  color: var(--primary-hover-color);
+}
+
+.signupToggleButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .actionsRow {
   display: flex;
   align-items: center;

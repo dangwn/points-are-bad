@@ -149,6 +149,11 @@ func sendVerificationMessageHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
+	if !p.GetAcceptNewUsers() {
+		c.JSON(http.StatusForbidden, gin.H{"error": "We are not accepting new users at this time."})
+		return
+	}
+
 	exists, err := p.Driver.PhoneNumberExists(c.Request.Context(), phoneNumber)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)

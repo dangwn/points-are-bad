@@ -127,3 +127,33 @@ func TestGetPlayerPredictionsByMatchDayHandler_MissingMatchDay(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
 	}
 }
+
+func TestGetPredictionConfigHandler_IncludesAcceptNewUsers(t *testing.T) {
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest("GET", "/prediction/config", nil)
+
+	p := newTestPlatform()
+	p.SetAcceptNewUsers(true)
+
+	getPredictionConfigHandler(p, c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, w.Code)
+	}
+
+	var resp map[string]interface{}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("could not unmarshal response: %v", err)
+	}
+
+	if _, ok := resp["accept_new_users"]; !ok {
+		t.Fatal("expected accept_new_users field in response")
+	}
+	if _, ok := resp["prediction_cutoff_hours_before"]; !ok {
+		t.Fatal("expected prediction_cutoff_hours_before field in response")
+	}
+	if resp["accept_new_users"] != true {
+		t.Fatalf("expected accept_new_users to be true, got %v", resp["accept_new_users"])
+	}
+}

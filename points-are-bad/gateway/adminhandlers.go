@@ -166,5 +166,34 @@ func updatePredictionCutoffHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	p.SetPredictionCutoffHoursBefore(payload.PredictionCutoffHoursBefore)
-	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{PredictionCutoffHoursBefore: payload.PredictionCutoffHoursBefore})
+	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{
+		PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore(),
+		AcceptNewUsers:              p.GetAcceptNewUsers(),
+	})
+}
+
+// updateNewUserAcceptanceHandler toggles whether new user signups are accepted.
+// @Summary Update new user acceptance
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.AcceptNewUsersConfig true "Accept new users config"
+// @Success 202 {object} schema.PredictionCutoffConfig
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Router /admin/users/acceptance [put]
+func updateNewUserAcceptanceHandler(p *platform.PABApi, c *gin.Context) {
+	var payload schema.AcceptNewUsersConfig
+	if err := c.BindJSON(&payload); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		p.Logger.Debug(err)
+		return
+	}
+
+	p.SetAcceptNewUsers(payload.AcceptNewUsers)
+	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{
+		PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore(),
+		AcceptNewUsers:              p.GetAcceptNewUsers(),
+	})
 }

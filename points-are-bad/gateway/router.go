@@ -39,6 +39,7 @@ func BuildRouters() []*platform.PABRouter {
 	admin.AddHandler("POST", "/admin/users", createAdminUserHandler)
 	admin.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
 	admin.AddHandler("PUT", "/admin/matches/cutoff", updatePredictionCutoffHandler)
+	admin.AddHandler("PUT", "/admin/users/acceptance", updateNewUserAcceptanceHandler)
 	admin.AddHandler("GET", "/admin/teams", getTeamsHandler)
 	admin.AddHandler("POST", "/admin/teams", createTeamHandler)
 	admin.AddHandler("PUT", "/admin/teams", updateTeamHandler)

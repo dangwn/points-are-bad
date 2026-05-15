@@ -2,7 +2,6 @@ package platform
 
 import (
 	"net/http"
-	"sync"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
@@ -30,8 +29,7 @@ type PABApi struct {
 	config   *PABConfig
 	compiled bool
 
-	predictionCutoffHoursBefore int
-	predictionCutoffMu          sync.RWMutex
+	state map[GlobalStateKey]any
 
 	Client *requests.HTTPClient
 
@@ -100,16 +98,34 @@ func (p *PABApi) Config() *PABConfig {
 
 // GetPredictionCutoffHoursBefore returns the hours-before-kickoff cutoff.
 func (p *PABApi) GetPredictionCutoffHoursBefore() int {
-	p.predictionCutoffMu.RLock()
-	defer p.predictionCutoffMu.RUnlock()
-	return p.predictionCutoffHoursBefore
+	if p.state == nil {
+		return 0
+	}
+	return p.state[PredictionCutoffHoursBefore].(*StateVariable[int]).Get()
 }
 
-// SetPredictionCutoffHoursBefore updates the hours-before-kickoff cutoff.
+// SetPredictionCutoffHoursBefore updates the hours-before-kickoff cutoff and flushes the Redis cache.
 func (p *PABApi) SetPredictionCutoffHoursBefore(hours int) {
-	p.predictionCutoffMu.Lock()
-	p.predictionCutoffHoursBefore = hours
-	p.predictionCutoffMu.Unlock()
+	p.state[PredictionCutoffHoursBefore].(*StateVariable[int]).Set(hours)
+	if p.Redis != nil {
+		_ = p.Redis.FlushAll()
+	}
+}
+
+// GetAcceptNewUsers returns whether the system is accepting new user signups.
+func (p *PABApi) GetAcceptNewUsers() bool {
+	if p.state == nil {
+		return false
+	}
+	return p.state[AcceptNewUsers].(*StateVariable[bool]).Get()
+}
+
+// SetAcceptNewUsers updates whether the system accepts new user signups and flushes the Redis cache.
+func (p *PABApi) SetAcceptNewUsers(accept bool) {
+	p.state[AcceptNewUsers].(*StateVariable[bool]).Set(accept)
+	if p.Redis != nil {
+		_ = p.Redis.FlushAll()
+	}
 }
 
 // Run starts the HTTP server.

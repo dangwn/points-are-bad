@@ -39,7 +39,10 @@ func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, no
 // @Success 200 {object} schema.PredictionCutoffConfig
 // @Router /prediction/config [get]
 func getPredictionConfigHandler(p *platform.PABApi, c *gin.Context) {
-	c.JSON(http.StatusOK, schema.PredictionCutoffConfig{PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore()})
+	c.JSON(http.StatusOK, schema.PredictionCutoffConfig{
+		PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore(),
+		AcceptNewUsers:              p.GetAcceptNewUsers(),
+	})
 }
 
 // getPlayerPredictionsHandler returns predictions for the authenticated user.

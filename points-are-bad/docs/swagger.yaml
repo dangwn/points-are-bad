@@ -14,6 +14,11 @@ definitions:
       id:
         type: string
     type: object
+  schema.AcceptNewUsersConfig:
+    properties:
+      accept_new_users:
+        type: boolean
+    type: object
   schema.AdminCreateUser:
     properties:
       is_admin:
@@ -151,6 +156,8 @@ definitions:
     type: object
   schema.PredictionCutoffConfig:
     properties:
+      accept_new_users:
+        type: boolean
       prediction_cutoff_hours_before:
         type: integer
     type: object
@@ -504,6 +511,37 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Admin create user
+      tags:
+      - admin
+  /admin/users/acceptance:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Accept new users config
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.AcceptNewUsersConfig'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.PredictionCutoffConfig'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update new user acceptance
       tags:
       - admin
   /admin/users/password:
