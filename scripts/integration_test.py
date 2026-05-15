@@ -5,6 +5,7 @@ import re
 import sys
 import time
 import uuid
+from http import HTTPStatus
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from collections.abc import Callable
@@ -32,6 +33,7 @@ class TestContext:
     created_match_id: str | None = None
     created_match_day_id: str | None = None
     created_match_day: int | None = None
+    created_team_id: str | None = None
 
 
 TestFn = Callable[[TestContext], None]
@@ -43,7 +45,7 @@ def auth_headers(ctx: TestContext) -> dict[str, str]:
     return {"Authorization": ctx.access_token}
 
 
-def expect_status(response: Response, expected: int, label: str) -> None:
+def expect_status(response: Response, expected: HTTPStatus, label: str) -> None:
     if response.status_code != expected:
         raise TestFailure(
             f"{label}: expected {expected}, got {response.status_code}, body={response.text!r}"
@@ -109,21 +111,21 @@ def test_auth_login(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json"},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "POST /auth/login malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "POST /auth/login malformed JSON")
 
     invalid_credentials = ctx.session.post(
         url,
         json={"username": ctx.admin_username, "password": "definitely-wrong"},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(invalid_credentials, 401, "POST /auth/login wrong credentials")
+    expect_status(invalid_credentials, HTTPStatus.UNAUTHORIZED, "POST /auth/login wrong credentials")
 
     valid = ctx.session.post(
         url,
         json={"username": ctx.admin_username, "password": ctx.admin_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(valid, 202, "POST /auth/login valid credentials")
+    expect_status(valid, HTTPStatus.ACCEPTED, "POST /auth/login valid credentials")
 
     body = expect_json_object(valid, "POST /auth/login valid credentials")
     access_token = body.get("access_token")
@@ -142,15 +144,15 @@ def test_auth_refresh(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/refresh"
 
     missing_cookie = requests.post(url, timeout=ctx.timeout_seconds)
-    expect_status(missing_cookie, 400, "POST /auth/refresh missing cookie")
+    expect_status(missing_cookie, HTTPStatus.BAD_REQUEST, "POST /auth/refresh missing cookie")
 
     invalid_session = requests.Session()
     invalid_session.cookies.set(ctx.refresh_cookie_name, "invalid-refresh-token")
     invalid_cookie = invalid_session.post(url, timeout=ctx.timeout_seconds)
-    expect_status(invalid_cookie, 401, "POST /auth/refresh invalid cookie")
+    expect_status(invalid_cookie, HTTPStatus.UNAUTHORIZED, "POST /auth/refresh invalid cookie")
 
     valid_cookie = ctx.session.post(url, timeout=ctx.timeout_seconds)
-    expect_status(valid_cookie, 202, "POST /auth/refresh valid cookie")
+    expect_status(valid_cookie, HTTPStatus.ACCEPTED, "POST /auth/refresh valid cookie")
 
     body = expect_json_object(valid_cookie, "POST /auth/refresh valid cookie")
     access_token = body.get("access_token")
@@ -163,12 +165,12 @@ def test_auth_display(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/display"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "GET /auth/display no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /auth/display no auth")
 
     authorized = ctx.session.get(
         url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
     )
-    expect_status(authorized, 200, "GET /auth/display valid auth")
+    expect_status(authorized, HTTPStatus.OK, "GET /auth/display valid auth")
 
     body = expect_json_object(authorized, "GET /auth/display valid auth")
     if "username" not in body or "is_admin" not in body:
@@ -183,7 +185,7 @@ def test_auth_update_username(ctx: TestContext) -> None:
     unauthorized = requests.put(
         url, json={"username": temporary_username}, timeout=ctx.timeout_seconds
     )
-    expect_status(unauthorized, 401, "PUT /auth/update/username no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /auth/update/username no auth")
 
     malformed = ctx.session.put(
         url,
@@ -191,7 +193,7 @@ def test_auth_update_username(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /auth/update/username malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /auth/update/username malformed JSON")
 
     updated = ctx.session.put(
         url,
@@ -199,13 +201,13 @@ def test_auth_update_username(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(updated, 202, "PUT /auth/update/username valid update")
+    expect_status(updated, HTTPStatus.ACCEPTED, "PUT /auth/update/username valid update")
 
     refreshed_after_update = ctx.session.post(
         f"{ctx.base_url}/auth/refresh",
         timeout=ctx.timeout_seconds,
     )
-    expect_status(refreshed_after_update, 202, "POST /auth/refresh after username update")
+    expect_status(refreshed_after_update, HTTPStatus.ACCEPTED, "POST /auth/refresh after username update")
     ctx.access_token = extract_access_token(
         refreshed_after_update,
         "POST /auth/refresh after username update",
@@ -218,13 +220,13 @@ def test_auth_update_username(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(reverted, 202, "PUT /auth/update/username revert update")
+    expect_status(reverted, HTTPStatus.ACCEPTED, "PUT /auth/update/username revert update")
 
     refreshed_after_revert = ctx.session.post(
         f"{ctx.base_url}/auth/refresh",
         timeout=ctx.timeout_seconds,
     )
-    expect_status(refreshed_after_revert, 202, "POST /auth/refresh after username revert")
+    expect_status(refreshed_after_revert, HTTPStatus.ACCEPTED, "POST /auth/refresh after username revert")
     ctx.access_token = extract_access_token(
         refreshed_after_revert,
         "POST /auth/refresh after username revert",
@@ -241,7 +243,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
         json={"old_password": ctx.admin_password, "new_password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "PUT /auth/update/password no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /auth/update/password no auth")
 
     malformed = ctx.session.put(
         url,
@@ -249,7 +251,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /auth/update/password malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /auth/update/password malformed JSON")
 
     changed = ctx.session.put(
         url,
@@ -257,7 +259,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(changed, 202, "PUT /auth/update/password valid update")
+    expect_status(changed, HTTPStatus.ACCEPTED, "PUT /auth/update/password valid update")
     ctx.admin_password = temporary_password
 
     login_with_new = ctx.session.post(
@@ -265,7 +267,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
         json={"username": ctx.admin_username, "password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(login_with_new, 202, "POST /auth/login with updated password")
+    expect_status(login_with_new, HTTPStatus.ACCEPTED, "POST /auth/login with updated password")
 
     login_body = expect_json_object(
         login_with_new, "POST /auth/login with updated password"
@@ -286,7 +288,7 @@ def test_auth_update_password(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(reverted, 202, "PUT /auth/update/password revert update")
+    expect_status(reverted, HTTPStatus.ACCEPTED, "PUT /auth/update/password revert update")
     ctx.admin_password = ctx.original_admin_password
 
 
@@ -294,19 +296,31 @@ def test_auth_delete(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/delete"
 
     unauthorized = requests.delete(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "DELETE /auth/delete no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "DELETE /auth/delete no auth")
 
     forbidden = ctx.session.delete(
         url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
     )
-    expect_status(forbidden, 403, "DELETE /auth/delete only-admin deletion blocked")
+    expect_status(forbidden, HTTPStatus.FORBIDDEN, "DELETE /auth/delete only-admin deletion blocked")
+
+
+def test_auth_verify_check(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/auth/verify/check"
+
+    missing_token = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(missing_token, HTTPStatus.BAD_REQUEST, "GET /auth/verify/check missing token")
+
+    invalid_token = requests.get(
+        url, params={"token": "nonexistent-token"}, timeout=ctx.timeout_seconds
+    )
+    expect_status(invalid_token, HTTPStatus.UNAUTHORIZED, "GET /auth/verify/check invalid token")
 
 
 def test_admin_users(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/admin/users"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "GET /admin/users no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /admin/users no auth")
 
     valid = ctx.session.get(
         url,
@@ -314,7 +328,7 @@ def test_admin_users(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(valid, 200, "GET /admin/users valid query")
+    expect_status(valid, HTTPStatus.OK, "GET /admin/users valid query")
 
     try:
         users = valid.json()
@@ -345,7 +359,7 @@ def test_admin_users(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(filtered, 200, "GET /admin/users regex filter")
+    expect_status(filtered, HTTPStatus.OK, "GET /admin/users regex filter")
     filtered_users = filtered.json()
     if not isinstance(filtered_users, list):
         raise TestFailure("GET /admin/users regex filter: expected JSON array")
@@ -363,7 +377,7 @@ def test_admin_users(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(invalid_regex, 400, "GET /admin/users invalid regex")
+    expect_status(invalid_regex, HTTPStatus.BAD_REQUEST, "GET /admin/users invalid regex")
 
     paged = ctx.session.get(
         url,
@@ -371,7 +385,7 @@ def test_admin_users(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(paged, 200, "GET /admin/users pagination query")
+    expect_status(paged, HTTPStatus.OK, "GET /admin/users pagination query")
 
 
 def test_admin_update_user_password(ctx: TestContext) -> None:
@@ -383,7 +397,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
         json={"phone_number": ctx.admin_phone_number, "new_password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "PUT /admin/users/password no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /admin/users/password no auth")
 
     malformed = ctx.session.put(
         url,
@@ -391,7 +405,7 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /admin/users/password malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /admin/users/password malformed JSON")
 
     changed = ctx.session.put(
         url,
@@ -399,14 +413,14 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(changed, 202, "PUT /admin/users/password valid update")
+    expect_status(changed, HTTPStatus.ACCEPTED, "PUT /admin/users/password valid update")
 
     login_with_new = requests.post(
         f"{ctx.base_url}/auth/login",
         json={"username": ctx.admin_username, "password": temporary_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(login_with_new, 202, "POST /auth/login with admin-reset password")
+    expect_status(login_with_new, HTTPStatus.ACCEPTED, "POST /auth/login with admin-reset password")
 
     reverted = ctx.session.put(
         url,
@@ -417,14 +431,14 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(reverted, 202, "PUT /admin/users/password revert update")
+    expect_status(reverted, HTTPStatus.ACCEPTED, "PUT /admin/users/password revert update")
 
     login_with_original = requests.post(
         f"{ctx.base_url}/auth/login",
         json={"username": ctx.admin_username, "password": ctx.original_admin_password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(login_with_original, 202, "POST /auth/login with reverted password")
+    expect_status(login_with_original, HTTPStatus.ACCEPTED, "POST /auth/login with reverted password")
 
 
 def test_admin_create_user(ctx: TestContext) -> None:
@@ -443,7 +457,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         },
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "POST /admin/users no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "POST /admin/users no auth")
 
     malformed = ctx.session.post(
         url,
@@ -451,7 +465,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "POST /admin/users malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "POST /admin/users malformed JSON")
 
     created = ctx.session.post(
         url,
@@ -464,7 +478,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(created, 201, "POST /admin/users valid create")
+    expect_status(created, HTTPStatus.CREATED, "POST /admin/users valid create")
 
     created_body = expect_json_object(created, "POST /admin/users valid create")
     if created_body.get("username") != username or created_body.get("phone_number") != phone_number:
@@ -477,7 +491,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         json={"username": username, "password": password},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(login_created, 202, "POST /auth/login with admin-created user")
+    expect_status(login_created, HTTPStatus.ACCEPTED, "POST /auth/login with admin-created user")
 
     duplicate = ctx.session.post(
         url,
@@ -490,7 +504,7 @@ def test_admin_create_user(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(duplicate, 403, "POST /admin/users duplicate user")
+    expect_status(duplicate, HTTPStatus.FORBIDDEN, "POST /admin/users duplicate user")
 
     created_access_token = extract_access_token(login_created, "admin-created user login")
     cleanup_session = requests.Session()
@@ -499,24 +513,24 @@ def test_admin_create_user(ctx: TestContext) -> None:
         headers={"Authorization": created_access_token},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(cleanup, 204, "DELETE /auth/delete admin-created user cleanup")
+    expect_status(cleanup, HTTPStatus.NO_CONTENT, "DELETE /auth/delete admin-created user cleanup")
 
 
 def test_match_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
 
     valid = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /match valid request")
+    expect_status(valid, HTTPStatus.OK, "GET /match valid request")
 
     invalid_date = requests.get(
         url, params={"start_date": "bad-date"}, timeout=ctx.timeout_seconds
     )
-    expect_status(invalid_date, 400, "GET /match invalid date")
+    expect_status(invalid_date, HTTPStatus.BAD_REQUEST, "GET /match invalid date")
 
     filtered = requests.get(
         url, params={"match_day": 99999}, timeout=ctx.timeout_seconds
     )
-    expect_status(filtered, 200, "GET /match with match_day filter")
+    expect_status(filtered, HTTPStatus.OK, "GET /match with match_day filter")
 
 
 def test_match_create(ctx: TestContext) -> None:
@@ -534,7 +548,7 @@ def test_match_create(ctx: TestContext) -> None:
         },
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "POST /match no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "POST /match no auth")
 
     malformed = ctx.session.post(
         url,
@@ -542,7 +556,7 @@ def test_match_create(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "POST /match malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "POST /match malformed JSON")
 
     created = ctx.session.post(
         url,
@@ -554,7 +568,7 @@ def test_match_create(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(created, 201, "POST /match valid create")
+    expect_status(created, HTTPStatus.CREATED, "POST /match valid create")
 
     body = expect_json_object(created, "POST /match valid create")
     match_id = body.get("match_id")
@@ -598,7 +612,7 @@ def test_match_update(ctx: TestContext) -> None:
         },
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "PUT /match no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /match no auth")
 
     malformed = ctx.session.put(
         url,
@@ -606,7 +620,7 @@ def test_match_update(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /match malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /match malformed JSON")
 
     updated = ctx.session.put(
         url,
@@ -621,7 +635,7 @@ def test_match_update(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(updated, 202, "PUT /match valid update")
+    expect_status(updated, HTTPStatus.ACCEPTED, "PUT /match valid update")
 
     updated_body = expect_json_object(updated, "PUT /match valid update")
     response_match_datetime = parse_utc_datetime(
@@ -658,7 +672,7 @@ def test_match_create_with_match_day(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(created, 201, "POST /match create with match_day")
+    expect_status(created, HTTPStatus.CREATED, "POST /match create with match_day")
 
     body = expect_json_object(created, "POST /match create with match_day")
     match_id = body.get("match_id")
@@ -674,7 +688,7 @@ def test_match_create_with_match_day(ctx: TestContext) -> None:
 def test_match_day_all(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match/day/all"
     response = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(response, 200, "GET /match/day/all")
+    expect_status(response, HTTPStatus.OK, "GET /match/day/all")
 
     body = expect_json_object(response, "GET /match/day/all")
     complete = body.get("complete_matchdays")
@@ -696,14 +710,14 @@ def test_match_day_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match/day"
 
     missing_query = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(missing_query, 400, "GET /match/day missing query")
+    expect_status(missing_query, HTTPStatus.BAD_REQUEST, "GET /match/day missing query")
 
     valid = requests.get(
         url,
         params={"match_day": ctx.created_match_day},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(valid, 200, "GET /match/day valid query")
+    expect_status(valid, HTTPStatus.OK, "GET /match/day valid query")
 
     body = expect_json_object(valid, "GET /match/day valid query")
     completed = body.get("completed_matches")
@@ -731,10 +745,10 @@ def test_match_full_day(ctx: TestContext) -> None:
         params={"match_day": ctx.created_match_day},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "GET /match/full/day no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /match/full/day no auth")
 
     missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
-    expect_status(missing_query, 400, "GET /match/full/day missing query")
+    expect_status(missing_query, HTTPStatus.BAD_REQUEST, "GET /match/full/day missing query")
 
     valid = ctx.session.get(
         url,
@@ -742,7 +756,7 @@ def test_match_full_day(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(valid, 200, "GET /match/full/day valid query")
+    expect_status(valid, HTTPStatus.OK, "GET /match/full/day valid query")
 
     try:
         payload = valid.json()
@@ -766,10 +780,10 @@ def test_prediction_day_get(ctx: TestContext) -> None:
         params={"match_day": ctx.created_match_day},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "GET /prediction/day no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /prediction/day no auth")
 
     missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
-    expect_status(missing_query, 400, "GET /prediction/day missing query")
+    expect_status(missing_query, HTTPStatus.BAD_REQUEST, "GET /prediction/day missing query")
 
     valid = ctx.session.get(
         url,
@@ -777,7 +791,7 @@ def test_prediction_day_get(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(valid, 200, "GET /prediction/day valid query")
+    expect_status(valid, HTTPStatus.OK, "GET /prediction/day valid query")
 
     body = expect_json_object(valid, "GET /prediction/day valid query")
     completed = body.get("completed_predictions")
@@ -799,13 +813,13 @@ def test_prediction_config_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/prediction/config"
 
     valid = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /prediction/config")
+    expect_status(valid, HTTPStatus.OK, "GET /prediction/config")
 
     body = expect_json_object(valid, "GET /prediction/config")
-    cutoff = body.get("prediction_cutoff_time_utc")
-    if not isinstance(cutoff, str) or not re.fullmatch(r"\d{2}:\d{2}", cutoff):
+    cutoff = body.get("prediction_cutoff_hours_before")
+    if not isinstance(cutoff, int) or cutoff < 0:
         raise TestFailure(
-            "GET /prediction/config: expected prediction_cutoff_time_utc as HH:MM"
+            "GET /prediction/config: expected prediction_cutoff_hours_before as non-negative int"
         )
 
 
@@ -814,19 +828,19 @@ def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
     update_url = f"{ctx.base_url}/admin/matches/cutoff"
 
     original_response = requests.get(read_url, timeout=ctx.timeout_seconds)
-    expect_status(original_response, 200, "GET /prediction/config before cutoff update")
+    expect_status(original_response, HTTPStatus.OK, "GET /prediction/config before cutoff update")
     original_cutoff = expect_json_object(
         original_response, "GET /prediction/config before cutoff update"
-    ).get("prediction_cutoff_time_utc")
-    if not isinstance(original_cutoff, str) or not original_cutoff:
+    ).get("prediction_cutoff_hours_before")
+    if not isinstance(original_cutoff, int):
         raise TestFailure("GET /prediction/config before cutoff update: missing cutoff")
 
     unauthorized = requests.put(
         update_url,
-        json={"prediction_cutoff_time_utc": "14:30"},
+        json={"prediction_cutoff_hours_before": 6},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(unauthorized, 401, "PUT /admin/matches/cutoff no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /admin/matches/cutoff no auth")
 
     malformed = ctx.session.put(
         update_url,
@@ -834,55 +848,55 @@ def test_admin_matches_cutoff_update(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /admin/matches/cutoff malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /admin/matches/cutoff malformed JSON")
 
     invalid = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": "25:61"},
+        json={"prediction_cutoff_hours_before": -1},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(invalid, 400, "PUT /admin/matches/cutoff invalid value")
+    expect_status(invalid, HTTPStatus.BAD_REQUEST, "PUT /admin/matches/cutoff invalid value")
 
-    target_cutoff = "14:30"
+    target_cutoff = 6
     updated = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": target_cutoff},
+        json={"prediction_cutoff_hours_before": target_cutoff},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(updated, 202, "PUT /admin/matches/cutoff valid update")
+    expect_status(updated, HTTPStatus.ACCEPTED, "PUT /admin/matches/cutoff valid update")
 
     updated_body = expect_json_object(updated, "PUT /admin/matches/cutoff valid update")
-    if updated_body.get("prediction_cutoff_time_utc") != target_cutoff:
+    if updated_body.get("prediction_cutoff_hours_before") != target_cutoff:
         raise TestFailure(
             "PUT /admin/matches/cutoff valid update: expected updated cutoff in response"
         )
 
     read_after = requests.get(read_url, timeout=ctx.timeout_seconds)
-    expect_status(read_after, 200, "GET /prediction/config after cutoff update")
+    expect_status(read_after, HTTPStatus.OK, "GET /prediction/config after cutoff update")
     read_after_body = expect_json_object(
         read_after, "GET /prediction/config after cutoff update"
     )
-    if read_after_body.get("prediction_cutoff_time_utc") != target_cutoff:
+    if read_after_body.get("prediction_cutoff_hours_before") != target_cutoff:
         raise TestFailure(
             "GET /prediction/config after cutoff update: expected persisted in-memory cutoff"
         )
 
     restore = ctx.session.put(
         update_url,
-        json={"prediction_cutoff_time_utc": original_cutoff},
+        json={"prediction_cutoff_hours_before": original_cutoff},
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(restore, 202, "PUT /admin/matches/cutoff restore original")
+    expect_status(restore, HTTPStatus.ACCEPTED, "PUT /admin/matches/cutoff restore original")
 
 
 def test_match_full(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match/full"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "GET /match/full no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /match/full no auth")
 
     invalid_date = ctx.session.get(
         url,
@@ -890,17 +904,17 @@ def test_match_full(ctx: TestContext) -> None:
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
-    expect_status(invalid_date, 400, "GET /match/full invalid date")
+    expect_status(invalid_date, HTTPStatus.BAD_REQUEST, "GET /match/full invalid date")
 
     valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /match/full valid request")
+    expect_status(valid, HTTPStatus.OK, "GET /match/full valid request")
 
 
 def test_match_day_current_next(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match/day/current-next"
 
     valid = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /match/day/current-next")
+    expect_status(valid, HTTPStatus.OK, "GET /match/day/current-next")
 
     body = expect_json_object(valid, "GET /match/day/current-next")
     required_keys = {"current_match_day", "next_match_day", "selected_match_day"}
@@ -919,10 +933,10 @@ def test_points_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/points"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 403, "GET /points no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /points no auth")
 
     valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /points valid auth")
+    expect_status(valid, HTTPStatus.OK, "GET /points valid auth")
 
 
 def test_points_leaderboard(ctx: TestContext) -> None:
@@ -931,39 +945,39 @@ def test_points_leaderboard(ctx: TestContext) -> None:
     valid = requests.get(
         url, params={"limit": 5, "offset": 0}, timeout=ctx.timeout_seconds
     )
-    expect_status(valid, 200, "GET /points/leaderboard valid query")
+    expect_status(valid, HTTPStatus.OK, "GET /points/leaderboard valid query")
 
     invalid = requests.get(url, params={"limit": "abc"}, timeout=ctx.timeout_seconds)
-    expect_status(invalid, 400, "GET /points/leaderboard invalid query")
+    expect_status(invalid, HTTPStatus.BAD_REQUEST, "GET /points/leaderboard invalid query")
 
 
 def test_points_calculate(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/points/calculate"
 
     unauthorized = requests.post(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "POST /points/calculate no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "POST /points/calculate no auth")
 
     valid = ctx.session.post(
         url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
     )
-    expect_status(valid, 202, "POST /points/calculate admin auth")
+    expect_status(valid, HTTPStatus.ACCEPTED, "POST /points/calculate admin auth")
 
 
 def test_prediction_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/prediction"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "GET /prediction no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /prediction no auth")
 
     valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
-    expect_status(valid, 200, "GET /prediction valid auth")
+    expect_status(valid, HTTPStatus.OK, "GET /prediction valid auth")
 
 
 def test_prediction_update(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/prediction"
 
     unauthorized = requests.put(url, json=[], timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 401, "PUT /prediction no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /prediction no auth")
 
     malformed = ctx.session.put(
         url,
@@ -971,12 +985,12 @@ def test_prediction_update(ctx: TestContext) -> None:
         headers={"Content-Type": "application/json", **auth_headers(ctx)},
         timeout=ctx.timeout_seconds,
     )
-    expect_status(malformed, 400, "PUT /prediction malformed JSON")
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /prediction malformed JSON")
 
     valid = ctx.session.put(
         url, json=[], headers=auth_headers(ctx), timeout=ctx.timeout_seconds
     )
-    expect_status(valid, 202, "PUT /prediction valid payload")
+    expect_status(valid, HTTPStatus.ACCEPTED, "PUT /prediction valid payload")
 
 
 def test_match_delete(ctx: TestContext) -> None:
@@ -995,7 +1009,7 @@ def test_match_delete(ctx: TestContext) -> None:
     unauthorized = requests.delete(
         url, params={"match_id": match_ids[0]}, timeout=ctx.timeout_seconds
     )
-    expect_status(unauthorized, 401, "DELETE /match no auth")
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "DELETE /match no auth")
 
     for match_id in match_ids:
         valid = ctx.session.delete(
@@ -1004,32 +1018,283 @@ def test_match_delete(ctx: TestContext) -> None:
             headers=auth_headers(ctx),
             timeout=ctx.timeout_seconds,
         )
-        expect_status(valid, 204, "DELETE /match valid delete")
+        expect_status(valid, HTTPStatus.NO_CONTENT, "DELETE /match valid delete")
+
+
+def test_admin_teams_get(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams"
+
+    unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "GET /admin/teams no auth")
+
+    valid = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(valid, HTTPStatus.OK, "GET /admin/teams valid auth")
+
+    try:
+        teams = valid.json()
+    except ValueError as exc:
+        raise TestFailure(
+            f"GET /admin/teams valid auth: response body is not valid JSON: {valid.text!r}"
+        ) from exc
+
+    if not isinstance(teams, list):
+        raise TestFailure("GET /admin/teams valid auth: expected JSON array")
+
+
+def test_admin_teams_create(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams"
+    team_name = f"TestTeam-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.post(
+        url,
+        json={"team_name": team_name, "atk_strength": 1.5, "def_strength": 0.8},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "POST /admin/teams no auth")
+
+    malformed = ctx.session.post(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "POST /admin/teams malformed JSON")
+
+    empty_name = ctx.session.post(
+        url,
+        json={"team_name": "", "atk_strength": 1.0, "def_strength": 1.0},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(empty_name, HTTPStatus.BAD_REQUEST, "POST /admin/teams empty team_name")
+
+    created = ctx.session.post(
+        url,
+        json={"team_name": team_name, "atk_strength": 1.5, "def_strength": 0.8},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(created, HTTPStatus.CREATED, "POST /admin/teams valid create")
+
+    body = expect_json_object(created, "POST /admin/teams valid create")
+    team_id = body.get("team_id")
+    if not isinstance(team_id, str) or not team_id:
+        raise TestFailure("POST /admin/teams valid create: missing team_id")
+    if body.get("team_name") != team_name:
+        raise TestFailure("POST /admin/teams valid create: team_name mismatch")
+    if body.get("atk_strength") != 1.5:
+        raise TestFailure("POST /admin/teams valid create: atk_strength mismatch")
+    if body.get("def_strength") != 0.8:
+        raise TestFailure("POST /admin/teams valid create: def_strength mismatch")
+
+    ctx.created_team_id = team_id
+
+    get_after = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(get_after, HTTPStatus.OK, "GET /admin/teams after create")
+    teams_after = get_after.json()
+    if not any(
+        isinstance(t, dict) and t.get("team_id") == team_id for t in teams_after
+    ):
+        raise TestFailure("GET /admin/teams after create: created team not in list")
+
+
+def test_admin_teams_update(ctx: TestContext) -> None:
+    if not ctx.created_team_id:
+        raise TestFailure("PUT /admin/teams: created team_id missing")
+
+    url = f"{ctx.base_url}/admin/teams"
+    updated_name = f"Updated-{uuid.uuid4().hex[:8]}"
+
+    unauthorized = requests.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": updated_name,
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "PUT /admin/teams no auth")
+
+    malformed = ctx.session.put(
+        url,
+        data="{",
+        headers={"Content-Type": "application/json", **auth_headers(ctx)},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(malformed, HTTPStatus.BAD_REQUEST, "PUT /admin/teams malformed JSON")
+
+    missing_id = ctx.session.put(
+        url,
+        json={"team_id": "", "team_name": updated_name, "atk_strength": 2.0, "def_strength": 1.2},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(missing_id, HTTPStatus.BAD_REQUEST, "PUT /admin/teams missing team_id")
+
+    missing_name = ctx.session.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": "",
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(missing_name, HTTPStatus.BAD_REQUEST, "PUT /admin/teams missing team_name")
+
+    updated = ctx.session.put(
+        url,
+        json={
+            "team_id": ctx.created_team_id,
+            "team_name": updated_name,
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(updated, HTTPStatus.OK, "PUT /admin/teams valid update")
+
+    body = expect_json_object(updated, "PUT /admin/teams valid update")
+    if body.get("team_name") != updated_name:
+        raise TestFailure("PUT /admin/teams valid update: team_name not updated")
+    if body.get("atk_strength") != 2.0:
+        raise TestFailure("PUT /admin/teams valid update: atk_strength not updated")
+    if body.get("def_strength") != 1.2:
+        raise TestFailure("PUT /admin/teams valid update: def_strength not updated")
+
+
+def test_admin_teams_delete(ctx: TestContext) -> None:
+    if not ctx.created_team_id:
+        raise TestFailure("DELETE /admin/teams: created team_id missing")
+
+    url = f"{ctx.base_url}/admin/teams"
+
+    unauthorized = requests.delete(
+        url, params={"team_id": ctx.created_team_id}, timeout=ctx.timeout_seconds
+    )
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "DELETE /admin/teams no auth")
+
+    missing_id = ctx.session.delete(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(missing_id, HTTPStatus.BAD_REQUEST, "DELETE /admin/teams missing team_id")
+
+    valid = ctx.session.delete(
+        url,
+        params={"team_id": ctx.created_team_id},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, HTTPStatus.OK, "DELETE /admin/teams valid delete")
+
+    get_after = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(get_after, HTTPStatus.OK, "GET /admin/teams after delete")
+    teams_after = get_after.json()
+    if any(
+        isinstance(t, dict) and t.get("team_id") == ctx.created_team_id
+        for t in teams_after
+    ):
+        raise TestFailure("DELETE /admin/teams: team still present after deletion")
+
+    ctx.created_team_id = None
+
+
+def test_admin_teams_upload(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/admin/teams/upload"
+
+    unauthorized = requests.post(url, timeout=ctx.timeout_seconds)
+    expect_status(unauthorized, HTTPStatus.UNAUTHORIZED, "POST /admin/teams/upload no auth")
+
+    no_file = ctx.session.post(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
+    expect_status(no_file, HTTPStatus.BAD_REQUEST, "POST /admin/teams/upload no file")
+
+    bad_csv = "wrong,header\nfoo,1.0\n"
+    bad_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", bad_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(bad_resp, HTTPStatus.BAD_REQUEST, "POST /admin/teams/upload bad header")
+
+    empty_csv = "team_name,atk_strength,def_strength\n"
+    empty_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", empty_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(empty_resp, HTTPStatus.BAD_REQUEST, "POST /admin/teams/upload empty CSV")
+
+    team_name = f"CSVTeam-{uuid.uuid4().hex[:8]}"
+    valid_csv = f"team_name,atk_strength,def_strength\n{team_name},1.3,0.9\n"
+    valid_resp = ctx.session.post(
+        url,
+        files={"file": ("teams.csv", valid_csv, "text/csv")},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid_resp, HTTPStatus.OK, "POST /admin/teams/upload valid")
+
+    body = expect_json_object(valid_resp, "POST /admin/teams/upload valid")
+    if body.get("upserted", 0) < 1:
+        raise TestFailure("POST /admin/teams/upload valid: expected upserted >= 1")
+
+    get_resp = ctx.session.get(
+        f"{ctx.base_url}/admin/teams",
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    teams = get_resp.json()
+    if not any(t.get("team_name") == team_name for t in teams):
+        raise TestFailure("POST /admin/teams/upload: team not found after upload")
+
+    uploaded_team = next(t for t in teams if t.get("team_name") == team_name)
+    cleanup = ctx.session.delete(
+        f"{ctx.base_url}/admin/teams",
+        params={"team_id": uploaded_team["team_id"]},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(cleanup, HTTPStatus.OK, "DELETE /admin/teams upload cleanup")
 
 
 def test_auth_logout(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/auth/logout"
 
     first = ctx.session.delete(url, timeout=ctx.timeout_seconds)
-    expect_status(first, 204, "DELETE /auth/logout first request")
+    expect_status(first, HTTPStatus.NO_CONTENT, "DELETE /auth/logout first request")
 
     second = ctx.session.delete(url, timeout=ctx.timeout_seconds)
-    expect_status(second, 204, "DELETE /auth/logout second request")
+    expect_status(second, HTTPStatus.NO_CONTENT, "DELETE /auth/logout second request")
 
 
 def test_system_healthz(ctx: TestContext) -> None:
     response = requests.get(f"{ctx.base_url}/healthz", timeout=ctx.timeout_seconds)
-    expect_status(response, 200, "GET /healthz")
+    expect_status(response, HTTPStatus.OK, "GET /healthz")
 
 
 def test_system_config(ctx: TestContext) -> None:
     response = requests.get(f"{ctx.base_url}/config", timeout=ctx.timeout_seconds)
-    expect_status(response, 200, "GET /config")
+    expect_status(response, HTTPStatus.OK, "GET /config")
 
 
 def test_system_info(ctx: TestContext) -> None:
     response = requests.get(f"{ctx.base_url}/info", timeout=ctx.timeout_seconds)
-    expect_status(response, 200, "GET /info")
+    expect_status(response, HTTPStatus.OK, "GET /info")
 
 
 def run(name: str, fn: TestFn, ctx: TestContext) -> None:
@@ -1071,6 +1336,7 @@ def main() -> int:
         ("auth_update_username", test_auth_update_username),
         ("auth_update_password", test_auth_update_password),
         ("auth_delete", test_auth_delete),
+        ("auth_verify_check", test_auth_verify_check),
         ("admin_users", test_admin_users),
         ("admin_update_user_password", test_admin_update_user_password),
         ("admin_create_user", test_admin_create_user),
@@ -1092,6 +1358,11 @@ def main() -> int:
         ("prediction_day_get", test_prediction_day_get),
         ("prediction_update", test_prediction_update),
         ("match_delete", test_match_delete),
+        ("admin_teams_get", test_admin_teams_get),
+        ("admin_teams_create", test_admin_teams_create),
+        ("admin_teams_update", test_admin_teams_update),
+        ("admin_teams_delete", test_admin_teams_delete),
+        ("admin_teams_upload", test_admin_teams_upload),
         ("auth_logout", test_auth_logout),
         ("system_healthz", test_system_healthz),
         ("system_config", test_system_config),

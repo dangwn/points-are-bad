@@ -48,24 +48,30 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div>
+    <div className={styles.card}>
       <form className={styles.loginForm} onSubmit={handleSubmit}>
-        <input
-          className={styles.input}
-          type="text"
-          name="username"
-          value={formData.username}
-          onChange={handleChange}
-          placeholder="Username"
-        />
-        <input
-          className={styles.input}
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          placeholder="Password"
-        />
+        <div className={styles.fieldGroup}>
+          <label className={styles.label}>Username</label>
+          <input
+            className={styles.input}
+            type="text"
+            name="username"
+            value={formData.username}
+            onChange={handleChange}
+            placeholder="Enter username"
+          />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label}>Password</label>
+          <input
+            className={styles.input}
+            type="password"
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Enter password"
+          />
+        </div>
         <button className={styles.button} type="submit" disabled={mutation.isLoading}>
           {mutation.isLoading ? 'Loading...' : 'Sign In'}
         </button>

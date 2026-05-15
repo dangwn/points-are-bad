@@ -6,7 +6,6 @@ import (
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
-	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
 )
 
@@ -26,11 +25,6 @@ const maxAdminUserSearchLength = 256
 // @Failure 500 {string} string
 // @Router /admin/users [get]
 func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var query schema.AdminUserQuery
 	if err := c.BindQuery(&query); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -75,11 +69,6 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /admin/users/password [put]
 func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var payload schema.AdminUpdatePassword
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -116,11 +105,6 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/users [post]
 func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var payload schema.AdminCreateUser
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -157,8 +141,8 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 	})
 }
 
-// updatePredictionCutoffTimeHandler updates the global prediction cutoff time (UTC).
-// @Summary Update prediction cutoff time
+// updatePredictionCutoffHandler updates the prediction cutoff hours before kickoff.
+// @Summary Update prediction cutoff
 // @Tags admin
 // @Security ApiKeyAuth
 // @Accept json
@@ -168,12 +152,7 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 400 {string} string
 // @Failure 401 {string} string
 // @Router /admin/matches/cutoff [put]
-func updatePredictionCutoffTimeHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
+func updatePredictionCutoffHandler(p *platform.PABApi, c *gin.Context) {
 	var payload schema.PredictionCutoffConfig
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -181,13 +160,40 @@ func updatePredictionCutoffTimeHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	normalizedCutoff, err := timeutil.NormalizeHHMM(payload.PredictionCutoffTimeUTC)
-	if err != nil {
+	if payload.PredictionCutoffHoursBefore < 0 {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	p.SetPredictionCutoffHoursBefore(payload.PredictionCutoffHoursBefore)
+	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{
+		PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore(),
+		AcceptNewUsers:              p.GetAcceptNewUsers(),
+	})
+}
+
+// updateNewUserAcceptanceHandler toggles whether new user signups are accepted.
+// @Summary Update new user acceptance
+// @Tags admin
+// @Security ApiKeyAuth
+// @Accept json
+// @Produce json
+// @Param payload body schema.AcceptNewUsersConfig true "Accept new users config"
+// @Success 202 {object} schema.PredictionCutoffConfig
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Router /admin/users/acceptance [put]
+func updateNewUserAcceptanceHandler(p *platform.PABApi, c *gin.Context) {
+	var payload schema.AcceptNewUsersConfig
+	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
 		p.Logger.Debug(err)
 		return
 	}
 
-	p.SetPredictionCutoffTimeUTC(normalizedCutoff)
-	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{PredictionCutoffTimeUTC: normalizedCutoff})
+	p.SetAcceptNewUsers(payload.AcceptNewUsers)
+	c.JSON(http.StatusAccepted, schema.PredictionCutoffConfig{
+		PredictionCutoffHoursBefore: p.GetPredictionCutoffHoursBefore(),
+		AcceptNewUsers:              p.GetAcceptNewUsers(),
+	})
 }

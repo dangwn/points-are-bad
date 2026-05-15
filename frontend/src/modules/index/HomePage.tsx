@@ -142,8 +142,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   };
   const upcomingMatches: MatchWithoutGoals[] =
     selectedMatchDay === null ? [] : matchesByDay[selectedMatchDay]?.upcoming_matches || [];
-  const predictionCutoffTimeUTC: string =
-    predictionConfigQuery.data?.prediction_cutoff_time_utc || '00:00';
+  const cutoffHoursBefore: number = predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
     is_admin: false,
@@ -151,25 +150,27 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
 
   const nowUTC: Date = new Date();
   const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter((match) =>
-    isPredictionEditableUTC(match, predictionCutoffTimeUTC, nowUTC)
+    isPredictionEditableUTC(match, cutoffHoursBefore, nowUTC)
   );
 
   return (
     <div>
       <Header isAdmin={user.is_admin} />
-      <PointsTable
-        username={user.username}
-        points={sessionUserPoints.points}
-        correctScores={sessionUserPoints.correct_scores}
-        largestError={sessionUserPoints.largest_error}
-        position={sessionUserPoints.position}
-      />
-      <UpcomingMatches
-        matchData={editableUpcomingMatches}
-        selectedMatchDay={selectedMatchDay}
-        availableMatchDays={availableMatchDays}
-        onChangeMatchDay={setSelectedMatchDay}
-      />
+      <div className={styles.pageContainer}>
+        <PointsTable
+          username={user.username}
+          points={sessionUserPoints.points}
+          correctScores={sessionUserPoints.correct_scores}
+          largestError={sessionUserPoints.largest_error}
+          position={sessionUserPoints.position}
+        />
+        <UpcomingMatches
+          matchData={editableUpcomingMatches}
+          selectedMatchDay={selectedMatchDay}
+          availableMatchDays={availableMatchDays}
+          onChangeMatchDay={setSelectedMatchDay}
+        />
+      </div>
     </div>
   );
 };

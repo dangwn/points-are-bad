@@ -1,5 +1,6 @@
 import type { MatchWithId, MatchWithoutGoals } from '../types/match';
 import type { PredictionCutoffConfig } from '../types/config';
+import type { Team, NewTeam } from '../types/team';
 import type { AdminCreateUserPayload, AdminUser, AdminUsersApiResponse } from '../types/user';
 import { getAccessToken } from './accessToken';
 import { API_HOST } from './constants';
@@ -238,8 +239,8 @@ export const getPredictionConfig = async (): Promise<PredictionCutoffConfig> => 
   return response.json();
 };
 
-export const updatePredictionCutoffTime = async (
-  predictionCutoffTimeUTC: string
+export const updatePredictionCutoff = async (
+  predictionCutoffHoursBefore: number
 ): Promise<PredictionCutoffConfig> => {
   const accessToken: string = getAccessToken();
   const response: Response = await fetch(`${API_HOST}/admin/matches/cutoff`, {
@@ -250,19 +251,146 @@ export const updatePredictionCutoffTime = async (
       accept: 'application/json',
     },
     body: JSON.stringify({
-      prediction_cutoff_time_utc: predictionCutoffTimeUTC,
+      prediction_cutoff_hours_before: predictionCutoffHoursBefore,
     }),
     credentials: 'include',
   });
 
   if (!response.ok) {
     if (response.status === 400) {
-      throw new Error('Cutoff time must use HH:MM format');
+      throw new Error('Cutoff hours must be a non-negative whole number');
     }
     if (response.status === 401) {
       throw new Error('Admin access required');
     }
-    throw new Error('Could not update prediction cutoff time');
+    throw new Error('Could not update prediction cutoff');
+  }
+
+  return response.json();
+};
+
+export const updateNewUserAcceptance = async (
+  acceptNewUsers: boolean
+): Promise<PredictionCutoffConfig> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/users/acceptance`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      accept_new_users: acceptNewUsers,
+    }),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error('Invalid request');
+    }
+    if (response.status === 401) {
+      throw new Error('Admin access required');
+    }
+    throw new Error('Could not update signup acceptance');
+  }
+
+  return response.json();
+};
+
+export const getAllTeams = async (): Promise<Team[]> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Error fetching teams');
+  }
+
+  return response.json();
+};
+
+export const createTeam = async (team: NewTeam): Promise<Team> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(team),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not create team');
+  }
+
+  return response.json();
+};
+
+export const updateTeam = async (team: Team): Promise<Team> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `${accessToken}`,
+      'Content-Type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(team),
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not update team');
+  }
+
+  return response.json();
+};
+
+export const deleteTeam = async (teamId: string): Promise<void> => {
+  const accessToken: string = getAccessToken();
+  const response: Response = await fetch(`${API_HOST}/admin/teams?team_id=${teamId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: '*/*',
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not delete team');
+  }
+};
+
+export const uploadTeamsCSV = async (
+  file: File
+): Promise<{ upserted: number; skipped: number; errors: string[] }> => {
+  const accessToken: string = getAccessToken();
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response: Response = await fetch(`${API_HOST}/admin/teams/upload`, {
+    method: 'POST',
+    headers: {
+      Authorization: `${accessToken}`,
+      accept: 'application/json',
+    },
+    body: formData,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not upload teams CSV');
   }
 
   return response.json();

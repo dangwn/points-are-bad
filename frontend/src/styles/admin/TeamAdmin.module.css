@@ -1,0 +1,272 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
+}
+
+/* Actions row */
+.actionsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text-color);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.searchInput::placeholder {
+  color: var(--muted-text-color);
+}
+
+.createButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-weight: 600;
+  font-size: 11px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.createButton:hover {
+  background: var(--primary-hover-color);
+}
+
+.uploadButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 11px;
+  color: var(--muted-text-color);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.uploadButton:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
+}
+
+.uploadButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Team cards */
+.teamList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teamCard {
+  background: var(--surface-color);
+  border-radius: 8px;
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.teamInfo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.teamName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.teamStats {
+  font-size: 10px;
+  color: var(--muted-text-color);
+}
+
+.editLink {
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+}
+
+.editLink:hover {
+  color: var(--primary-hover-color);
+}
+
+/* Error and empty */
+.errorText {
+  color: var(--error-color);
+  font-weight: 600;
+  font-size: 12px;
+  margin: 2px 0 8px;
+}
+
+.empty {
+  color: var(--muted-text-color);
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(100dvh - 12px - env(safe-area-inset-bottom));
+  transform: translate(-50%, -100%);
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 1000;
+}
+
+/* Modal styles */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: var(--surface-color);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 342px;
+  width: calc(100% - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.modalTitle {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0 0 20px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  margin-bottom: 4px;
+}
+
+.input {
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 16px;
+  color: var(--text-color);
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+
+.input::placeholder {
+  color: var(--muted-text-color);
+}
+
+.modalActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.primaryButton {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.primaryButton:hover {
+  background: var(--primary-hover-color);
+}
+
+.deleteButton {
+  background: var(--error-color);
+  color: var(--text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.deleteButton:hover {
+  opacity: 0.9;
+}
+
+.cancelButton {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text-color);
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.cancelButton:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
+}

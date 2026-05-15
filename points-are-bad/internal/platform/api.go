@@ -2,7 +2,6 @@ package platform
 
 import (
 	"net/http"
-	"sync"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/errors"
@@ -30,8 +29,7 @@ type PABApi struct {
 	config   *PABConfig
 	compiled bool
 
-	predictionCutoffTimeUTC string
-	predictionCutoffMu      sync.RWMutex
+	state map[GlobalStateKey]any
 
 	Client *requests.HTTPClient
 
@@ -69,9 +67,16 @@ func (p *PABApi) Compile() error {
 	p.addHandler("GET", "/info", getInfo)
 
 	for _, r := range p.routers {
-		for _, h := range r.handlers {
-			if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
-				return errors.PABCompileError(err.Error())
+		if len(r.Middleware()) > 0 {
+			group := p.engine.Group(r.prefix, r.Middleware()...)
+			for _, h := range r.handlers {
+				group.Handle(h.method, h.path, partialHandler(p, h.handler))
+			}
+		} else {
+			for _, h := range r.handlers {
+				if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
+					return errors.PABCompileError(err.Error())
+				}
 			}
 		}
 	}
@@ -91,18 +96,36 @@ func (p *PABApi) Config() *PABConfig {
 	return p.config
 }
 
-// GetPredictionCutoffTimeUTC returns the active cutoff time in HH:MM UTC format.
-func (p *PABApi) GetPredictionCutoffTimeUTC() string {
-	p.predictionCutoffMu.RLock()
-	defer p.predictionCutoffMu.RUnlock()
-	return p.predictionCutoffTimeUTC
+// GetPredictionCutoffHoursBefore returns the hours-before-kickoff cutoff.
+func (p *PABApi) GetPredictionCutoffHoursBefore() int {
+	if p.state == nil {
+		return 0
+	}
+	return p.state[PredictionCutoffHoursBefore].(*StateVariable[int]).Get()
 }
 
-// SetPredictionCutoffTimeUTC updates the active cutoff time in HH:MM UTC format.
-func (p *PABApi) SetPredictionCutoffTimeUTC(cutoff string) {
-	p.predictionCutoffMu.Lock()
-	p.predictionCutoffTimeUTC = cutoff
-	p.predictionCutoffMu.Unlock()
+// SetPredictionCutoffHoursBefore updates the hours-before-kickoff cutoff and flushes the Redis cache.
+func (p *PABApi) SetPredictionCutoffHoursBefore(hours int) {
+	p.state[PredictionCutoffHoursBefore].(*StateVariable[int]).Set(hours)
+	if p.Redis != nil {
+		_ = p.Redis.FlushAll()
+	}
+}
+
+// GetAcceptNewUsers returns whether the system is accepting new user signups.
+func (p *PABApi) GetAcceptNewUsers() bool {
+	if p.state == nil {
+		return false
+	}
+	return p.state[AcceptNewUsers].(*StateVariable[bool]).Get()
+}
+
+// SetAcceptNewUsers updates whether the system accepts new user signups and flushes the Redis cache.
+func (p *PABApi) SetAcceptNewUsers(accept bool) {
+	p.state[AcceptNewUsers].(*StateVariable[bool]).Set(accept)
+	if p.Redis != nil {
+		_ = p.Redis.FlushAll()
+	}
 }
 
 // Run starts the HTTP server.

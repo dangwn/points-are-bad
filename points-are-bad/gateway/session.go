@@ -9,6 +9,8 @@ import (
 	"github.com/golang-jwt/jwt"
 )
 
+const sessionUserKey = "sessionUser"
+
 func decodeAccessToken(tokenString string) (*schema.SessionUser, error) {
 	token, err := jwt.Parse(tokenString, func(*jwt.Token) (interface{}, error) {
 		return config.AccessTokenSecret, nil
@@ -47,20 +49,23 @@ func decodeAccessToken(tokenString string) (*schema.SessionUser, error) {
 	}, nil
 }
 
-// GetCurrentUser extracts the authenticated user from the Authorization header.
-func GetCurrentUser(c *gin.Context) (*schema.SessionUser, error) {
-	token := c.Request.Header.Get("Authorization")
-	if token == "" {
-		return nil, errors.New("no authorization header found")
-	}
-	return decodeAccessToken(token)
+func extractToken(c *gin.Context) string {
+	return c.Request.Header.Get("Authorization")
 }
 
-// IsCurrentUserAdmin returns true if the current request is from an admin user.
-func IsCurrentUserAdmin(c *gin.Context) bool {
-	user, err := GetCurrentUser(c)
-	if err != nil {
-		return false
+func SetSessionUser(c *gin.Context, user *schema.SessionUser) {
+	copy := *user
+	c.Set(sessionUserKey, &copy)
+}
+
+func GetSessionUser(c *gin.Context) (schema.SessionUser, bool) {
+	val, exists := c.Get(sessionUserKey)
+	if !exists {
+		return schema.SessionUser{}, false
 	}
-	return user.IsAdmin
+	user, ok := val.(*schema.SessionUser)
+	if !ok || user == nil {
+		return schema.SessionUser{}, false
+	}
+	return *user, true
 }

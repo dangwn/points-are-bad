@@ -13,6 +13,7 @@ type AbstractRedisClient interface {
 	Get(string) (string, error)
 	Set(string, interface{}, time.Duration) error
 	Del(...string) error
+	FlushAll() error
 }
 
 // RedisClient wraps a go-redis client.
@@ -52,4 +53,9 @@ func (c *RedisClient) Del(keys ...string) error {
 		return errors.RedisError("number of deleted keys does not match desired number")
 	}
 	return err
+}
+
+// FlushAll removes all keys from the Redis instance.
+func (c *RedisClient) FlushAll() error {
+	return c.client.FlushAll(c.ctx).Err()
 }

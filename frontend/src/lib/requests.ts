@@ -43,6 +43,11 @@ export const createUser = async (
   return response.json();
 };
 
+export const checkVerificationToken = async (token: string): Promise<boolean> => {
+  const response = await fetch(`${API_HOST}/auth/verify/check?token=${encodeURIComponent(token)}`);
+  return response.ok;
+};
+
 export const deleteCurrentUser = async (): Promise<Response> => {
   const accessToken: string = getAccessToken();
   return await fetch(`${API_HOST}/auth/delete`, {
@@ -67,7 +72,16 @@ export const sendVerificationWhatsApp = async (phoneNumber: string): Promise<voi
   });
   if (!response.ok) {
     if (response.status === 403) {
-      throw new Error('Phone number already in use!');
+      let errorMessage = 'Phone number already in use!';
+      try {
+        const data = await response.json();
+        if (data.error) {
+          errorMessage = data.error;
+        }
+      } catch {
+        // No JSON body — use default message
+      }
+      throw new Error(errorMessage);
     } else if (response.status === 400) {
       throw new Error('Phone number invalid or not on WhatsApp');
     }

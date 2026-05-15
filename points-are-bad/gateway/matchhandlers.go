@@ -214,8 +214,8 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 	nowUTC := time.Now().UTC()
 	todayDate := nowUTC.Format("2006-01-02")
 	cacheBucket := nowUTC.Unix() / 300
-	cutoffTimeUTC := p.GetPredictionCutoffTimeUTC()
-	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate + "__" + cutoffTimeUTC + "__" + strconv.FormatInt(cacheBucket, 10)
+	cutoffHours := p.GetPredictionCutoffHoursBefore()
+	cacheKey := config.MatchDayCurrentNextCacheKeyPrefix + todayDate + "__" + strconv.Itoa(cutoffHours) + "__" + strconv.FormatInt(cacheBucket, 10)
 
 	if cachedSelection, err := p.Redis.Get(cacheKey); err == nil {
 		var selection schema.MatchDaySelection
@@ -229,7 +229,7 @@ func getCurrentNextMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), nowUTC, cutoffTimeUTC)
+	selection, err := p.Driver.GetMatchDaySelection(c.Request.Context(), nowUTC, cutoffHours)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -342,11 +342,6 @@ func getMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full/day [get]
 func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	matchDay, ok := parseRequiredMatchDay(c)
 	if !ok {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -396,11 +391,6 @@ func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [post]
 func createMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var newMatch schema.MatchInfo
 	if err := c.BindJSON(&newMatch); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -449,11 +439,6 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [put]
 func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var updatedMatch schema.Match
 	if err := c.BindJSON(&updatedMatch); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -509,11 +494,6 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [delete]
 func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var matchID schema.MatchIdOnly
 	if err := c.BindQuery(&matchID); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -553,11 +533,6 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full [get]
 func getFullMatchesHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	var dr schema.DateRange
 	if err := c.BindQuery(&dr); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)

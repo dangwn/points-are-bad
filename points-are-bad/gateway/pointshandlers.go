@@ -19,12 +19,7 @@ import (
 // @Failure 500 {string} string
 // @Router /points [get]
 func getPlayerPointsHandler(p *platform.PABApi, c *gin.Context) {
-	currentUser, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusForbidden)
-		p.Logger.Debug(err)
-		return
-	}
+	currentUser, _ := GetSessionUser(c)
 
 	points, err := p.Driver.GetPointsByUserID(c.Request.Context(), currentUser.Id)
 	if err != nil {
@@ -77,11 +72,6 @@ func getLeaderboardHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /points/calculate [post]
 func calculatePointsHandler(p *platform.PABApi, c *gin.Context) {
-	if !IsCurrentUserAdmin(c) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
 	if err := p.Driver.UpdatePoints(c.Request.Context(), config.NullPredictionPenalty); err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)

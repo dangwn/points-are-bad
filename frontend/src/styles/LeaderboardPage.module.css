@@ -1,51 +1,148 @@
-@import url(https://fonts.googleapis.com/css?family=Inter);
-
 .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-family:'inter';
-  }
-  .tableTitle {
-    font-size: 2.5em;
-    color: var(--text-color);
-    margin-bottom: 20px;
-    text-align: center;
-    font-weight: bold;
-  }
-  .table {
-    width: 80%;
-    border-collapse: collapse;
-    text-align: center;
-  }
-
-  .th {
-    color: var(--text-color);
-    font-weight: bold;
-    padding: 10px;
-    text-align: center;
-    width: calc(100% / 5);
-    font-size: clamp(0.95em, 2vw, 2em);
-  }
-
-  .tableElement {
-    padding: 10px;
-    text-align: center;
-    font-size: clamp(0.8em, 2vw, 1.2em);
-    width: calc(100% / 5);
-  }
-
-  .button {
-    background-color: var(--primary-color);
-    color: var(--text-color);
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-    margin-top: 5px;
-    cursor: pointer;
-    font-size: 0.8em;
-    width: calc(100% / 6)
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 0 20px;
+  font-family: 'Inter', sans-serif;
 }
-.button:hover{
+
+.pageTitle {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 24px 0 16px;
+}
+
+.columnHeaders {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  margin-bottom: 8px;
+  border-bottom: 0.5px solid var(--border-color);
+  padding-bottom: 8px;
+}
+
+.colPosition {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.colPlayer {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  flex: 1;
+}
+
+.colPts {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.colCs {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.colLe {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  background: var(--surface-color);
+  border-radius: 8px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.rowCurrentUser {
+  border: 1px solid var(--primary-color);
+}
+
+.position {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-text-color);
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.positionFirst {
+  color: var(--primary-color);
+}
+
+.playerName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+  flex: 1;
+}
+
+.points {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.pointsLeader {
+  color: var(--primary-color);
+}
+
+.cs {
+  font-size: 13px;
+  color: var(--text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.le {
+  font-size: 13px;
+  color: var(--text-color);
+  width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.button {
+  background-color: var(--primary-color);
+  color: var(--text-color);
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: none;
+  margin-top: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+}
+
+.button:hover {
   background-color: var(--primary-hover-color);
 }

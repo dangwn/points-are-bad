@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from 'react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from 'react-query';
 
 import Error from '../shared/Error';
-import { createAdminUser, getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
+import {
+  createAdminUser,
+  getAdminUsers,
+  getPredictionConfig,
+  updateAdminUserPassword,
+  updateNewUserAcceptance,
+} from '@/lib/adminRequests';
+import { QUERY_OPTIONS } from '@/lib/constants';
 import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
+import type { PredictionCutoffConfig } from '@/types/config';
 import type { AdminCreateUserPayload, AdminUser } from '@/types/user';
 import styles from '@/styles/admin/UserAdmin.module.css';
 
@@ -27,7 +35,21 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     password: '',
     is_admin: false,
   });
+  const [acceptNewUsers, setAcceptNewUsers] = useState<boolean>(false);
+  const [acceptNewUsersUpdating, setAcceptNewUsersUpdating] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
+
+  const { data: predictionConfig } = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    QUERY_OPTIONS
+  );
+
+  useEffect(() => {
+    if (predictionConfig?.accept_new_users !== undefined) {
+      setAcceptNewUsers(predictionConfig.accept_new_users);
+    }
+  }, [predictionConfig]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -121,6 +143,23 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
+  const handleToggleNewUserAcceptance = async () => {
+    setAcceptNewUsersUpdating(true);
+    try {
+      const updatedConfig = await updateNewUserAcceptance(!acceptNewUsers);
+      setAcceptNewUsers(updatedConfig.accept_new_users);
+      showToast(
+        updatedConfig.accept_new_users
+          ? 'New user signups are now enabled.'
+          : 'New user signups are now disabled.'
+      );
+    } catch (e: any) {
+      showToast(e?.message || 'Could not update signup acceptance.');
+    } finally {
+      setAcceptNewUsersUpdating(false);
+    }
+  };
+
   const openPasswordModal = (phoneNumber: string) => {
     setPasswordError('');
     setSelectedUserPhoneNumber(phoneNumber);
@@ -171,54 +210,55 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.title}>Users</h2>
+      <div className={styles.signupToggleCard}>
+        <span className={styles.signupToggleLabel}>New user signups</span>
+        <span className={styles.signupToggleValue}>{acceptNewUsers ? 'Enabled' : 'Disabled'}</span>
+        <button
+          className={styles.signupToggleButton}
+          onClick={handleToggleNewUserAcceptance}
+          disabled={acceptNewUsersUpdating}
+        >
+          {acceptNewUsers ? 'Disable' : 'Enable'}
+        </button>
+      </div>
+
       <div className={styles.actionsRow}>
         <input
           className={styles.searchInput}
           type="text"
-          placeholder="Search users by regex (username/phone)"
+          placeholder="Search users..."
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
         <button
-          className={styles.button}
+          className={styles.createButton}
           onClick={() => {
             setCreateUserError('');
             setIsCreateUserModalOpen(true);
           }}
         >
-          Create User
+          + Create
         </button>
       </div>
       {regexValidation.error && <p className={styles.error}>{regexValidation.error}</p>}
 
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th className={styles.th}>Username</th>
-            <th className={styles.th}>Phone number</th>
-            <th className={styles.th}>Points</th>
-            <th className={styles.th}>Password</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((user, index) => (
-            <tr key={`${user.phone_number}-${index}`}>
-              <td className={styles.tableElement}>{user.username}</td>
-              <td className={styles.tableElement}>{user.phone_number}</td>
-              <td className={styles.tableElement}>{user.points}</td>
-              <td className={styles.tableElement}>
-                <button
-                  className={styles.button}
-                  onClick={() => openPasswordModal(user.phone_number)}
-                >
-                  Change Password
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className={styles.userList}>
+        {users.map((user, index) => (
+          <div key={`${user.phone_number}-${index}`} className={styles.userCard}>
+            <div className={styles.userInfo}>
+              <span className={styles.username}>{user.username}</span>
+              <span className={styles.phone}>{user.phone_number}</span>
+            </div>
+            <span className={styles.points}>{user.points} pts</span>
+            <button
+              className={styles.resetPwButton}
+              onClick={() => openPasswordModal(user.phone_number)}
+            >
+              Reset PW
+            </button>
+          </div>
+        ))}
+      </div>
 
       {!isLoading && users.length === 0 && regexValidation.isValid && (
         <p className={styles.empty}>No users found.</p>
@@ -226,7 +266,7 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
       {hasNextPage && (
         <button
-          className={styles.button}
+          className={styles.loadMoreButton}
           onClick={() => fetchNextPage()}
           disabled={isFetchingNextPage}
         >
@@ -235,24 +275,30 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
       )}
 
       {toastMessage && <div className={styles.toast}>{toastMessage}</div>}
+
       {isPasswordModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
-            <h3 className={styles.modalTitle}>Update User Password</h3>
+            <h3 className={styles.modalTitle}>Update Password</h3>
             <p className={styles.modalText}>{selectedUserPhoneNumber}</p>
-            <input
-              className={styles.passwordInput}
-              type="password"
-              placeholder="New password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>New Password</label>
+                <input
+                  className={styles.input}
+                  type="password"
+                  placeholder="New password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </div>
+            </div>
             {passwordError && <p className={styles.error}>{passwordError}</p>}
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handlePasswordUpdate}>
-                Update Password
+              <button className={styles.primaryButton} onClick={handlePasswordUpdate}>
+                Save
               </button>
-              <button className={styles.button} onClick={closePasswordModal}>
+              <button className={styles.cancelButton} onClick={closePasswordModal}>
                 Cancel
               </button>
             </div>
@@ -264,44 +310,53 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <h3 className={styles.modalTitle}>Create User</h3>
-            <div className={styles.formGrid}>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="Username"
-                value={newUserForm.username}
-                onChange={(e) =>
-                  setNewUserForm((prev) => ({
-                    ...prev,
-                    username: e.target.value,
-                  }))
-                }
-              />
-              <input
-                className={styles.input}
-                type="tel"
-                placeholder="Phone number (digits only)"
-                value={newUserForm.phone_number}
-                onChange={(e) => {
-                  const normalized = normalizePhoneNumber('', e.target.value);
-                  setNewUserForm((prev) => ({
-                    ...prev,
-                    phone_number: normalized,
-                  }));
-                }}
-              />
-              <input
-                className={styles.input}
-                type="password"
-                placeholder="Password"
-                value={newUserForm.password}
-                onChange={(e) =>
-                  setNewUserForm((prev) => ({
-                    ...prev,
-                    password: e.target.value,
-                  }))
-                }
-              />
+            <div className={styles.formGroup}>
+              <div>
+                <label className={styles.fieldLabel}>Username</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="Username"
+                  value={newUserForm.username}
+                  onChange={(e) =>
+                    setNewUserForm((prev) => ({
+                      ...prev,
+                      username: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Phone Number</label>
+                <input
+                  className={styles.input}
+                  type="tel"
+                  placeholder="Phone number (digits only)"
+                  value={newUserForm.phone_number}
+                  onChange={(e) => {
+                    const normalized = normalizePhoneNumber('', e.target.value);
+                    setNewUserForm((prev) => ({
+                      ...prev,
+                      phone_number: normalized,
+                    }));
+                  }}
+                />
+              </div>
+              <div>
+                <label className={styles.fieldLabel}>Password</label>
+                <input
+                  className={styles.input}
+                  type="password"
+                  placeholder="Password"
+                  value={newUserForm.password}
+                  onChange={(e) =>
+                    setNewUserForm((prev) => ({
+                      ...prev,
+                      password: e.target.value,
+                    }))
+                  }
+                />
+              </div>
               <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
@@ -318,10 +373,10 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
             </div>
             {createUserError && <p className={styles.error}>{createUserError}</p>}
             <div className={styles.modalActions}>
-              <button className={styles.button} onClick={handleCreateUser}>
+              <button className={styles.primaryButton} onClick={handleCreateUser}>
                 Create
               </button>
-              <button className={styles.button} onClick={closeCreateUserModal}>
+              <button className={styles.cancelButton} onClick={closeCreateUserModal}>
                 Cancel
               </button>
             </div>

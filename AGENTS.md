@@ -22,6 +22,15 @@ Integration tests are available via:
 
 This script targets the local dev stack (API on `localhost:8000`) and should be run from the repository root after starting the required services.
 
+## Dependency Installation Policy
+
+Never install a version of a package that was published less than 30 days ago, unless explicitly instructed to by the user. Before installing any new dependency, check its publish date and select the latest version that is at least 30 days old.
+
+How to check publish dates by ecosystem:
+- **npm**: `npm view <package> time --json`
+- **Go**: `go list -m -versions -json <module>` (check the `Time` field), or inspect the module proxy at `https://proxy.golang.org/<module>/@v/list` and `https://proxy.golang.org/<module>/@v/<version>.info`
+- **Python (PyPI)**: `curl -s https://pypi.org/pypi/<package>/json | jq '.releases | to_entries[] | {version: .key, upload_time: .value[0].upload_time}'`
+
 ## Service-Specific Guidance
 
 For implementation details, commands, conventions, and architecture, read:

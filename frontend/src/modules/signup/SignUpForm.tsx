@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useMutation } from 'react-query';
+import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
+import type { Value } from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
 
 import { setAccessToken } from '@/lib/accessToken';
-import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
-import { createUser, sendVerificationWhatsApp } from '@/lib/requests';
+import { checkVerificationToken, createUser, sendVerificationWhatsApp } from '@/lib/requests';
 
 import styles from '@/styles/SignUpPage.module.css';
 import type { SignUpData } from '@/types/auth';
@@ -15,8 +17,7 @@ interface SignUpFormProps {
 }
 
 const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
-  const [countryCode, setCountryCode] = useState<string>('+44');
-  const [phoneNumber, setPhoneNumber] = useState<string>('');
+  const [phoneValue, setPhoneValue] = useState<Value | undefined>(undefined);
   const [verificationToken, setVerificationToken] = useState<string>('');
   const [verificationSent, setVerificationSent] = useState<boolean>(false);
   const [formData, setFormData] = useState<SignUpData>({
@@ -24,25 +25,31 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
     password: '',
     confirmPassword: '',
   });
+  const [tokenInvalid, setTokenInvalid] = useState<boolean>(false);
   const [signUpError, setSignUpError] = useState<string>('');
   const router = useRouter();
 
   useEffect(() => {
     const { token } = router.query;
     if (typeof token === 'string') {
-      // @TODO add token verification
-      setVerificationToken(token);
+      checkVerificationToken(token).then((valid) => {
+        if (valid) {
+          setVerificationToken(token);
+        } else {
+          setTokenInvalid(true);
+        }
+      });
     }
     setVerificationSent(false);
   }, [router.query]);
 
   const createVerificationToken = useMutation(async () => {
     try {
-      const normalizedPhone = normalizePhoneNumber(countryCode, phoneNumber);
-      if (!isCanonicalPhoneNumber(normalizedPhone)) {
+      if (!phoneValue || !isValidPhoneNumber(phoneValue)) {
         throw new Error('Please enter a valid phone number.');
       }
-      await sendVerificationWhatsApp(normalizedPhone);
+      const digits = phoneValue.replace(/\D/g, '');
+      await sendVerificationWhatsApp(digits);
       setVerificationSent(true);
     } catch (e: any) {
       setSignUpError(e.message);
@@ -96,82 +103,110 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onSuccess }) => {
     }));
   };
 
+  if (tokenInvalid) {
+    return (
+      <div className={styles.formWrapper}>
+        <p className={styles.error}>This verification link is invalid or has expired.</p>
+        <button className={styles.outlineButton} onClick={() => router.push('/login')}>
+          Back to Login
+        </button>
+      </div>
+    );
+  }
+
   if (verificationSent) {
-    return <h3>Verification message sent to WhatsApp!</h3>;
+    return (
+      <div className={styles.formWrapper}>
+        <h3 className={styles.verificationSent}>Verification message sent to WhatsApp!</h3>
+        <button className={styles.outlineButton} onClick={() => router.push('/login')}>
+          Back to Login
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div>
+    <div className={styles.formWrapper}>
       {verificationToken === '' ? (
-        <div className={styles.signUpForm}>
-          <form className={styles.signUpForm} onSubmit={handleCreateVerificationTokenSubmit}>
-            <div className={styles.phoneNumberRow}>
-              <input
-                className={`${styles.input} ${styles.phonePrefixInput}`}
-                type="text"
-                name="countryCode"
-                value={countryCode}
-                onChange={(e) => setCountryCode(e.target.value)}
-                placeholder="+44"
-              />
-              <input
-                className={`${styles.input} ${styles.phoneNumberInput}`}
-                type="tel"
-                name="phoneNumber"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="Phone number"
-              />
-            </div>
-            <button
-              className={styles.button}
-              type="submit"
-              disabled={createVerificationToken.isLoading}
-            >
-              {createVerificationToken.isLoading ? 'Loading...' : 'Verify WhatsApp'}
-            </button>
-          </form>
-          <hr className={styles.signUpHR} />
-          <p className={styles.h3}>Already got an account?</p>
+        <>
+          <div className={styles.card}>
+            <form className={styles.signUpForm} onSubmit={handleCreateVerificationTokenSubmit}>
+              <div className={styles.fieldGroup}>
+                <label className={styles.label}>Phone number</label>
+                <PhoneInput
+                  className={styles.phoneInput}
+                  defaultCountry="GB"
+                  value={phoneValue}
+                  onChange={setPhoneValue}
+                  placeholder="Phone number"
+                />
+              </div>
+              <button
+                className={styles.button}
+                type="submit"
+                disabled={createVerificationToken.isLoading}
+              >
+                {createVerificationToken.isLoading ? 'Loading...' : 'Verify WhatsApp'}
+              </button>
+            </form>
+          </div>
+          <p className={styles.helperText}>We&apos;ll send a verification code to your WhatsApp</p>
+          <div className={styles.divider}>
+            <span className={styles.dividerLine} />
+            <span className={styles.dividerText}>or</span>
+            <span className={styles.dividerLine} />
+          </div>
+          <p className={styles.alreadyAccount}>Already got an account?</p>
           <button
-            className={styles.button}
+            className={styles.outlineButton}
             onClick={() => {
               router.push('/login');
             }}
           >
             Log In
           </button>
-        </div>
+        </>
       ) : (
-        <form className={styles.signUpForm} onSubmit={handleCreateUserSubmit}>
-          <input
-            className={styles.input}
-            type="text"
-            name="username"
-            value={formData.username}
-            onChange={handleCreateUserChange}
-            placeholder="Username"
-          />
-          <input
-            className={styles.input}
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleCreateUserChange}
-            placeholder="Password"
-          />
-          <input
-            className={styles.input}
-            type="password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleCreateUserChange}
-            placeholder="Confirm Password"
-          />
-          <button className={styles.button} type="submit" disabled={signUpUser.isLoading}>
-            {signUpUser.isLoading ? 'Loading...' : 'Create Account'}
-          </button>
-        </form>
+        <div className={styles.card}>
+          <form className={styles.signUpForm} onSubmit={handleCreateUserSubmit}>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label}>Username</label>
+              <input
+                className={styles.input}
+                type="text"
+                name="username"
+                value={formData.username}
+                onChange={handleCreateUserChange}
+                placeholder="Enter username"
+              />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label}>Password</label>
+              <input
+                className={styles.input}
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleCreateUserChange}
+                placeholder="Password"
+              />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label}>Confirm Password</label>
+              <input
+                className={styles.input}
+                type="password"
+                name="confirmPassword"
+                value={formData.confirmPassword}
+                onChange={handleCreateUserChange}
+                placeholder="Confirm Password"
+              />
+            </div>
+            <button className={styles.button} type="submit" disabled={signUpUser.isLoading}>
+              {signUpUser.isLoading ? 'Loading...' : 'Create Account'}
+            </button>
+          </form>
+        </div>
       )}
       {signUpError === '' ? null : <div className={styles.error}>{signUpError}</div>}
     </div>

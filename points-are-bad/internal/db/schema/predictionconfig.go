@@ -1,6 +1,12 @@
 package schema
 
-// PredictionCutoffConfig holds the daily UTC cutoff used to lock predictions.
+// PredictionCutoffConfig holds the prediction lock configuration.
 type PredictionCutoffConfig struct {
-	PredictionCutoffTimeUTC string `json:"prediction_cutoff_time_utc"`
+	PredictionCutoffHoursBefore int  `json:"prediction_cutoff_hours_before"`
+	AcceptNewUsers              bool `json:"accept_new_users"`
+}
+
+// AcceptNewUsersConfig holds the new user acceptance toggle.
+type AcceptNewUsersConfig struct {
+	AcceptNewUsers bool `json:"accept_new_users"`
 }

@@ -74,10 +74,10 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
 
   return (
     <div className={styles.editUserContainer}>
-      <h2 className={styles.h2}>Profile Settings</h2>
-      <h3>Username</h3>
+      <p className={styles.sectionLabel}>PROFILE</p>
+
       {isEditingUsername ? (
-        <>
+        <div className={styles.editPanel}>
           <form className={styles.form} onSubmit={handleUsernameSubmit}>
             <input
               className={styles.input}
@@ -92,7 +92,7 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
             </button>
           </form>
           <button
-            className={styles.button}
+            className={styles.cancelLink}
             onClick={() => {
               setIsEditingUsername(false);
               setError('');
@@ -100,15 +100,21 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
           >
             Cancel
           </button>
-        </>
+        </div>
       ) : (
-        <button className={styles.button} onClick={() => setIsEditingUsername(true)}>
-          Change Username
-        </button>
+        <div className={styles.settingsRow}>
+          <div className={styles.rowLeft}>
+            <p className={styles.rowLabel}>Username</p>
+            <p className={styles.rowValue}>{username}</p>
+          </div>
+          <button className={styles.changeLink} onClick={() => setIsEditingUsername(true)}>
+            Change
+          </button>
+        </div>
       )}
-      <h3>Password</h3>
+
       {isEditingPassword ? (
-        <>
+        <div className={styles.editPanel}>
           <form className={styles.form} onSubmit={handlePasswordSubmit}>
             <input
               className={styles.input}
@@ -136,7 +142,7 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
             </button>
           </form>
           <button
-            className={styles.button}
+            className={styles.cancelLink}
             onClick={() => {
               setIsEditingPassword(false);
               setError('');
@@ -144,12 +150,19 @@ const EditUser: React.FC<EditUserProps> = ({ username }) => {
           >
             Cancel
           </button>
-        </>
+        </div>
       ) : (
-        <button className={styles.button} onClick={() => setIsEditingPassword(true)}>
-          Change Password
-        </button>
+        <div className={styles.settingsRow}>
+          <div className={styles.rowLeft}>
+            <p className={styles.rowLabel}>Password</p>
+            <p className={styles.rowValue}>••••••••</p>
+          </div>
+          <button className={styles.changeLink} onClick={() => setIsEditingPassword(true)}>
+            Change
+          </button>
+        </div>
       )}
+
       {error && <p className={styles.error}>{error}</p>}
     </div>
   );

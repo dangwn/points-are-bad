@@ -14,6 +14,11 @@ definitions:
       id:
         type: string
     type: object
+  schema.AcceptNewUsersConfig:
+    properties:
+      accept_new_users:
+        type: boolean
+    type: object
   schema.AdminCreateUser:
     properties:
       is_admin:
@@ -87,6 +92,8 @@ definitions:
         type: string
       away_goals:
         type: integer
+      can_have_penalties:
+        type: boolean
       home:
         type: string
       home_goals:
@@ -97,6 +104,8 @@ definitions:
         type: integer
       match_id:
         type: string
+      penalties:
+        type: boolean
     type: object
   schema.MatchDayMatches:
     properties:
@@ -122,12 +131,23 @@ definitions:
     properties:
       away:
         type: string
+      can_have_penalties:
+        type: boolean
       home:
         type: string
       match_datetime_utc:
         type: string
       match_day:
         type: integer
+    type: object
+  schema.NewTeam:
+    properties:
+      atk_strength:
+        type: number
+      def_strength:
+        type: number
+      team_name:
+        type: string
     type: object
   schema.PhoneNumber:
     properties:
@@ -136,8 +156,10 @@ definitions:
     type: object
   schema.PredictionCutoffConfig:
     properties:
-      prediction_cutoff_time_utc:
-        type: string
+      accept_new_users:
+        type: boolean
+      prediction_cutoff_hours_before:
+        type: integer
     type: object
   schema.Score:
     properties:
@@ -149,6 +171,17 @@ definitions:
         type: integer
       position:
         type: integer
+    type: object
+  schema.Team:
+    properties:
+      atk_strength:
+        type: number
+      def_strength:
+        type: number
+      team_id:
+        type: string
+      team_name:
+        type: string
     type: object
   schema.Token:
     properties:
@@ -163,6 +196,8 @@ definitions:
         type: integer
       home_goals:
         type: integer
+      penalties:
+        type: boolean
       prediction_id:
         type: string
     type: object
@@ -174,6 +209,8 @@ definitions:
         type: integer
       match:
         $ref: '#/definitions/schema.Match'
+      penalties:
+        type: boolean
       prediction_id:
         type: string
     type: object
@@ -238,7 +275,163 @@ paths:
             type: string
       security:
       - ApiKeyAuth: []
-      summary: Update prediction cutoff time
+      summary: Update prediction cutoff
+      tags:
+      - admin
+  /admin/teams:
+    delete:
+      parameters:
+      - description: Team ID
+        in: query
+        name: team_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Delete team
+      tags:
+      - admin
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/schema.Team'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get all teams
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: New team payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.NewTeam'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/schema.Team'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Create team
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Team update payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.Team'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.Team'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update team
+      tags:
+      - admin
+  /admin/teams/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: CSV file
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Upload teams CSV
       tags:
       - admin
   /admin/users:
@@ -318,6 +511,37 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Admin create user
+      tags:
+      - admin
+  /admin/users/acceptance:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Accept new users config
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schema.AcceptNewUsersConfig'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/schema.PredictionCutoffConfig'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Update new user acceptance
       tags:
       - admin
   /admin/users/password:
@@ -590,6 +814,32 @@ paths:
           schema:
             type: string
       summary: Send verification message
+      tags:
+      - auth
+  /auth/verify/check:
+    get:
+      parameters:
+      - description: Verification token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      summary: Check verification token
       tags:
       - auth
   /config:

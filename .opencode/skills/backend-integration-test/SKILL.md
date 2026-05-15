@@ -1,5 +1,5 @@
 ---
-name: fullstack-integration
+name: backend-integration-test
 description: Deploy docker compose stack, run integration tests, teardown and prune
 compatibility: opencode
 ---
@@ -81,7 +81,17 @@ if [ "$missing" -ne 0 ]; then
 fi
 ```
 
-3) Run integration tests with `uv`.
+3) Seed the database with test data.
+
+Once all services are healthy, run the seed script to populate the database so integration tests return meaningful results:
+
+```bash
+uv run --with requests python scripts/seed_integration_data.py
+```
+
+If seeding fails, report the error, run forced teardown, and stop.
+
+4) Run integration tests with `uv`.
 
 This workflow **requires** `uv` to be installed. Fast fail if it is missing:
 
@@ -101,7 +111,7 @@ Run the script via `uv` and inject `requests` with `--with`:
 uv run --with requests python scripts/integration_test.py
 ```
 
-4) Always teardown and prune after tests (pass or fail):
+5) Always teardown and prune after tests (pass or fail):
 
 ```bash
 docker compose down -v --remove-orphans

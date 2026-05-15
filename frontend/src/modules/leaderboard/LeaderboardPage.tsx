@@ -13,7 +13,7 @@ const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ username, isAdmin }) 
   return (
     <>
       <Header isAdmin={isAdmin} />
-      <LeaderboardTable limit={10} />
+      <LeaderboardTable limit={10} currentUsername={username} />
     </>
   );
 };

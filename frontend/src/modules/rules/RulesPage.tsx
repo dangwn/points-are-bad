@@ -5,7 +5,6 @@ import Header from '../shared/Header';
 import withUser from '../auth/withUser';
 
 import { NULL_PREDICTION_PENALTY, QUERY_OPTIONS } from '@/lib/constants';
-import { toLocalTimeOfDayFromUTC } from '@/lib/change';
 import { getPredictionConfig } from '@/lib/requests';
 import type { PredictionCutoffConfig } from '@/types/config';
 import styles from '@/styles/RulesPage.module.css';
@@ -22,8 +21,7 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
     QUERY_OPTIONS
   );
 
-  const predictionCutoffTimeUTC: string = data?.prediction_cutoff_time_utc || '00:00';
-  const predictionCutoffTimeLocal: string = toLocalTimeOfDayFromUTC(predictionCutoffTimeUTC);
+  const cutoffHoursBefore: number = data?.prediction_cutoff_hours_before ?? 4;
 
   return (
     <div>
@@ -40,7 +38,8 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <ul className={styles.list}>
             <li>Enter a home and away score for each match.</li>
             <li>
-              Predictions lock at <strong>{predictionCutoffTimeLocal}</strong> (your local time).
+              Predictions lock <strong>{cutoffHoursBefore} hours</strong> before each match kicks
+              off.
             </li>
             <li>Lower points are better.</li>
           </ul>
@@ -69,14 +68,46 @@ const RulesPage: React.FC<RulesPageProps> = ({ isAdmin }) => {
           <h2 className={styles.heading}>Missed Predictions</h2>
           <p className={styles.bodyText}>
             If you do not submit a prediction for a match, you receive a fixed penalty of{' '}
-            <strong>{NULL_PREDICTION_PENALTY}</strong> points for that match.
+            <strong className={styles.penalty}>{NULL_PREDICTION_PENALTY}</strong> points for that
+            match.
           </p>
+
+          <h2 className={styles.heading}>Penalty Predictions</h2>
+          <p className={styles.bodyText}>
+            Some matches (e.g. knockout rounds) may go to penalties. When a match is marked as
+            eligible for penalties, you will see a checkbox in your predictions.
+          </p>
+          <ul className={styles.list}>
+            <li>Tick the box if you think the match will go to penalties.</li>
+            <li>
+              If your penalty prediction is wrong, you receive{' '}
+              <strong className={styles.penalty}>+1 point</strong> on top of your score prediction
+              points.
+            </li>
+            <li>
+              A prediction is only counted as a <strong>correct score</strong> (0 points) if you
+              also get the penalty prediction right.
+            </li>
+          </ul>
+
+          <h3 className={styles.subHeading}>Example</h3>
+          <p className={styles.bodyText}>
+            You predict <strong>1-1</strong> with penalties. The match ends <strong>1-1</strong> but
+            without penalties.
+          </p>
+          <ul className={styles.list}>
+            <li>Score gap: 0 points</li>
+            <li>Penalty prediction wrong: +1 point</li>
+            <li>
+              Total: <strong>1 point</strong> (not a correct score)
+            </li>
+          </ul>
 
           <h2 className={styles.heading}>Leaderboard Ordering</h2>
           <p className={styles.bodyText}>
             If players are close, the leaderboard is sorted using these tiebreakers in order:
           </p>
-          <ol className={styles.list}>
+          <ol className={`${styles.list} ${styles.orderedList}`}>
             <li>
               <strong>Points</strong> (lowest)
             </li>

@@ -35,6 +35,7 @@ type MatchInfo struct {
 	Home             string    `json:"home"`
 	Away             string    `json:"away"`
 	MatchDay         *int      `json:"match_day" gorm:"column:match_day;not null;default:-1"`
+	CanHavePenalties bool      `json:"can_have_penalties" gorm:"column:can_have_penalties;not null;default:false"`
 }
 
 // MarshalBinary implements encoding.BinaryMarshaler for Redis caching.
@@ -54,6 +55,7 @@ type MatchWithoutGoals struct {
 	Home             string    `json:"home"`
 	Away             string    `json:"away"`
 	MatchDay         *int      `json:"match_day" gorm:"column:match_day;not null;default:-1"`
+	CanHavePenalties bool      `json:"can_have_penalties" gorm:"column:can_have_penalties;not null;default:false"`
 }
 
 // Match stores full match data including final goals when available.
@@ -65,4 +67,6 @@ type Match struct {
 	HomeGoals        *int      `json:"home_goals"`
 	AwayGoals        *int      `json:"away_goals"`
 	MatchDay         *int      `json:"match_day" gorm:"column:match_day;not null;default:-1"`
+	CanHavePenalties bool      `json:"can_have_penalties" gorm:"column:can_have_penalties;not null;default:false"`
+	Penalties        *bool     `json:"penalties" gorm:"column:penalties"`
 }

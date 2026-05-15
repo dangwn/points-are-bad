@@ -19,6 +19,7 @@ const Error: React.FC = () => {
   return (
     <div className={styles.container}>
       <div className={styles.card}>
+        <div className={styles.icon}>!</div>
         <h1 className={styles.title}>Something went wrong...</h1>
         <button type="button" className={styles.button} onClick={handleBackToLogin}>
           Back to Login
