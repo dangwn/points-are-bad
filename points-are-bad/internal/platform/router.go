@@ -1,5 +1,7 @@
 package platform
 
+import "github.com/gin-gonic/gin"
+
 type routeHandler struct {
 	path    string
 	method  string
@@ -8,15 +10,17 @@ type routeHandler struct {
 
 // PABRouter groups route handlers under a common path prefix.
 type PABRouter struct {
-	prefix   string
-	handlers []*routeHandler
+	prefix     string
+	handlers   []*routeHandler
+	middleware []gin.HandlerFunc
 }
 
-// NewRouter creates a PABRouter with the given path prefix.
-func NewRouter(prefix string) *PABRouter {
+// NewRouter creates a PABRouter with the given path prefix and optional middleware.
+func NewRouter(prefix string, middleware ...gin.HandlerFunc) *PABRouter {
 	return &PABRouter{
-		prefix:   prefix,
-		handlers: []*routeHandler{},
+		prefix:     prefix,
+		handlers:   []*routeHandler{},
+		middleware: middleware,
 	}
 }
 
@@ -27,4 +31,9 @@ func (r *PABRouter) AddHandler(method, path string, handler handlerFunc) {
 		method:  method,
 		handler: handler,
 	})
+}
+
+// Middleware returns the middleware functions registered on this router.
+func (r *PABRouter) Middleware() []gin.HandlerFunc {
+	return r.middleware
 }

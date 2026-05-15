@@ -25,10 +25,6 @@ const maxAdminUserSearchLength = 256
 // @Failure 500 {string} string
 // @Router /admin/users [get]
 func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var query schema.AdminUserQuery
 	if err := c.BindQuery(&query); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -73,10 +69,6 @@ func getAdminUsersHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /admin/users/password [put]
 func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var payload schema.AdminUpdatePassword
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -113,10 +105,6 @@ func updateAdminUserPasswordHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/users [post]
 func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var payload schema.AdminCreateUser
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -165,10 +153,6 @@ func createAdminUserHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 401 {string} string
 // @Router /admin/matches/cutoff [put]
 func updatePredictionCutoffHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var payload schema.PredictionCutoffConfig
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)

@@ -80,9 +80,10 @@ func main() {
 	}
 
 	api.AddMiddleware(gateway.CorsMiddleware())
+	api.AddMiddleware(gateway.AttachSessionUserMiddleware())
 
-	router := gateway.BuildRouter()
-	api.AddRouters(router)
+	routers := gateway.BuildRouters()
+	api.AddRouters(routers...)
 	api.AddGINHandler("GET", "/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	if err := api.Compile(); err != nil {

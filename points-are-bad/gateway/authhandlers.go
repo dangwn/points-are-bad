@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/dangwn/points-are-bad/points-are-bad/auth"
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
@@ -43,14 +42,14 @@ func loginHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	accessToken, err := auth.CreateAccessToken(user)
+	accessToken, err := CreateAccessToken(user)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
 	}
 
-	refreshToken, err := auth.CreateRefreshToken(user.Id)
+	refreshToken, err := CreateRefreshToken(user.Id)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -91,7 +90,7 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	userID, err := auth.JwtDecode(cookie.Value, "refresh")
+	userID, err := JwtDecode(cookie.Value, "refresh")
 	if err != nil {
 		DeleteRefreshToken(c)
 		c.AbortWithStatus(http.StatusUnauthorized)
@@ -106,14 +105,14 @@ func refreshTokensHandler(p *platform.PABApi, c *gin.Context) {
 		return
 	}
 
-	accessToken, err := auth.CreateAccessToken(user)
+	accessToken, err := CreateAccessToken(user)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
 	}
 
-	refreshToken, err := auth.CreateRefreshToken(user.Id)
+	refreshToken, err := CreateRefreshToken(user.Id)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -242,14 +241,14 @@ func createUserHandler(p *platform.PABApi, c *gin.Context) {
 
 	p.Redis.Del(tokenUser.Token)
 
-	accessToken, err := auth.CreateAccessToken(user)
+	accessToken, err := CreateAccessToken(user)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
 		return
 	}
 
-	refreshToken, err := auth.CreateRefreshToken(user.Id)
+	refreshToken, err := CreateRefreshToken(user.Id)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		p.Logger.Debug(err)
@@ -298,12 +297,7 @@ func isValidCanonicalPhoneNumber(phoneNumber string) bool {
 // @Failure 403 {string} string
 // @Router /auth/delete [delete]
 func deleteUserHandler(p *platform.PABApi, c *gin.Context) {
-	currentUser, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	currentUser, _ := GetSessionUser(c)
 
 	if err := p.Driver.DeleteUserByID(c.Request.Context(), currentUser.Id); err != nil {
 		c.AbortWithStatus(http.StatusForbidden)
@@ -324,12 +318,7 @@ func deleteUserHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 401 {string} string
 // @Router /auth/display [get]
 func displayUserHandler(p *platform.PABApi, c *gin.Context) {
-	currentUser, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	currentUser, _ := GetSessionUser(c)
 
 	c.JSON(http.StatusOK, gin.H{
 		"username": currentUser.Username,
@@ -349,12 +338,7 @@ func displayUserHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /auth/update/username [put]
 func updateUsernameHandler(p *platform.PABApi, c *gin.Context) {
-	currentUser, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	currentUser, _ := GetSessionUser(c)
 
 	var username schema.Username
 	if err := c.BindJSON(&username); err != nil {
@@ -400,12 +384,7 @@ func updateUsernameHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 403 {string} string
 // @Router /auth/update/password [put]
 func updatePasswordHandler(p *platform.PABApi, c *gin.Context) {
-	currentUser, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	currentUser, _ := GetSessionUser(c)
 
 	var password schema.ComparePassword
 	if err := c.BindJSON(&password); err != nil {

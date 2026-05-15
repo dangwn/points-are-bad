@@ -52,12 +52,7 @@ func getPredictionConfigHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /prediction [get]
 func getPlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	user, _ := GetSessionUser(c)
 
 	preds, err := p.Driver.GetUserPredictionsByID(c.Request.Context(), user.Id)
 	if err != nil {
@@ -81,12 +76,7 @@ func getPlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /prediction/day [get]
 func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	user, _ := GetSessionUser(c)
 
 	matchDay, ok := parseRequiredMatchDay(c)
 	if !ok {
@@ -117,12 +107,7 @@ func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /prediction [put]
 func updatePlayerPredictionsHandler(p *platform.PABApi, c *gin.Context) {
-	user, err := GetCurrentUser(c)
-	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		p.Logger.Debug(err)
-		return
-	}
+	user, _ := GetSessionUser(c)
 
 	var preds []schema.UserPrediction
 	if err := c.BindJSON(&preds); err != nil {

@@ -69,9 +69,16 @@ func (p *PABApi) Compile() error {
 	p.addHandler("GET", "/info", getInfo)
 
 	for _, r := range p.routers {
-		for _, h := range r.handlers {
-			if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
-				return errors.PABCompileError(err.Error())
+		if len(r.Middleware()) > 0 {
+			group := p.engine.Group(r.prefix, r.Middleware()...)
+			for _, h := range r.handlers {
+				group.Handle(h.method, h.path, partialHandler(p, h.handler))
+			}
+		} else {
+			for _, h := range r.handlers {
+				if err := p.addHandler(h.method, r.prefix+h.path, h.handler); err != nil {
+					return errors.PABCompileError(err.Error())
+				}
 			}
 		}
 	}

@@ -342,10 +342,6 @@ func getMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full/day [get]
 func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	matchDay, ok := parseRequiredMatchDay(c)
 	if !ok {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -395,10 +391,6 @@ func getFullMatchesByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [post]
 func createMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var newMatch schema.MatchInfo
 	if err := c.BindJSON(&newMatch); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -447,10 +439,6 @@ func createMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [put]
 func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var updatedMatch schema.Match
 	if err := c.BindJSON(&updatedMatch); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -506,10 +494,6 @@ func updateMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match [delete]
 func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var matchID schema.MatchIdOnly
 	if err := c.BindQuery(&matchID); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -549,10 +533,6 @@ func deleteMatchHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /match/full [get]
 func getFullMatchesHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var dr schema.DateRange
 	if err := c.BindQuery(&dr); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
