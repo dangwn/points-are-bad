@@ -8,6 +8,16 @@
   font-family: 'Inter', sans-serif;
 }
 
+.emptyStateContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.emptyStateContainer .pageTitle {
+  text-align: center;
+}
+
 /* Page title */
 .pageTitle {
   font-size: 22px;

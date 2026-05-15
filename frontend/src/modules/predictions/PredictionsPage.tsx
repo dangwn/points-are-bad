@@ -117,6 +117,9 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
 
   const upcomingPredictions: UserPrediction[] = selectedPredictions?.upcoming_predictions || [];
   const previousPredictions: UserPrediction[] = selectedPredictions?.completed_predictions || [];
+  const hasNoMatchDays = availableMatchDays.length === 0;
+  const showEmptyUpcomingState =
+    hasNoMatchDays || (selectedMatchDay !== null && upcomingPredictions.length === 0);
   const matchDayFilterControl = (
     <div className={styles.matchDayFilterRow}>
       <select
@@ -145,12 +148,18 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
       {upcomingPredictions.length > 0 && (
         <PredictionsTable predictions={upcomingPredictions} filterControl={matchDayFilterControl} />
       )}
-      {selectedMatchDay !== null && upcomingPredictions.length === 0 && (
-        <div className={styles.container}>
-          <div className={styles.pageTitle}>Predictions</div>
-          {matchDayFilterControl}
+      {showEmptyUpcomingState && (
+        <div className={`${styles.container} ${styles.emptyStateContainer}`}>
+          {!hasNoMatchDays && (
+            <>
+              <div className={styles.pageTitle}>Predictions</div>
+              {matchDayFilterControl}
+            </>
+          )}
           <div className={styles.emptyPredictions}>
-            No upcoming predictions for match day {selectedMatchDay}.
+            {hasNoMatchDays
+              ? 'No upcoming matches found.'
+              : `No upcoming predictions for match day ${selectedMatchDay}.`}
           </div>
         </div>
       )}
