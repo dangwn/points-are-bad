@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "lru-dict>=1.4.1",
     "numpy>=2.4.4",
     "pandas>=3.0.3",
     "pandera>=0.31.1",
+    "streamlit==1.56.0",
 ]
 
 [project.scripts]

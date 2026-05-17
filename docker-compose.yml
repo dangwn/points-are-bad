@@ -110,6 +110,19 @@ services:
       REDIS_EXP_TIME: "7"
       WEB_HOST_NAME: "http://localhost:3000"
 
+  predict-streamlit:
+    build:
+      context: ./predict
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      points-are-bad:
+        condition: service_healthy
+    ports:
+      - "9000:9000"
+    environment:
+      PREDICT_API_BASE_URL: "http://points-are-bad:8000"
+
   sheep:
     build:
       context: ../sheep

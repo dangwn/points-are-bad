@@ -1,11 +1,10 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
 from typing import Self
 
 import numpy as np
-from numpy.typing import NDArray
 
 from predict.model.data import create_registry
 from predict.model.models import Strengths, Team
@@ -22,6 +21,34 @@ class XGProvider:
     @classmethod
     def from_file(cls, pth: Path) -> Self:
         teams = create_registry(pth)
+        return cls(teams=teams)
+
+    @classmethod
+    def from_rows(cls, rows: Iterable[Mapping[str, object]]) -> Self:
+        teams: dict[Team, Strengths] = {}
+
+        for row in rows:
+            team_name = row.get("team_name")
+            atk_strength = row.get("atk_strength")
+            def_strength = row.get("def_strength")
+
+            if not isinstance(team_name, str) or team_name.strip() == "":
+                raise ValueError("Team row must include a non-empty team_name.")
+            if not isinstance(atk_strength, (int, float)):
+                raise ValueError("Team row must include numeric atk_strength.")
+            if not isinstance(def_strength, (int, float)):
+                raise ValueError("Team row must include numeric def_strength.")
+
+            attack = np.float32(atk_strength)
+            defense = np.float32(def_strength)
+
+            if attack < 0:
+                raise ValueError("atk_strength must be >= 0.")
+            if defense < 0:
+                raise ValueError("def_strength must be >= 0.")
+
+            teams[team_name.strip()] = Strengths(attack=attack, defense=defense)
+
         return cls(teams=teams)
 
     @cached_property
@@ -52,12 +79,3 @@ class XGProvider:
                 raise KeyError(msg)
 
         return np.array((self._calc_atk_xg(home, away), self._calc_atk_xg(away, home)))
-
-
-if __name__ == "__main__":
-    provider = XGProvider.from_file(
-        Path("/Users/dan/Documents/GitHub/points-are-bad/data/teams.csv")
-    )
-    print(provider.get_xgs("england", "croatia"))
-    print(provider.get_xgs("england", "scotland"))
-    print(provider.get_xgs("england", "spain"))
