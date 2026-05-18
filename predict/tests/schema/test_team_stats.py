@@ -1,9 +1,9 @@
 from predict.schema.team_stats import TeamStats
 
 
-def test_name_casefolded() -> None:
+def test_name_preserved() -> None:
     team = TeamStats(name="Arsenal", attack=1.0, defense=1.0)
-    assert team.name == "arsenal"
+    assert team.name == "Arsenal"
 
 
 def test_negative_attack_clamped_to_zero() -> None:

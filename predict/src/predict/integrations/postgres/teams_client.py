@@ -18,9 +18,10 @@ log = getLogger(__name__)
 
 def compute_teams_checksum(teams: Sequence[TeamStats]) -> str:
     """Generate an efficient, deterministic checksum of the teams."""
-    if len({team.name for team in teams}) < len(teams):
+    casefolded_names = [team.name.casefold() for team in teams]
+    if len(set(casefolded_names)) < len(teams):
         raise ValueError("Cannot compute checksum as multiple teams have same name")
-    ordered_teams = sorted(teams, key=lambda r: r.name)
+    ordered_teams = sorted(teams, key=lambda r: r.name.casefold())
     serialized = msgspec.msgpack.encode(ordered_teams, order="deterministic")
     return hashlib.sha256(serialized).hexdigest()
 

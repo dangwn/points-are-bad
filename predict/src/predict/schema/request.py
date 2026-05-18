@@ -12,5 +12,5 @@ class PredictRequest(msgspec.Struct):
     use_best_ev: bool = False
 
     def __post_init__(self) -> None:
-        self.home_team = self.home_team.casefold()
-        self.away_team = self.away_team.casefold()
+        self.home_team = self.home_team.strip()
+        self.away_team = self.away_team.strip()

@@ -37,9 +37,6 @@ class XGProvider:
     def get_xgs(
         self, home: Team, away: Team
     ) -> np.ndarray[tuple[int, int], np.dtype[np.float32]]:
-        home = home.lower()
-        away = away.lower()
-
         for team in home, away:
             if team not in self._registry:
                 msg = f"Team {team} not found in team registry."

@@ -9,7 +9,7 @@ def test_team_names_from_provider(predictor: Predictor, teams: list[TeamStats]) 
 
 
 def test_make_prediction_returns_non_negative_ints(predictor: Predictor) -> None:
-    home, away = predictor.make_prediction("team a", "team b", n_samples=1000)
+    home, away = predictor.make_prediction("Team A", "Team B", n_samples=1000)
     assert isinstance(home, int)
     assert isinstance(away, int)
     assert home >= 0
@@ -19,7 +19,7 @@ def test_make_prediction_returns_non_negative_ints(predictor: Predictor) -> None
 def test_get_best_ev_prediction_returns_non_negative_ints(
     predictor: Predictor,
 ) -> None:
-    home, away = predictor.get_best_ev_prediction("team a", "team b", n_samples=1000)
+    home, away = predictor.get_best_ev_prediction("Team A", "Team B", n_samples=1000)
     assert isinstance(home, int)
     assert isinstance(away, int)
     assert home >= 0
@@ -28,7 +28,7 @@ def test_get_best_ev_prediction_returns_non_negative_ints(
 
 def test_make_prediction_unknown_team_raises(predictor: Predictor) -> None:
     with pytest.raises(KeyError):
-        predictor.make_prediction("team a", "unknown", n_samples=100)
+        predictor.make_prediction("Team A", "unknown", n_samples=100)
 
 
 def test_upsert_provider_changes_teams(predictor: Predictor) -> None:
@@ -42,13 +42,13 @@ def test_upsert_provider_changes_teams(predictor: Predictor) -> None:
 
 
 def test_upsert_provider_clears_cache(predictor: Predictor) -> None:
-    predictor.make_prediction("team a", "team b", n_samples=100)
+    predictor.make_prediction("Team A", "Team B", n_samples=100)
     assert len(predictor._cache) > 0
 
     new_provider = XGProvider.from_iterable(
         [
-            TeamStats(name="team a", attack=2.0, defense=2.0),
-            TeamStats(name="team b", attack=2.0, defense=2.0),
+            TeamStats(name="Team A", attack=2.0, defense=2.0),
+            TeamStats(name="Team B", attack=2.0, defense=2.0),
         ]
     )
     predictor.upsert_provider(new_provider)

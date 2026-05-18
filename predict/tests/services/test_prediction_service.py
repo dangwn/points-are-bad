@@ -50,19 +50,19 @@ class TestUpdate:
         self, loaded_service: PredictionService, teams: list[TeamStats]
     ) -> None:
         assert loaded_service.status.team_count == len(teams)
-        assert loaded_service.status.team_names == frozenset(t.name for t in teams)
+        assert loaded_service.status.team_names == sorted(t.name for t in teams)
 
 
 class TestPredict:
     async def test_predict_returns_scores(
         self, loaded_service: PredictionService
     ) -> None:
-        home, away = await loaded_service.predict("team a", "team b", 100, False)
+        home, away = await loaded_service.predict("Team A", "Team B", 100, False)
         assert isinstance(home, int)
         assert isinstance(away, int)
 
     async def test_predict_best_ev(self, loaded_service: PredictionService) -> None:
-        home, away = await loaded_service.predict("team a", "team b", 100, True)
+        home, away = await loaded_service.predict("Team A", "Team B", 100, True)
         assert isinstance(home, int)
         assert isinstance(away, int)
 
@@ -70,7 +70,7 @@ class TestPredict:
         self, loaded_service: PredictionService
     ) -> None:
         with pytest.raises(KeyError):
-            await loaded_service.predict("team a", "nonexistent", 100, False)
+            await loaded_service.predict("Team A", "nonexistent", 100, False)
 
 
 class TestRecordMethods:

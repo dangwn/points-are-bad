@@ -49,7 +49,7 @@ class PredictionService:
         return PredictionStatus(
             ready=self.ready,
             team_count=len(self._team_names),
-            team_names=self._team_names,
+            team_names=sorted(self._team_names),
             last_checked_at=self._last_checked_at,
             last_refreshed_at=self._last_refreshed_at,
             last_refresh_reason=self._last_refresh_reason,

@@ -8,7 +8,7 @@ class PredictionStatus(msgspec.Struct, frozen=True):
 
     ready: bool
     team_count: int
-    team_names: frozenset[str]
+    team_names: list[str]
     last_checked_at: datetime | None
     last_refreshed_at: datetime | None
     last_refresh_reason: str | None

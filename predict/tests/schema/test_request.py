@@ -8,10 +8,10 @@ def decoder() -> msgspec.json.Decoder[PredictRequest]:
     return msgspec.json.Decoder(PredictRequest)
 
 
-def test_casefolds_team_names() -> None:
-    req = PredictRequest(home_team="Arsenal", away_team="Chelsea")
-    assert req.home_team == "arsenal"
-    assert req.away_team == "chelsea"
+def test_strips_team_names() -> None:
+    req = PredictRequest(home_team="  Arsenal ", away_team=" Chelsea  ")
+    assert req.home_team == "Arsenal"
+    assert req.away_team == "Chelsea"
 
 
 def test_defaults() -> None:

@@ -11,20 +11,19 @@ def test_from_iterable_registers_teams(
 
 
 def test_get_xgs_returns_two_values(provider: XGProvider) -> None:
-    xgs = provider.get_xgs("team a", "team b")
+    xgs = provider.get_xgs("Team A", "Team B")
     assert xgs.shape == (2,)
     assert np.all(xgs > 0)
 
 
 def test_get_xgs_unknown_team_raises(provider: XGProvider) -> None:
     with pytest.raises(KeyError):
-        provider.get_xgs("team a", "nonexistent")
+        provider.get_xgs("Team A", "nonexistent")
 
 
-def test_get_xgs_is_case_insensitive(provider: XGProvider) -> None:
-    xgs_lower = provider.get_xgs("team a", "team b")
-    xgs_upper = provider.get_xgs("Team A", "Team B")
-    np.testing.assert_array_equal(xgs_lower, xgs_upper)
+def test_get_xgs_wrong_case_raises(provider: XGProvider) -> None:
+    with pytest.raises(KeyError):
+        provider.get_xgs("team a", "Team B")
 
 
 def test_mean_def_strength(provider: XGProvider, teams: list[TeamStats]) -> None:
