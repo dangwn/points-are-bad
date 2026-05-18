@@ -1,84 +1,40 @@
 from __future__ import annotations
 
-from functools import lru_cache
-from urllib.parse import quote_plus
-
-from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from litestar.config.cors import CORSConfig
+from msgspec_ext import BaseSettings, PositiveInt, SecretStr, SettingsConfigDict
 
 
 class PredictSettings(BaseSettings):
-    """Environment-driven runtime settings for the predict API service."""
+    SQL_USERNAME: str = "test"
+    SQL_PASSWORD: SecretStr = SecretStr("password")
+    SQL_HOST: str = "postgres"
+    SQL_PORT: int = 5432
+    SQL_DB_NAME: str = "db"
 
-    model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
+    DB_POLL_INTERVAL_SECONDS: PositiveInt = 300
 
-    # -- Postgres --
-    sql_username: str = Field(default="", alias="SQL_USERNAME")
-    sql_password: str = Field(default="", alias="SQL_PASSWORD")
-    sql_host: str = Field(default="", alias="SQL_HOST")
-    sql_port: int = Field(default=0, alias="SQL_PORT")
-    sql_db_name: str = Field(default="", alias="SQL_DB_NAME")
+    RABBITMQ_URL: str = "amqp://guest:guest@localhost:5672/"
 
-    # -- Go API --
-    go_api_base_url: str = Field(
-        default="http://localhost:8000",
-        alias="GO_API_BASE_URL",
-    )
+    CORS_ALLOWED_ORIGINS: frozenset[str] = frozenset({"http://localhost:8000"})
 
-    # -- RabbitMQ --
-    rabbitmq_url: str = Field(
-        default="amqp://guest:guest@localhost:5672/",
-        alias="RABBITMQ_URL",
-    )
-
-    # -- Polling / CORS --
-    predict_poll_interval_seconds: int = Field(
-        default=300,
-        alias="PREDICT_POLL_INTERVAL_SECONDS",
-        ge=1,
-    )
-    predict_allowed_origins: str = Field(
-        default="http://localhost:3000",
-        alias="PREDICT_ALLOWED_ORIGINS",
-    )
+    model_config: SettingsConfigDict = SettingsConfigDict(case_sensitive=True)
 
     @property
-    def allowed_origins(self) -> list[str]:
-        """Parse the comma-separated origins string into a list."""
-        origins = [
-            o.strip() for o in self.predict_allowed_origins.split(",") if o.strip()
-        ]
-        return origins or ["http://localhost:3000"]
-
-    @model_validator(mode="after")
-    def validate_required_sql_settings(self) -> PredictSettings:
-        missing: list[str] = []
-        if not self.sql_username.strip():
-            missing.append("SQL_USERNAME")
-        if not self.sql_password.strip():
-            missing.append("SQL_PASSWORD")
-        if not self.sql_host.strip():
-            missing.append("SQL_HOST")
-        if not self.sql_db_name.strip():
-            missing.append("SQL_DB_NAME")
-        if self.sql_port <= 0:
-            missing.append("SQL_PORT")
-
-        if missing:
-            raise ValueError(
-                f"Missing or invalid required SQL settings: {', '.join(missing)}"
-            )
-        return self
+    def SQL_DSN(self) -> str:
+        return f"postgresql+asyncpg://{self.SQL_USERNAME}:{self.SQL_PASSWORD}@{self.SQL_HOST}:{self.SQL_PORT}/{self.SQL_DB_NAME}"
 
     @property
-    def sqlalchemy_database_url(self) -> str:
-        user = quote_plus(self.sql_username)
-        pw = quote_plus(self.sql_password)
-        host = self.sql_host.strip()
-        db = quote_plus(self.sql_db_name)
-        return f"postgresql+asyncpg://{user}:{pw}@{host}:{self.sql_port}/{db}"
+    def CORS_CONFIG(self) -> CORSConfig:
+        return CORSConfig(
+            allow_origins=list(self.CORS_ALLOWED_ORIGINS),
+            allow_credentials=False,
+            allow_headers=["Content-Type"],
+            allow_methods=["GET", "POST", "OPTIONS"],
+        )
 
 
-@lru_cache(maxsize=1)
+__settings = PredictSettings()
+
+
 def get_settings() -> PredictSettings:
-    return PredictSettings()
+    return __settings

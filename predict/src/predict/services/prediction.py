@@ -3,28 +3,17 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from predict.model.predictor import Predictor
 from predict.model.xg_provider import XGProvider
+from predict.schema import TeamStats
+from predict.schema.status import PredictionStatus
 
 
 class PredictorNotReadyError(RuntimeError):
     """Raised when prediction is requested before the predictor is loaded."""
-
-
-@dataclass(frozen=True)
-class PredictionStatus:
-    """Immutable snapshot of predictor readiness and refresh metadata."""
-
-    ready: bool
-    team_count: int
-    team_names: tuple[str, ...]
-    last_checked_at: datetime | None
-    last_refreshed_at: datetime | None
-    last_refresh_reason: str | None
-    last_error: str | None
 
 
 class PredictionService:
@@ -37,9 +26,8 @@ class PredictionService:
     """
 
     def __init__(self) -> None:
-        self._predictor: Predictor | None = None
-        self._provider: XGProvider | None = None
-        self._team_names: tuple[str, ...] = ()
+        provider = XGProvider({})
+        self._predictor = Predictor(provider)
 
         self._last_checked_at: datetime | None = None
         self._last_refreshed_at: datetime | None = None
@@ -48,14 +36,15 @@ class PredictionService:
 
         self._lock = asyncio.Lock()
 
-    # ------------------------------------------------------------------
-    # Status
-    # ------------------------------------------------------------------
+    @property
+    def _team_names(self) -> frozenset[str]:
+        return self._predictor.team_names
 
     @property
     def ready(self) -> bool:
-        return self._predictor is not None
+        return len(self._team_names) > 0
 
+    @property
     def status(self) -> PredictionStatus:
         return PredictionStatus(
             ready=self.ready,
@@ -67,10 +56,6 @@ class PredictionService:
             last_error=self._last_error,
         )
 
-    # ------------------------------------------------------------------
-    # Mutations (called by the postgres poller)
-    # ------------------------------------------------------------------
-
     def record_check(self) -> None:
         """Record that a poll check occurred (even if no data changed)."""
         self._last_checked_at = datetime.now(tz=UTC)
@@ -81,29 +66,20 @@ class PredictionService:
 
     async def update(
         self,
-        *,
-        provider: XGProvider,
-        team_names: tuple[str, ...],
+        teams: Iterable[TeamStats],
         reason: str,
     ) -> None:
         """Atomically swap the provider and rebuild the predictor."""
-        async with self._lock:
-            self._provider = provider
-            self._predictor = Predictor(provider=provider)
-            self._team_names = team_names
+        provider = XGProvider.from_iterable(teams)
 
-            now = datetime.now(tz=UTC)
-            self._last_refreshed_at = now
+        async with self._lock:
+            self._predictor.upsert_provider(provider)
+            self._last_refreshed_at = datetime.now(tz=UTC)
             self._last_refresh_reason = reason
             self._last_error = None
 
-    # ------------------------------------------------------------------
-    # Prediction
-    # ------------------------------------------------------------------
-
     async def predict(
         self,
-        *,
         home_team: str,
         away_team: str,
         n_sims: int,
@@ -112,9 +88,6 @@ class PredictionService:
         """Run a score prediction, acquiring the lock to ensure a
         consistent provider snapshot."""
         async with self._lock:
-            if self._predictor is None:
-                raise PredictorNotReadyError("Predictor is not ready.")
-
             if use_best_ev:
                 return self._predictor.get_best_ev_prediction(
                     home_team, away_team, n_samples=n_sims

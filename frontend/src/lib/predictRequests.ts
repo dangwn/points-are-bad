@@ -1,6 +1,6 @@
 import type { PredictRequestPayload, PredictResponse, PredictStatus } from '@/types/predict';
 import { getAccessToken } from './accessToken';
-import { PREDICT_API_HOST } from './constants';
+import { API_HOST } from './constants';
 
 const buildAuthHeaders = (): HeadersInit => {
   return {
@@ -28,7 +28,7 @@ const parseError = async (response: Response, fallback: string): Promise<string>
 };
 
 export const getPredictStatus = async (): Promise<PredictStatus> => {
-  const response: Response = await fetch(`${PREDICT_API_HOST}/predict/status`, {
+  const response: Response = await fetch(`${API_HOST}/admin/predict/status`, {
     headers: buildAuthHeaders(),
     credentials: 'include',
   });
@@ -41,7 +41,7 @@ export const getPredictStatus = async (): Promise<PredictStatus> => {
 };
 
 export const refreshPredictor = async (): Promise<PredictStatus> => {
-  const response: Response = await fetch(`${PREDICT_API_HOST}/predict/refresh`, {
+  const response: Response = await fetch(`${API_HOST}/admin/predict/refresh`, {
     method: 'POST',
     headers: buildAuthHeaders(),
     credentials: 'include',
@@ -57,7 +57,7 @@ export const refreshPredictor = async (): Promise<PredictStatus> => {
 export const requestPrediction = async (
   payload: PredictRequestPayload
 ): Promise<PredictResponse> => {
-  const response: Response = await fetch(`${PREDICT_API_HOST}/predict`, {
+  const response: Response = await fetch(`${API_HOST}/admin/predict`, {
     method: 'POST',
     headers: buildAuthHeaders(),
     body: JSON.stringify(payload),

@@ -4,8 +4,8 @@ import numpy as np
 import numpy.typing as npt
 from lru import LRU
 
-from predict.model.models import Team
 from predict.model.xg_provider import XGProvider
+from predict.schema.team_stats import Team
 
 
 @dataclass(eq=True)
@@ -13,10 +13,6 @@ class PredictorCacheKey:
     home: Team
     away: Team
     samples: int
-
-    def __post_init__(self) -> None:
-        self.home = self.home.lower()
-        self.away = self.away.lower()
 
     def __hash__(self) -> int:
         return hash((self.home, self.away, self.samples))
@@ -51,6 +47,10 @@ class Predictor:
             dtype=np.int32,
         )
 
+    @property
+    def team_names(self) -> frozenset[str]:
+        return self._provider.teams
+
     def _sample(self, home: Team, away: Team, n_samples: int) -> npt.NDArray[np.int32]:
         xgs = self._provider.get_xgs(home, away)
         return self._rng.poisson(lam=xgs, size=(n_samples, 2)).astype(np.int32)
@@ -81,6 +81,10 @@ class Predictor:
         self._cache[key] = grid
         return grid
 
+    def upsert_provider(self, provider: XGProvider) -> None:
+        self._provider = provider
+        self._cache.clear()
+
     def make_prediction(
         self,
         home: Team,
@@ -93,9 +97,6 @@ class Predictor:
             np.random.choice(grid.size, p=grid.flatten() / grid.sum()), grid.shape
         )
         return int(indices[0]), int(indices[1])
-
-    def clear_cache(self) -> None:
-        self._cache.clear()
 
     def get_best_ev_prediction(
         self,
@@ -114,16 +115,3 @@ class Predictor:
             shape=expected_points_grid.shape,
         )
         return int(indices[0]), int(indices[1])
-
-
-if __name__ == "__main__":
-    from pathlib import Path
-
-    provider = XGProvider.from_file(Path(__file__).parents[3] / "data" / "teams.csv")
-    predictor = Predictor(provider)
-
-    home = "England"
-    away = "Brazil"
-
-    print(predictor.make_prediction(home, away))
-    print(predictor.get_best_ev_prediction(home, away))

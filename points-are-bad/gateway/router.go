@@ -49,5 +49,9 @@ func BuildRouter() *platform.PABRouter {
 	router.AddHandler("DELETE", "/admin/teams", deleteTeamHandler)
 	router.AddHandler("POST", "/admin/teams/upload", uploadTeamsHandler)
 
+	router.AddHandler("GET", "/admin/predict/status", getPredictStatusHandler)
+	router.AddHandler("POST", "/admin/predict/refresh", refreshPredictorHandler)
+	router.AddHandler("POST", "/admin/predict", postPredictHandler)
+
 	return router
 }

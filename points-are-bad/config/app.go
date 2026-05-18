@@ -38,6 +38,8 @@ var (
 
 	SignupTokenURL string = createSignUpTokenURL()
 
+	PredictAPIURL string = f.GetEnv("PREDICT_API_URL", "http://localhost:9000")
+
 	RabbitMQURL           string = f.GetEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 	RabbitMQExchange      string = f.GetEnv("RABBITMQ_EXCHANGE", "whatsapp-io")
 	RabbitMQOutgoingQueue string = f.GetEnv("RABBITMQ_OUTGOING_QUEUE", "outgoing-messages")
