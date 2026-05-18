@@ -2,7 +2,6 @@ from typing import Any, TypeVar
 
 import asyncpg
 import msgspec
-from sqlalchemy import TextClause
 
 T = TypeVar("T", bound=msgspec.Struct)
 
@@ -47,7 +46,7 @@ class AsyncPostgresClient:
 
     async def fetch_one(
         self,
-        query: TextClause | str,
+        query: str,
         *args: Any,
         return_type: type[T],
     ) -> T | None:
@@ -55,11 +54,11 @@ class AsyncPostgresClient:
             return None
         return msgspec.convert(dict(row), type=return_type)
 
-    async def fetch_many(  # type:ignore[valid-type]
+    async def fetch_many(
         self,
-        query: TextClause | str,
+        query: str,
         *args: Any,
         return_type: type[T],
     ) -> list[T]:
         records = await self.pool.fetch(query, *args)
-        return msgspec.convert(records, return_type=list[return_type])  # type:ignore[valid-type]
+        return msgspec.convert(records, type=list[return_type])  # ty: ignore[invalid-type-form]

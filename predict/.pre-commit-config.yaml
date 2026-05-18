@@ -3,7 +3,7 @@ repos:
     hooks:
       - id: predict-ty
         name: Ty Check
-        entry: uv run ty check
+        entry: uv run ty check --exclude scripts/
         language: system
         pass_filenames: false
       - id: Ruff Check

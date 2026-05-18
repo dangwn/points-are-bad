@@ -4,7 +4,6 @@ from collections.abc import Sequence
 from logging import getLogger
 
 import msgspec
-from sqlalchemy import text
 
 from predict.integrations.postgres.client import AsyncPostgresClient
 from predict.schema import TeamStats
@@ -12,7 +11,7 @@ from predict.services.prediction import PredictionService
 
 NEW_TEAMS_REASON: str = "New teams found in DB."
 
-GET_TEAMS_QUERY = text("SELECT team_name, atk_strength, def_strength FROM teams")
+GET_TEAMS_QUERY = "SELECT team_name AS name, atk_strength AS attack, def_strength AS defense FROM teams"
 
 log = getLogger(__name__)
 
