@@ -14,4 +14,4 @@ RUN pip install --upgrade pip && pip install .
 
 EXPOSE 9000
 
-CMD ["streamlit", "run", "src/predict/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=9000"]
+CMD ["uvicorn", "predict.main:app", "--host", "0.0.0.0", "--port", "9000"]

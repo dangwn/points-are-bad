@@ -35,7 +35,9 @@ def expect_access_token(response: Response) -> str:
     try:
         payload = response.json()
     except ValueError as exc:
-        raise SeedFailure(f"login response is not valid JSON: {response.text!r}") from exc
+        raise SeedFailure(
+            f"login response is not valid JSON: {response.text!r}"
+        ) from exc
 
     if not isinstance(payload, dict):
         raise SeedFailure("login response must be a JSON object")
@@ -68,7 +70,9 @@ def login_admin(session: Session, cfg: SeedConfig) -> str:
     return expect_access_token(response)
 
 
-def create_matches(session: Session, cfg: SeedConfig, auth_headers: dict[str, str]) -> int:
+def create_matches(
+    session: Session, cfg: SeedConfig, auth_headers: dict[str, str]
+) -> int:
     created = 0
     start_time = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
         minute=0,
@@ -78,7 +82,9 @@ def create_matches(session: Session, cfg: SeedConfig, auth_headers: dict[str, st
 
     for match_day in range(1, 5):
         for match_index in range(1, 6):
-            kickoff = start_time + timedelta(days=match_day - 1, hours=(match_index - 1) * 2)
+            kickoff = start_time + timedelta(
+                days=match_day - 1, hours=(match_index - 1) * 2
+            )
             payload = {
                 "match_datetime_utc": kickoff.isoformat().replace("+00:00", "Z"),
                 "home": f"Team-{match_day}-{match_index}-A",
@@ -91,13 +97,17 @@ def create_matches(session: Session, cfg: SeedConfig, auth_headers: dict[str, st
                 headers=auth_headers,
                 timeout=cfg.timeout_seconds,
             )
-            expect_status(response, 201, f"POST /match (day={match_day}, match={match_index})")
+            expect_status(
+                response, 201, f"POST /match (day={match_day}, match={match_index})"
+            )
             created += 1
 
     return created
 
 
-def create_users(session: Session, cfg: SeedConfig, auth_headers: dict[str, str]) -> tuple[int, int]:
+def create_users(
+    session: Session, cfg: SeedConfig, auth_headers: dict[str, str]
+) -> tuple[int, int]:
     created = 0
     skipped_existing = 0
 

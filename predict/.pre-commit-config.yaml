@@ -1,0 +1,18 @@
+repos:
+  - repo: local
+    hooks:
+      - id: predict-ty
+        name: Ty Check
+        entry: uv run ty check
+        language: system
+        pass_filenames: false
+      - id: Ruff Check
+        name: Ruff Check
+        entry: uv run ruff check --fix --ignore D --select I,E401
+        language: system
+        pass_filenames: false
+      - id: predict-ruff-format
+        name: Ruff Format
+        entry: uv run ruff format
+        language: system
+        pass_filenames: false

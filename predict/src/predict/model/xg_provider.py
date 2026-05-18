@@ -6,7 +6,7 @@ from typing import Self
 
 import numpy as np
 
-from predict.model.data import create_registry
+from predict.model.data import TeamSchema, create_registry
 from predict.model.models import Strengths, Team
 
 
@@ -24,30 +24,19 @@ class XGProvider:
         return cls(teams=teams)
 
     @classmethod
-    def from_rows(cls, rows: Iterable[Mapping[str, object]]) -> Self:
+    def from_rows(cls, rows: Iterable[TeamSchema]) -> Self:
         teams: dict[Team, Strengths] = {}
 
         for row in rows:
-            team_name = row.get("team_name")
-            atk_strength = row.get("atk_strength")
-            def_strength = row.get("def_strength")
-
-            if not isinstance(team_name, str) or team_name.strip() == "":
-                raise ValueError("Team row must include a non-empty team_name.")
-            if not isinstance(atk_strength, (int, float)):
-                raise ValueError("Team row must include numeric atk_strength.")
-            if not isinstance(def_strength, (int, float)):
-                raise ValueError("Team row must include numeric def_strength.")
-
-            attack = np.float32(atk_strength)
-            defense = np.float32(def_strength)
+            attack = np.float32(row.atk_strength)
+            defense = np.float32(row.def_strength)
 
             if attack < 0:
                 raise ValueError("atk_strength must be >= 0.")
             if defense < 0:
                 raise ValueError("def_strength must be >= 0.")
 
-            teams[team_name.strip()] = Strengths(attack=attack, defense=defense)
+            teams[row.team_name] = Strengths(attack=attack, defense=defense)
 
         return cls(teams=teams)
 

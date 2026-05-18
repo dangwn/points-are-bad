@@ -5,9 +5,9 @@ import re
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from collections.abc import Callable
 from typing import Any
 
 import requests
@@ -206,7 +206,9 @@ def test_auth_update_username(ctx: TestContext) -> None:
         f"{ctx.base_url}/auth/refresh",
         timeout=ctx.timeout_seconds,
     )
-    expect_status(refreshed_after_update, 202, "POST /auth/refresh after username update")
+    expect_status(
+        refreshed_after_update, 202, "POST /auth/refresh after username update"
+    )
     ctx.access_token = extract_access_token(
         refreshed_after_update,
         "POST /auth/refresh after username update",
@@ -225,7 +227,9 @@ def test_auth_update_username(ctx: TestContext) -> None:
         f"{ctx.base_url}/auth/refresh",
         timeout=ctx.timeout_seconds,
     )
-    expect_status(refreshed_after_revert, 202, "POST /auth/refresh after username revert")
+    expect_status(
+        refreshed_after_revert, 202, "POST /auth/refresh after username revert"
+    )
     ctx.access_token = extract_access_token(
         refreshed_after_revert,
         "POST /auth/refresh after username revert",
@@ -393,7 +397,10 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     unauthorized = requests.put(
         url,
-        json={"phone_number": ctx.admin_phone_number, "new_password": temporary_password},
+        json={
+            "phone_number": ctx.admin_phone_number,
+            "new_password": temporary_password,
+        },
         timeout=ctx.timeout_seconds,
     )
     expect_status(unauthorized, 401, "PUT /admin/users/password no auth")
@@ -408,7 +415,10 @@ def test_admin_update_user_password(ctx: TestContext) -> None:
 
     changed = ctx.session.put(
         url,
-        json={"phone_number": ctx.admin_phone_number, "new_password": temporary_password},
+        json={
+            "phone_number": ctx.admin_phone_number,
+            "new_password": temporary_password,
+        },
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
@@ -480,7 +490,10 @@ def test_admin_create_user(ctx: TestContext) -> None:
     expect_status(created, 201, "POST /admin/users valid create")
 
     created_body = expect_json_object(created, "POST /admin/users valid create")
-    if created_body.get("username") != username or created_body.get("phone_number") != phone_number:
+    if (
+        created_body.get("username") != username
+        or created_body.get("phone_number") != phone_number
+    ):
         raise TestFailure(
             "POST /admin/users valid create: expected username/phone_number in response"
         )
@@ -505,7 +518,9 @@ def test_admin_create_user(ctx: TestContext) -> None:
     )
     expect_status(duplicate, 403, "POST /admin/users duplicate user")
 
-    created_access_token = extract_access_token(login_created, "admin-created user login")
+    created_access_token = extract_access_token(
+        login_created, "admin-created user login"
+    )
     cleanup_session = requests.Session()
     cleanup = cleanup_session.delete(
         f"{ctx.base_url}/auth/delete",
@@ -535,8 +550,13 @@ def test_match_get(ctx: TestContext) -> None:
 def test_match_create(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
     match_datetime_utc = (
-        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=2)
-    ).isoformat().replace("+00:00", "Z")
+        (
+            datetime.now(timezone.utc).replace(second=0, microsecond=0)
+            + timedelta(hours=2)
+        )
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
     unauthorized = requests.post(
         url,
@@ -596,8 +616,13 @@ def test_match_update(ctx: TestContext) -> None:
 
     url = f"{ctx.base_url}/match"
     match_datetime_utc = (
-        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=3)
-    ).isoformat().replace("+00:00", "Z")
+        (
+            datetime.now(timezone.utc).replace(second=0, microsecond=0)
+            + timedelta(hours=3)
+        )
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
     unauthorized = requests.put(
         url,
@@ -657,8 +682,13 @@ def test_match_create_with_match_day(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/match"
     match_day = 1
     match_datetime_utc = (
-        datetime.now(timezone.utc).replace(second=0, microsecond=0) + timedelta(hours=4)
-    ).isoformat().replace("+00:00", "Z")
+        (
+            datetime.now(timezone.utc).replace(second=0, microsecond=0)
+            + timedelta(hours=4)
+        )
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
     created = ctx.session.post(
         url,
@@ -678,7 +708,9 @@ def test_match_create_with_match_day(ctx: TestContext) -> None:
     if not isinstance(match_id, str) or not match_id:
         raise TestFailure("POST /match create with match_day: missing match_id")
     if body.get("match_day") != match_day:
-        raise TestFailure("POST /match create with match_day: expected requested match_day")
+        raise TestFailure(
+            "POST /match create with match_day: expected requested match_day"
+        )
 
     ctx.created_match_day_id = match_id
     ctx.created_match_day = match_day
@@ -693,12 +725,17 @@ def test_match_day_all(ctx: TestContext) -> None:
     complete = body.get("complete_matchdays")
     upcoming = body.get("upcoming_matchdays")
     if not isinstance(complete, list) or not isinstance(upcoming, list):
-        raise TestFailure("GET /match/day/all: expected complete_matchdays/upcoming_matchdays lists")
+        raise TestFailure(
+            "GET /match/day/all: expected complete_matchdays/upcoming_matchdays lists"
+        )
 
     if not all(isinstance(day, int) for day in complete + upcoming):
         raise TestFailure("GET /match/day/all: expected integer match day values")
 
-    if ctx.created_match_day is not None and ctx.created_match_day not in complete + upcoming:
+    if (
+        ctx.created_match_day is not None
+        and ctx.created_match_day not in complete + upcoming
+    ):
         raise TestFailure("GET /match/day/all: expected created match day in response")
 
 
@@ -722,7 +759,9 @@ def test_match_day_get(ctx: TestContext) -> None:
     completed = body.get("completed_matches")
     upcoming = body.get("upcoming_matches")
     if not isinstance(completed, list) or not isinstance(upcoming, list):
-        raise TestFailure("GET /match/day valid query: expected completed_matches/upcoming_matches")
+        raise TestFailure(
+            "GET /match/day valid query: expected completed_matches/upcoming_matches"
+        )
 
     if not any(
         isinstance(match, dict)
@@ -730,7 +769,9 @@ def test_match_day_get(ctx: TestContext) -> None:
         and match.get("away") == "Delta"
         for match in completed + upcoming
     ):
-        raise TestFailure("GET /match/day valid query: expected created match in response")
+        raise TestFailure(
+            "GET /match/day valid query: expected created match in response"
+        )
 
 
 def test_match_full_day(ctx: TestContext) -> None:
@@ -746,7 +787,9 @@ def test_match_full_day(ctx: TestContext) -> None:
     )
     expect_status(unauthorized, 401, "GET /match/full/day no auth")
 
-    missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
+    missing_query = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
     expect_status(missing_query, 400, "GET /match/full/day missing query")
 
     valid = ctx.session.get(
@@ -781,7 +824,9 @@ def test_prediction_day_get(ctx: TestContext) -> None:
     )
     expect_status(unauthorized, 401, "GET /prediction/day no auth")
 
-    missing_query = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
+    missing_query = ctx.session.get(
+        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
+    )
     expect_status(missing_query, 400, "GET /prediction/day missing query")
 
     valid = ctx.session.get(
@@ -802,10 +847,17 @@ def test_prediction_day_get(ctx: TestContext) -> None:
 
     for prediction in completed + upcoming:
         if not isinstance(prediction, dict):
-            raise TestFailure("GET /prediction/day valid query: prediction row is not an object")
+            raise TestFailure(
+                "GET /prediction/day valid query: prediction row is not an object"
+            )
         match = prediction.get("match")
-        if not isinstance(match, dict) or match.get("match_day") != ctx.created_match_day:
-            raise TestFailure("GET /prediction/day valid query: expected response filtered by match day")
+        if (
+            not isinstance(match, dict)
+            or match.get("match_day") != ctx.created_match_day
+        ):
+            raise TestFailure(
+                "GET /prediction/day valid query: expected response filtered by match day"
+            )
 
 
 def test_prediction_config_get(ctx: TestContext) -> None:
@@ -925,7 +977,9 @@ def test_match_day_current_next(ctx: TestContext) -> None:
     if body.get("selected_match_day") is not None and not isinstance(
         body.get("selected_match_day"), int
     ):
-        raise TestFailure("GET /match/day/current-next: selected_match_day must be int or null")
+        raise TestFailure(
+            "GET /match/day/current-next: selected_match_day must be int or null"
+        )
 
 
 def test_points_get(ctx: TestContext) -> None:
@@ -1026,9 +1080,7 @@ def test_admin_teams_get(ctx: TestContext) -> None:
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
     expect_status(unauthorized, 401, "GET /admin/teams no auth")
 
-    valid = ctx.session.get(
-        url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds
-    )
+    valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
     expect_status(valid, 200, "GET /admin/teams valid auth")
 
     try:
@@ -1130,7 +1182,12 @@ def test_admin_teams_update(ctx: TestContext) -> None:
 
     missing_id = ctx.session.put(
         url,
-        json={"team_id": "", "team_name": updated_name, "atk_strength": 2.0, "def_strength": 1.2},
+        json={
+            "team_id": "",
+            "team_name": updated_name,
+            "atk_strength": 2.0,
+            "def_strength": 1.2,
+        },
         headers=auth_headers(ctx),
         timeout=ctx.timeout_seconds,
     )
