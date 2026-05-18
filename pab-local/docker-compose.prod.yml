@@ -43,6 +43,29 @@ services:
     networks:
       - pab-net
 
+  predict-api:
+    build:
+      context: ../predict
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      SQL_USERNAME: ${SQL_USERNAME}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_HOST: ${SQL_HOST}
+      SQL_PORT: ${SQL_PORT}
+      SQL_DB_NAME: ${SQL_DB_NAME}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - pab-net
+
   points-are-bad:
     build:
       context: ../points-are-bad
@@ -53,6 +76,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      predict-api:
         condition: service_healthy
     restart: unless-stopped
     environment:
@@ -78,6 +103,7 @@ services:
       RABBITMQ_URL: ${RABBITMQ_URL}
       REDIS_EXP_TIME: ${REDIS_EXP_TIME}
       WEB_HOST_NAME: ${WEB_HOST_NAME}
+      PREDICT_API_URL: "http://predict-api:9000"
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${API_PORT}/healthz"]
       interval: 10s

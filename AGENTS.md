@@ -5,6 +5,7 @@
 This repository contains multiple services and environments for Points Are Bad:
 - `frontend/`: Next.js frontend application.
 - `points-are-bad/`: Go API service.
+- `predict/`: Python prediction service (Litestar + asyncpg + numpy).
 - `pab-local/`: Local self-hosted deployment environment (Nix + Docker Compose + Cloudflare Tunnel).
 
 There is also an external service dependency when running the docker compose stack:
@@ -36,4 +37,5 @@ How to check publish dates by ecosystem:
 For implementation details, commands, conventions, and architecture, read:
 - `frontend/AGENTS.md`
 - `points-are-bad/AGENTS.md`
+- `predict/AGENTS.md`
 - `pab-local/AGENTS.md`
