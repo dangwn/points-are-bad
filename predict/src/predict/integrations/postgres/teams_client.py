@@ -1,4 +1,3 @@
-import asyncio
 import hashlib
 from collections.abc import Sequence
 from logging import getLogger
@@ -7,7 +6,6 @@ import msgspec
 
 from predict.integrations.postgres.client import AsyncPostgresClient
 from predict.schema import TeamStats
-from predict.services.prediction import PredictionService
 
 NEW_TEAMS_REASON: str = "New teams found in DB."
 
@@ -53,8 +51,8 @@ class TeamsClient(AsyncPostgresClient):
         self._teams_cache = teams
         return teams
 
-    async def should_update_teams(self) -> bool:
-        teams = await self.get_teams()
+    def should_update_teams_from_rows(self, teams: list[TeamStats]) -> bool:
+        self._teams_cache = teams
         teams_checksum = compute_teams_checksum(teams)
 
         if self._current_checksum == teams_checksum:
@@ -62,15 +60,3 @@ class TeamsClient(AsyncPostgresClient):
 
         self._current_checksum = teams_checksum
         return True
-
-    async def update_predictor_task(self, predictor: PredictionService) -> None:
-        while True:
-            try:
-                if await self.should_update_teams():
-                    await predictor.update(self.teams, NEW_TEAMS_REASON)
-
-                await asyncio.sleep(1800)
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                log.exception("Failed to run update predictor task loop.")
