@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from logging import getLogger
 from typing import Any, TypeVar
 
 import msgspec
+from croniter import croniter
 
 from predict.integrations.postgres.client import AsyncPostgresClient
 from predict.integrations.rabbitmq import RabbitMQProducer
@@ -23,8 +25,9 @@ class _TaskDefinition:
     query: str
     return_type: type
     callback: Callable[[list[Any]], Awaitable[None]]
-    cadence_seconds: int
     name: str
+    cadence_seconds: int | None = None
+    cron: str | None = None
 
 
 @dataclass
@@ -39,12 +42,19 @@ class PollingService:
         query: str,
         return_type: type[T],
         callback: Callable[[list[T]], Awaitable[None]],
-        cadence_seconds: int,
         *,
+        cadence_seconds: int | None = None,
+        cron: str | None = None,
         name: str | None = None,
     ) -> None:
-        if cadence_seconds <= 0:
+        if cadence_seconds is None and cron is None:
+            raise ValueError("Either cadence_seconds or cron must be provided")
+        if cadence_seconds is not None and cron is not None:
+            raise ValueError("Cannot provide both cadence_seconds and cron")
+        if cadence_seconds is not None and cadence_seconds <= 0:
             raise ValueError("cadence_seconds must be positive")
+        if cron is not None and not croniter.is_valid(cron):
+            raise ValueError(f"Invalid cron expression: {cron}")
 
         task_name = name or f"poll-task-{len(self._registry)}"
         self._registry.append(
@@ -53,6 +63,7 @@ class PollingService:
                 return_type=return_type,
                 callback=callback,
                 cadence_seconds=cadence_seconds,
+                cron=cron,
                 name=task_name,
             )
         )
@@ -79,12 +90,10 @@ class PollingService:
         log.info("Polling service stopped")
 
     async def _run_loop(self, defn: _TaskDefinition) -> None:
-        log.info(
-            "Starting polling loop: name=%s cadence=%ds",
-            defn.name,
-            defn.cadence_seconds,
-        )
+        log.info("Starting polling loop: name=%s", defn.name)
         while True:
+            sleep_seconds = self._compute_sleep(defn)
+            await asyncio.sleep(sleep_seconds)
             try:
                 rows = await self.postgres_client.fetch_many(
                     defn.query,
@@ -95,4 +104,12 @@ class PollingService:
                 raise
             except Exception:
                 log.exception("Error in polling task %s", defn.name)
-            await asyncio.sleep(defn.cadence_seconds)
+
+    @staticmethod
+    def _compute_sleep(defn: _TaskDefinition) -> float:
+        if defn.cadence_seconds is not None:
+            return float(defn.cadence_seconds)
+        assert defn.cron is not None
+        now = datetime.now(tz=UTC)
+        next_run = croniter(defn.cron, now).get_next(datetime)
+        return max(0.0, (next_run - now).total_seconds())

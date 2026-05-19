@@ -10,13 +10,13 @@ requires-python = ">=3.13"
 dependencies = [
     "aio-pika>=9.6.2",
     "asyncpg>=0.31.0",
+    "croniter>=6.0.0",
     "litestar==2.21.1",
     "lru-dict>=1.4.1",
     "msgspec>=0.21.1",
     "msgspec-ext>=0.5.1",
     "numpy>=2.4.4",
     "pandas>=3.0.3",
-    "pydantic-settings==2.13.1",
     "uvicorn==0.44.0",
 ]
 

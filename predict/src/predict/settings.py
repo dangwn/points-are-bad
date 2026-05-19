@@ -14,6 +14,11 @@ class _PredictSettings(BaseSettings):
     DB_POLL_INTERVAL_SECONDS: PositiveInt = 300
 
     RABBITMQ_URL: str = "amqp://guest:guest@localhost:5672/"
+    RABBITMQ_EXCHANGE: str = "whatsapp-io"
+    RABBITMQ_OUTGOING_ROUTING_KEY: str = "outgoing-messages"
+
+    NOTIFICATION_PHONE_NUMBER: str = ""
+    MATCH_NOTIFICATION_CRON: str = "0 12 * * *"
 
     CORS_ALLOWED_ORIGINS: frozenset[str] = frozenset({"http://localhost:8000"})
 

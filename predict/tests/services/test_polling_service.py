@@ -1,5 +1,6 @@
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from predict.services.polling import PollingService
@@ -43,6 +44,48 @@ def test_add_task_rejects_non_positive_cadence(service: PollingService) -> None:
         )
 
 
+def test_add_task_rejects_no_schedule(service: PollingService) -> None:
+    with pytest.raises(ValueError, match="Either"):
+        service.add_task(
+            query="SELECT 1",
+            return_type=MagicMock,
+            callback=AsyncMock(),
+        )
+
+
+def test_add_task_rejects_both_schedules(service: PollingService) -> None:
+    with pytest.raises(ValueError, match="Cannot provide both"):
+        service.add_task(
+            query="SELECT 1",
+            return_type=MagicMock,
+            callback=AsyncMock(),
+            cadence_seconds=60,
+            cron="* * * * *",
+        )
+
+
+def test_add_task_rejects_invalid_cron(service: PollingService) -> None:
+    with pytest.raises(ValueError, match="Invalid cron"):
+        service.add_task(
+            query="SELECT 1",
+            return_type=MagicMock,
+            callback=AsyncMock(),
+            cron="not a cron",
+        )
+
+
+def test_add_task_accepts_valid_cron(service: PollingService) -> None:
+    service.add_task(
+        query="SELECT 1",
+        return_type=MagicMock,
+        callback=AsyncMock(),
+        cron="0 12 * * *",
+        name="daily-noon",
+    )
+    assert len(service._registry) == 1
+    assert service._registry[0].cron == "0 12 * * *"
+
+
 @pytest.mark.anyio
 async def test_polling_loop_fetches_and_calls_async_callback(
     service: PollingService, postgres_client: MagicMock
@@ -58,6 +101,9 @@ async def test_polling_loop_fetches_and_calls_async_callback(
         cadence_seconds=1,
         name="test-task",
     )
+    # Override cadence to 0 so the sleep-first loop executes immediately
+    service._registry[-1].cadence_seconds = 0
+
     await service.start()
     await asyncio.sleep(0.05)
     await service.stop()
@@ -88,7 +134,6 @@ async def test_polling_loop_continues_after_callback_exception(
         cadence_seconds=1,
         name="flaky-task",
     )
-    # Use a very short cadence so the test doesn't take long
     service._registry[-1].cadence_seconds = 0
 
     await service.start()
@@ -141,6 +186,8 @@ async def test_multiple_registered_tasks_start_independently(
         cadence_seconds=1,
         name="task-b",
     )
+    service._registry[0].cadence_seconds = 0
+    service._registry[1].cadence_seconds = 0
 
     await service.start()
     await asyncio.sleep(0.05)
@@ -148,3 +195,24 @@ async def test_multiple_registered_tasks_start_independently(
 
     callback_a.assert_awaited()
     callback_b.assert_awaited()
+
+
+def test_cron_task_computes_correct_sleep_duration(
+    service: PollingService,
+) -> None:
+    from predict.services.polling import PollingService, _TaskDefinition
+
+    defn = _TaskDefinition(
+        query="SELECT 1",
+        return_type=MagicMock,
+        callback=AsyncMock(),
+        name="cron-test",
+        cron="* * * * *",
+    )
+
+    now = datetime.now(tz=UTC)
+    next_minute = (now + timedelta(minutes=1)).replace(second=0, microsecond=0)
+    expected_max = (next_minute - now).total_seconds()
+
+    sleep_seconds = PollingService._compute_sleep(defn)
+    assert 0 < sleep_seconds <= expected_max + 1
