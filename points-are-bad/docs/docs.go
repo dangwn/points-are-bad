@@ -438,6 +438,56 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/users/acceptance": {
+            "put": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Update new user acceptance",
+                "parameters": [
+                    {
+                        "description": "Accept new users config",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/schema.AcceptNewUsersConfig"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/schema.PredictionCutoffConfig"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/password": {
             "put": {
                 "security": [
@@ -1691,6 +1741,14 @@ const docTemplate = `{
                 }
             }
         },
+        "schema.AcceptNewUsersConfig": {
+            "type": "object",
+            "properties": {
+                "accept_new_users": {
+                    "type": "boolean"
+                }
+            }
+        },
         "schema.AdminCreateUser": {
             "type": "object",
             "properties": {
@@ -1903,6 +1961,9 @@ const docTemplate = `{
         "schema.PredictionCutoffConfig": {
             "type": "object",
             "properties": {
+                "accept_new_users": {
+                    "type": "boolean"
+                },
                 "prediction_cutoff_hours_before": {
                     "type": "integer"
                 }

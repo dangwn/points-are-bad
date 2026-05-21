@@ -94,3 +94,11 @@ func (r *LocalRedis) Del(keys ...string) error {
 	r.mu.Unlock()
 	return nil
 }
+
+// FlushAll removes all keys from the local store.
+func (r *LocalRedis) FlushAll() error {
+	r.mu.Lock()
+	r.store = map[string]redisStoreValue{}
+	r.mu.Unlock()
+	return nil
+}

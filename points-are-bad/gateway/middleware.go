@@ -23,3 +23,37 @@ func CorsMiddleware() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func AttachSessionUserMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		token := extractToken(c)
+		if token != "" {
+			user, err := decodeAccessToken(token)
+			if err == nil {
+				SetSessionUser(c, user)
+			}
+		}
+		c.Next()
+	}
+}
+
+func RequireAuthenticatedUserMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if _, ok := GetSessionUser(c); !ok {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		c.Next()
+	}
+}
+
+func RequireAdminUserMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, ok := GetSessionUser(c)
+		if !ok || !user.IsAdmin {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		c.Next()
+	}
+}

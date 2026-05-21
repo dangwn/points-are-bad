@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from 'react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from 'react-query';
 
 import Error from '../shared/Error';
-import { createAdminUser, getAdminUsers, updateAdminUserPassword } from '@/lib/adminRequests';
+import {
+  createAdminUser,
+  getAdminUsers,
+  getPredictionConfig,
+  updateAdminUserPassword,
+  updateNewUserAcceptance,
+} from '@/lib/adminRequests';
+import { QUERY_OPTIONS } from '@/lib/constants';
 import { isCanonicalPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
+import type { PredictionCutoffConfig } from '@/types/config';
 import type { AdminCreateUserPayload, AdminUser } from '@/types/user';
 import styles from '@/styles/admin/UserAdmin.module.css';
 
@@ -27,7 +35,21 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     password: '',
     is_admin: false,
   });
+  const [acceptNewUsers, setAcceptNewUsers] = useState<boolean>(false);
+  const [acceptNewUsersUpdating, setAcceptNewUsersUpdating] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
+
+  const { data: predictionConfig } = useQuery<PredictionCutoffConfig>(
+    'predictionConfig',
+    getPredictionConfig,
+    QUERY_OPTIONS
+  );
+
+  useEffect(() => {
+    if (predictionConfig?.accept_new_users !== undefined) {
+      setAcceptNewUsers(predictionConfig.accept_new_users);
+    }
+  }, [predictionConfig]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -121,6 +143,23 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
+  const handleToggleNewUserAcceptance = async () => {
+    setAcceptNewUsersUpdating(true);
+    try {
+      const updatedConfig = await updateNewUserAcceptance(!acceptNewUsers);
+      setAcceptNewUsers(updatedConfig.accept_new_users);
+      showToast(
+        updatedConfig.accept_new_users
+          ? 'New user signups are now enabled.'
+          : 'New user signups are now disabled.'
+      );
+    } catch (e: any) {
+      showToast(e?.message || 'Could not update signup acceptance.');
+    } finally {
+      setAcceptNewUsersUpdating(false);
+    }
+  };
+
   const openPasswordModal = (phoneNumber: string) => {
     setPasswordError('');
     setSelectedUserPhoneNumber(phoneNumber);
@@ -171,6 +210,18 @@ const UserAdmin: React.FC<UserAdminProps> = ({}) => {
 
   return (
     <div className={styles.container}>
+      <div className={styles.signupToggleCard}>
+        <span className={styles.signupToggleLabel}>New user signups</span>
+        <span className={styles.signupToggleValue}>{acceptNewUsers ? 'Enabled' : 'Disabled'}</span>
+        <button
+          className={styles.signupToggleButton}
+          onClick={handleToggleNewUserAcceptance}
+          disabled={acceptNewUsersUpdating}
+        >
+          {acceptNewUsers ? 'Disable' : 'Enable'}
+        </button>
+      </div>
+
       <div className={styles.actionsRow}>
         <input
           className={styles.searchInput}

@@ -1,4 +1,4 @@
-package auth
+package gateway
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
+	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
 )
 
@@ -14,7 +15,6 @@ var keyFuncMap = map[string]jwt.Keyfunc{
 	"refresh": func(*jwt.Token) (interface{}, error) { return config.RefreshTokenSecret, nil },
 }
 
-// CreateAccessToken returns a signed JWT access token for the given user.
 func CreateAccessToken(user *schema.User) (string, error) {
 	return jwtEncode(jwt.MapClaims{
 		"sub":      user.Id,
@@ -25,7 +25,6 @@ func CreateAccessToken(user *schema.User) (string, error) {
 	}, config.AccessTokenSecret)
 }
 
-// CreateRefreshToken returns a signed JWT refresh token for the given user ID.
 func CreateRefreshToken(userID string) (string, error) {
 	return jwtEncode(jwt.MapClaims{
 		"sub": userID,
@@ -34,7 +33,6 @@ func CreateRefreshToken(userID string) (string, error) {
 	}, config.RefreshTokenSecret)
 }
 
-// JwtDecode parses a JWT token string and returns the subject claim.
 func JwtDecode(tokenString, tokenType string) (string, error) {
 	token, err := jwt.Parse(tokenString, keyFuncMap[tokenType])
 	if err != nil {
@@ -60,4 +58,12 @@ func JwtDecode(tokenString, tokenType string) (string, error) {
 func jwtEncode(claims jwt.MapClaims, secretKey []byte) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(secretKey)
+}
+
+func DeleteRefreshToken(c *gin.Context) {
+	c.SetCookie(config.RefreshTokenName, "", -1, "", config.TopLevelDomain, false, false)
+}
+
+func SetRefreshTokenCookie(c *gin.Context, token string) {
+	c.SetCookie(config.RefreshTokenName, token, config.RefreshTokenMaxAge, "", config.TopLevelDomain, false, false)
 }

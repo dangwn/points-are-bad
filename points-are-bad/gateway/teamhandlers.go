@@ -23,10 +23,6 @@ import (
 // @Failure 500 {string} string
 // @Router /admin/teams [get]
 func getTeamsHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	teams, err := p.Driver.GetAllTeams(c.Request.Context())
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
@@ -50,10 +46,6 @@ func getTeamsHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [post]
 func createTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var body schema.NewTeam
 	if err := c.BindJSON(&body); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -89,10 +81,6 @@ func createTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [put]
 func updateTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var body schema.Team
 	if err := c.BindJSON(&body); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -125,10 +113,6 @@ func updateTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams [delete]
 func deleteTeamHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var query schema.TeamIdOnly
 	if err := c.BindQuery(&query); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
@@ -163,10 +147,6 @@ func deleteTeamHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 500 {string} string
 // @Router /admin/teams/upload [post]
 func uploadTeamsHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	file, err := c.FormFile("file")
 	if err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)

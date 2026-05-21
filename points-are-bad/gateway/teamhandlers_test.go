@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/dangwn/points-are-bad/points-are-bad/config"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
+	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform/services/redis"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/logging"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt"
@@ -32,52 +34,12 @@ func makeTestToken(isAdmin bool) string {
 }
 
 func newTestPlatform() *platform.PABApi {
-	// We build a minimal PABApi with only a logger so handlers that don't
-	// hit the DB can be exercised for auth/validation checks.
-	return &platform.PABApi{
+	p := &platform.PABApi{
 		Logger: logging.NewLogger(),
+		Redis:  redis.NewLocalClient(),
 	}
-}
-
-func TestGetTeamsHandler_Unauthorized(t *testing.T) {
-	tests := []struct {
-		name  string
-		token string
-	}{
-		{"no token", ""},
-		{"non-admin token", makeTestToken(false)},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Request, _ = http.NewRequest("GET", "/admin/teams", nil)
-			if tc.token != "" {
-				c.Request.Header.Set("Authorization", tc.token)
-			}
-
-			p := newTestPlatform()
-			getTeamsHandler(p, c)
-
-			if w.Code != http.StatusUnauthorized {
-				t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
-			}
-		})
-	}
-}
-
-func TestCreateTeamHandler_Unauthorized(t *testing.T) {
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request, _ = http.NewRequest("POST", "/admin/teams", nil)
-
-	p := newTestPlatform()
-	createTeamHandler(p, c)
-
-	if w.Code != http.StatusUnauthorized {
-		t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
-	}
+	p.InitGlobalState()
+	return p
 }
 
 func TestCreateTeamHandler_EmptyTeamName(t *testing.T) {
@@ -91,26 +53,13 @@ func TestCreateTeamHandler_EmptyTeamName(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("POST", "/admin/teams", bytes.NewReader(body))
 	c.Request.Header.Set("Content-Type", "application/json")
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	createTeamHandler(p, c)
 
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
-	}
-}
-
-func TestUpdateTeamHandler_Unauthorized(t *testing.T) {
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request, _ = http.NewRequest("PUT", "/admin/teams", nil)
-
-	p := newTestPlatform()
-	updateTeamHandler(p, c)
-
-	if w.Code != http.StatusUnauthorized {
-		t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
 	}
 }
 
@@ -130,7 +79,7 @@ func TestUpdateTeamHandler_MissingFields(t *testing.T) {
 			c, _ := gin.CreateTestContext(w)
 			c.Request, _ = http.NewRequest("PUT", "/admin/teams", bytes.NewReader(body))
 			c.Request.Header.Set("Content-Type", "application/json")
-			c.Request.Header.Set("Authorization", makeTestToken(true))
+			SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 			p := newTestPlatform()
 			updateTeamHandler(p, c)
@@ -142,58 +91,17 @@ func TestUpdateTeamHandler_MissingFields(t *testing.T) {
 	}
 }
 
-func TestDeleteTeamHandler_Unauthorized(t *testing.T) {
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request, _ = http.NewRequest("DELETE", "/admin/teams", nil)
-
-	p := newTestPlatform()
-	deleteTeamHandler(p, c)
-
-	if w.Code != http.StatusUnauthorized {
-		t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
-	}
-}
-
 func TestDeleteTeamHandler_MissingTeamID(t *testing.T) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("DELETE", "/admin/teams", nil)
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	deleteTeamHandler(p, c)
 
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
-	}
-}
-
-func TestUploadTeamsHandler_Unauthorized(t *testing.T) {
-	tests := []struct {
-		name  string
-		token string
-	}{
-		{"no token", ""},
-		{"non-admin token", makeTestToken(false)},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", nil)
-			if tc.token != "" {
-				c.Request.Header.Set("Authorization", tc.token)
-			}
-
-			p := newTestPlatform()
-			uploadTeamsHandler(p, c)
-
-			if w.Code != http.StatusUnauthorized {
-				t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, w.Code)
-			}
-		})
 	}
 }
 
@@ -206,7 +114,7 @@ func TestUploadTeamsHandler_NoFile(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
 	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	uploadTeamsHandler(p, c)
@@ -229,7 +137,7 @@ func TestUploadTeamsHandler_InvalidCSVHeader(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
 	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	uploadTeamsHandler(p, c)
@@ -252,7 +160,7 @@ func TestUploadTeamsHandler_EmptyCSV(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
 	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	uploadTeamsHandler(p, c)
@@ -275,12 +183,11 @@ func TestUploadTeamsHandler_InvalidRows(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request, _ = http.NewRequest("POST", "/admin/teams/upload", body)
 	c.Request.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request.Header.Set("Authorization", makeTestToken(true))
+	SetSessionUser(c, &schema.SessionUser{Id: "test-user-id", Username: "testuser", IsAdmin: true})
 
 	p := newTestPlatform()
 	uploadTeamsHandler(p, c)
 
-	// All rows invalid -> 400
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, w.Code)
 	}
