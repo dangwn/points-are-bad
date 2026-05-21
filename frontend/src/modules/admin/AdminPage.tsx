@@ -4,6 +4,7 @@ import { useQuery } from 'react-query';
 
 import withUser from '../auth/withUser';
 import MatchAdmin from './MatchAdmin';
+import PredictAdmin from './PredictAdmin';
 import TeamAdmin from './TeamAdmin';
 import UserAdmin from './UserAdmin';
 import Error from '../shared/Error';
@@ -65,6 +66,12 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
           Teams
         </button>
         <button
+          className={`${styles.tab} ${adminState === 'predict' ? styles.tabActive : ''}`}
+          onClick={() => setAdminState('predict')}
+        >
+          Predict
+        </button>
+        <button
           className={styles.tab}
           onClick={async () => {
             try {
@@ -80,6 +87,7 @@ const AdminPage: React.FC<AdminPageProps> = ({}) => {
         </button>
       </div>
       {adminState === 'match' && <MatchAdmin />}
+      {adminState === 'predict' && <PredictAdmin />}
       {adminState === 'team' && <TeamAdmin />}
       {adminState === 'user' && <UserAdmin />}
       {showPointsUpdated && <div className={styles.toast}>Points have been recalculated.</div>}

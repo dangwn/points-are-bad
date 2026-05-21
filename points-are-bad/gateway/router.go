@@ -4,53 +4,54 @@ import (
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 )
 
-// BuildRouters returns routers split by authentication level.
-func BuildRouters() []*platform.PABRouter {
-	public := platform.NewRouter("")
-	authenticated := platform.NewRouter("", RequireAuthenticatedUserMiddleware())
-	admin := platform.NewRouter("", RequireAdminUserMiddleware())
+// BuildRouter creates the main API router with all endpoint handlers registered.
+func BuildRouter() *platform.PABRouter {
+	router := platform.NewRouter("")
 
-	// Public routes
-	public.AddHandler("POST", "/auth/login", loginHandler)
-	public.AddHandler("DELETE", "/auth/logout", logoutHandler)
-	public.AddHandler("POST", "/auth/refresh", refreshTokensHandler)
-	public.AddHandler("POST", "/auth/verify", sendVerificationMessageHandler)
-	public.AddHandler("GET", "/auth/verify/check", checkVerificationTokenHandler)
-	public.AddHandler("POST", "/auth/create", createUserHandler)
-	public.AddHandler("GET", "/match", getMatchesHandler)
-	public.AddHandler("GET", "/match/day/all", getAllMatchDaysHandler)
-	public.AddHandler("GET", "/match/day", getMatchesByMatchDayHandler)
-	public.AddHandler("GET", "/match/day/current-next", getCurrentNextMatchDayHandler)
-	public.AddHandler("GET", "/points/leaderboard", getLeaderboardHandler)
-	public.AddHandler("GET", "/prediction/config", getPredictionConfigHandler)
+	router.AddHandler("POST", "/auth/create", createUserHandler)
+	router.AddHandler("DELETE", "/auth/delete", deleteUserHandler)
+	router.AddHandler("POST", "/auth/login", loginHandler)
+	router.AddHandler("DELETE", "/auth/logout", logoutHandler)
+	router.AddHandler("POST", "/auth/refresh", refreshTokensHandler)
+	router.AddHandler("POST", "/auth/verify", sendVerificationMessageHandler)
+	router.AddHandler("GET", "/auth/verify/check", checkVerificationTokenHandler)
+	router.AddHandler("GET", "/auth/display", displayUserHandler)
+	router.AddHandler("PUT", "/auth/update/username", updateUsernameHandler)
+	router.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)
 
-	// Authenticated routes
-	authenticated.AddHandler("DELETE", "/auth/delete", deleteUserHandler)
-	authenticated.AddHandler("GET", "/auth/display", displayUserHandler)
-	authenticated.AddHandler("PUT", "/auth/update/username", updateUsernameHandler)
-	authenticated.AddHandler("PUT", "/auth/update/password", updatePasswordHandler)
-	authenticated.AddHandler("GET", "/points", getPlayerPointsHandler)
-	authenticated.AddHandler("GET", "/prediction", getPlayerPredictionsHandler)
-	authenticated.AddHandler("GET", "/prediction/day", getPlayerPredictionsByMatchDayHandler)
-	authenticated.AddHandler("PUT", "/prediction", updatePlayerPredictionsHandler)
+	router.AddHandler("GET", "/match", getMatchesHandler)
+	router.AddHandler("GET", "/match/day/all", getAllMatchDaysHandler)
+	router.AddHandler("GET", "/match/day", getMatchesByMatchDayHandler)
+	router.AddHandler("GET", "/match/day/current-next", getCurrentNextMatchDayHandler)
+	router.AddHandler("POST", "/match", createMatchHandler)
+	router.AddHandler("PUT", "/match", updateMatchHandler)
+	router.AddHandler("DELETE", "/match", deleteMatchHandler)
+	router.AddHandler("GET", "/match/full", getFullMatchesHandler)
+	router.AddHandler("GET", "/match/full/day", getFullMatchesByMatchDayHandler)
 
-	// Admin routes
-	admin.AddHandler("GET", "/admin/users", getAdminUsersHandler)
-	admin.AddHandler("POST", "/admin/users", createAdminUserHandler)
-	admin.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
-	admin.AddHandler("PUT", "/admin/matches/cutoff", updatePredictionCutoffHandler)
-	admin.AddHandler("PUT", "/admin/users/acceptance", updateNewUserAcceptanceHandler)
-	admin.AddHandler("GET", "/admin/teams", getTeamsHandler)
-	admin.AddHandler("POST", "/admin/teams", createTeamHandler)
-	admin.AddHandler("PUT", "/admin/teams", updateTeamHandler)
-	admin.AddHandler("DELETE", "/admin/teams", deleteTeamHandler)
-	admin.AddHandler("POST", "/admin/teams/upload", uploadTeamsHandler)
-	admin.AddHandler("POST", "/match", createMatchHandler)
-	admin.AddHandler("PUT", "/match", updateMatchHandler)
-	admin.AddHandler("DELETE", "/match", deleteMatchHandler)
-	admin.AddHandler("GET", "/match/full", getFullMatchesHandler)
-	admin.AddHandler("GET", "/match/full/day", getFullMatchesByMatchDayHandler)
-	admin.AddHandler("POST", "/points/calculate", calculatePointsHandler)
+	router.AddHandler("GET", "/points", getPlayerPointsHandler)
+	router.AddHandler("GET", "/points/leaderboard", getLeaderboardHandler)
+	router.AddHandler("POST", "/points/calculate", calculatePointsHandler)
 
-	return []*platform.PABRouter{public, authenticated, admin}
+	router.AddHandler("GET", "/prediction", getPlayerPredictionsHandler)
+	router.AddHandler("GET", "/prediction/day", getPlayerPredictionsByMatchDayHandler)
+	router.AddHandler("GET", "/prediction/config", getPredictionConfigHandler)
+	router.AddHandler("PUT", "/prediction", updatePlayerPredictionsHandler)
+
+	router.AddHandler("GET", "/admin/users", getAdminUsersHandler)
+	router.AddHandler("POST", "/admin/users", createAdminUserHandler)
+	router.AddHandler("PUT", "/admin/users/password", updateAdminUserPasswordHandler)
+	router.AddHandler("PUT", "/admin/matches/cutoff", updatePredictionCutoffHandler)
+
+	router.AddHandler("GET", "/admin/teams", getTeamsHandler)
+	router.AddHandler("POST", "/admin/teams", createTeamHandler)
+	router.AddHandler("PUT", "/admin/teams", updateTeamHandler)
+	router.AddHandler("DELETE", "/admin/teams", deleteTeamHandler)
+	router.AddHandler("POST", "/admin/teams/upload", uploadTeamsHandler)
+
+	router.AddHandler("GET", "/admin/predict/status", getPredictStatusHandler)
+	router.AddHandler("POST", "/admin/predict/refresh", refreshPredictorHandler)
+	router.AddHandler("POST", "/admin/predict", postPredictHandler)
+
+	return router
 }
