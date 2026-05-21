@@ -62,3 +62,4 @@ pip-wheel-metadata/
 .coverage
 .coverage.*
 htmlcov/
+predict/data/teams.csv

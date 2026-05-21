@@ -109,6 +109,26 @@ services:
       RABBITMQ_OUTGOING_QUEUE: "outgoing-messages"
       REDIS_EXP_TIME: "7"
       WEB_HOST_NAME: "http://localhost:3000"
+      PREDICT_API_URL: "http://predict-api:9000"
+
+  predict-api:
+    build:
+      context: ./predict
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9000:9000"
+    environment:
+      PREDICT_POLL_INTERVAL_SECONDS: "300"
+      PREDICT_ALLOWED_ORIGINS: "http://points-are-bad:8000"
+      SQL_USERNAME: test
+      SQL_PASSWORD: password
+      SQL_HOST: postgres
+      SQL_PORT: "5432"
+      SQL_DB_NAME: db
 
   sheep:
     build:

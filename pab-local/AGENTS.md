@@ -7,6 +7,7 @@ It uses a Nix flake for operator commands and Docker Compose for the production 
 
 This directory does not contain application source code:
 - API: `../points-are-bad/`
+- Predict service: `../predict/`
 - Frontend: `../frontend/`
 
 ## What This Directory Runs
@@ -14,6 +15,7 @@ This directory does not contain application source code:
 Production/local-hosted runtime for:
 - `cloudflared` (Cloudflare Tunnel)
 - `points-are-bad` API
+- `predict-api` (Python prediction service)
 - `postgres`
 - `redis`
 
@@ -37,7 +39,7 @@ RabbitMQ is treated as an external dependency. The API connects via `RABBITMQ_UR
 | `pab-init-env` | Generate `.env.production` with random secrets |
 | `pab-deploy` | Run preflight, then build/start stack |
 | `pab-teardown` | Stop stack (preserve volumes) |
-| `pab-logs [service]` | Tail logs (`cloudflared`, `points-are-bad`, `postgres`, `redis`) |
+| `pab-logs [service]` | Tail logs (`cloudflared`, `points-are-bad`, `predict-api`, `postgres`, `redis`) |
 | `pab-status` | Show container status + local health check |
 | `pab-backup` | Run `pg_dump` into `backups/` |
 
@@ -45,7 +47,7 @@ Validation command after flake edits: `nix flake check`
 
 ## Architecture Notes
 
-- Compose builds API from `../points-are-bad/Dockerfile`.
+- Compose builds API from `../points-are-bad/Dockerfile` and predict service from `../predict/Dockerfile`.
 - Traffic is exposed through Cloudflare Tunnel; no inbound ports need opening.
 - `pab-preflight` validates RabbitMQ host/port from `RABBITMQ_URL` is reachable from a temporary Docker container.
 
