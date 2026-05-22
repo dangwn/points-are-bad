@@ -104,8 +104,10 @@
           REDIS_PASSWORD=$(${pkgs.openssl}/bin/openssl rand -hex 16)
 
           cat > "$ENV_FILE" << EOF
-          # Cloudflare Tunnel (get from: Cloudflare Dashboard -> Zero Trust -> Tunnels)
+          # Cloudflare Tunnel + notifications
+          # Tunnel token: Cloudflare Dashboard -> Zero Trust -> Tunnels
           TUNNEL_TOKEN=<paste-your-tunnel-token-here>
+          NOTIFICATION_PHONE_NUMBER=
 
           # API
           API_PORT=8000
@@ -135,13 +137,21 @@
           FRONTEND_DOMAIN=https://www.pointsarebad.com
           TOP_LEVEL_DOMAIN=.pointsarebad.com
           WEB_HOST_NAME=https://pointsarebad.com
+          CORS_ALLOWED_ORIGINS=https://www.pointsarebad.com
 
           # Points
           NULL_PREDICTION_PENALTY=10
           PREDICTION_CUTOFF_HOURS_BEFORE=4
 
-          # RabbitMQ transport to Sheep
+          # Predict service runtime
+          DB_POLL_INTERVAL_SECONDS=300
+          MATCH_NOTIFICATION_CRON="0 12 * * *"
+
+          # RabbitMQ transport
           RABBITMQ_URL=amqp://guest:guest@host.docker.internal:5672/
+          RABBITMQ_EXCHANGE=whatsapp-io
+          RABBITMQ_OUTGOING_QUEUE=outgoing-messages
+          RABBITMQ_OUTGOING_ROUTING_KEY=outgoing-messages
           EOF
 
           # Strip leading whitespace from heredoc indentation
@@ -151,9 +161,10 @@
           echo ""
           echo "Next steps:"
           echo "  1. Set TUNNEL_TOKEN (from Cloudflare Zero Trust -> Tunnels)"
-          echo "  2. Confirm RabbitMQ settings for Sheep integration"
-          echo "  3. Update FRONTEND_DOMAIN / TOP_LEVEL_DOMAIN if your domain differs"
-          echo "  4. Run 'pab-deploy' to start the stack"
+          echo "  2. Set NOTIFICATION_PHONE_NUMBER to enable match notifications"
+          echo "  3. Confirm RabbitMQ settings for Sheep integration"
+          echo "  4. Update FRONTEND_DOMAIN / TOP_LEVEL_DOMAIN if your domain differs"
+          echo "  5. Run 'pab-deploy' to start the stack"
         '';
 
         pab-deploy = pkgs.writeShellScriptBin "pab-deploy" ''
