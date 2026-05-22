@@ -986,7 +986,7 @@ def test_points_get(ctx: TestContext) -> None:
     url = f"{ctx.base_url}/points"
 
     unauthorized = requests.get(url, timeout=ctx.timeout_seconds)
-    expect_status(unauthorized, 403, "GET /points no auth")
+    expect_status(unauthorized, 401, "GET /points no auth")
 
     valid = ctx.session.get(url, headers=auth_headers(ctx), timeout=ctx.timeout_seconds)
     expect_status(valid, 200, "GET /points valid auth")

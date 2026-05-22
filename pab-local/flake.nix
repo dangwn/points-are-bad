@@ -137,7 +137,7 @@
           FRONTEND_DOMAIN=https://www.pointsarebad.com
           TOP_LEVEL_DOMAIN=.pointsarebad.com
           WEB_HOST_NAME=https://pointsarebad.com
-          CORS_ALLOWED_ORIGINS=https://www.pointsarebad.com
+          CORS_ALLOWED_ORIGINS=["https://www.pointsarebad.com"]
 
           # Points
           NULL_PREDICTION_PENALTY=10

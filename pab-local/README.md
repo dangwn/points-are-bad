@@ -347,6 +347,7 @@ pab-logs points-are-bad       # Check API logs
 ### CORS errors in browser
 
 - `FRONTEND_DOMAIN` in `.env.production` must exactly match the browser's `Origin` header (including `https://`, no trailing slash)
+- `CORS_ALLOWED_ORIGINS` must be a JSON array string for the predict service, e.g. `["https://www.pointsarebad.com"]`
 - Cloudflare's "Browser Integrity Check" can interfere — disable if needed (Security → Settings)
 
 ### Cookies not being set

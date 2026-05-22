@@ -77,7 +77,7 @@ async def app_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
         message = OutgoingMessage(
             text=text,
             created_at=int(datetime.now(tz=UTC).timestamp() * 1000),
-            number=settings.NOTIFICATION_PHONE_NUMBER,
+            chat=settings.NOTIFICATION_PHONE_NUMBER,
         )
         await rabbitmq_producer.publish(
             exchange_name=settings.RABBITMQ_EXCHANGE,

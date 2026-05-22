@@ -18,10 +18,6 @@ import (
 // @Failure 502 {string} string
 // @Router /admin/predict/status [get]
 func getPredictStatusHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	url := config.PredictAPIURL + "/predict/status"
 	resp := p.Client.Get(url, nil)
 	if resp.RequestError != nil {
@@ -49,10 +45,6 @@ func getPredictStatusHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 502 {string} string
 // @Router /admin/predict/refresh [post]
 func refreshPredictorHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	url := config.PredictAPIURL + "/predict/refresh"
 	resp := p.Client.Post(url, struct{}{}, nil)
 	if resp.RequestError != nil {
@@ -82,10 +74,6 @@ func refreshPredictorHandler(p *platform.PABApi, c *gin.Context) {
 // @Failure 502 {string} string
 // @Router /admin/predict [post]
 func postPredictHandler(p *platform.PABApi, c *gin.Context) {
-	if !requireCurrentUserAdmin(c) {
-		return
-	}
-
 	var payload map[string]interface{}
 	if err := c.BindJSON(&payload); err != nil {
 		c.AbortWithStatus(http.StatusBadRequest)
