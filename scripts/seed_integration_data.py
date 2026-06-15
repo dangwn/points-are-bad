@@ -74,7 +74,13 @@ def create_matches(
     session: Session, cfg: SeedConfig, auth_headers: dict[str, str]
 ) -> int:
     created = 0
-    start_time = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
+    now_utc = datetime.now(timezone.utc)
+    imminent_kickoff = (now_utc + timedelta(hours=1)).replace(
+        minute=0,
+        second=0,
+        microsecond=0,
+    )
+    start_time = (now_utc + timedelta(days=1)).replace(
         minute=0,
         second=0,
         microsecond=0,
@@ -82,9 +88,12 @@ def create_matches(
 
     for match_day in range(1, 5):
         for match_index in range(1, 6):
-            kickoff = start_time + timedelta(
-                days=match_day - 1, hours=(match_index - 1) * 2
-            )
+            if match_day == 1 and match_index == 1:
+                kickoff = imminent_kickoff
+            else:
+                kickoff = start_time + timedelta(
+                    days=match_day - 1, hours=(match_index - 1) * 2
+                )
             payload = {
                 "match_datetime_utc": kickoff.isoformat().replace("+00:00", "Z"),
                 "home": f"Team-{match_day}-{match_index}-A",
