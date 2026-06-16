@@ -12,6 +12,7 @@ import type {
 import type { PredictionCutoffConfig } from '../types/config';
 import type { LeaderboardPoints } from '../types/points';
 import type {
+  MatchPredictionMatrix,
   NewPrediction,
   UserPrediction,
   UserPredictionsByMatchDay,
@@ -222,6 +223,26 @@ export const getPredictionsByMatchDay = async (
   if (!response.ok) {
     throw new Error('Error fetching predictions by match day');
   }
+  return response.json();
+};
+
+export const getPredictionMatrix = async (matchId: string): Promise<MatchPredictionMatrix> => {
+  const accessToken: string = getAccessToken();
+  const queryParamsString: string = new URLSearchParams({
+    match_id: matchId,
+  }).toString();
+
+  const response = await fetch(`${API_HOST}/prediction/matrix?${queryParamsString}`, {
+    headers: {
+      Authorization: `${accessToken}`,
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Error fetching prediction matrix');
+  }
+
   return response.json();
 };
 

@@ -4,6 +4,7 @@ export type UserPrediction = {
   away_goals: number | null;
   penalties: boolean | null;
   match: {
+    match_id: string;
     match_datetime_utc: string;
     match_day: number;
     home: string;
@@ -29,4 +30,20 @@ export type NewPrediction = {
 export type UserPredictionsByMatchDay = {
   completed_predictions: UserPrediction[];
   upcoming_predictions: UserPrediction[];
+};
+
+export type PredictionMatrixCell = {
+  home_goals: number;
+  away_goals: number;
+  prediction_count: number;
+  prediction_percentage: number;
+};
+
+export type MatchPredictionMatrix = {
+  match_id: string;
+  match_datetime_utc: string;
+  home: string;
+  away: string;
+  total_predictions: number;
+  matrix: PredictionMatrixCell[];
 };

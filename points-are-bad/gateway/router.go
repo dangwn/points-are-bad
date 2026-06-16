@@ -39,6 +39,7 @@ func BuildRouters() []*platform.PABRouter {
 
 	authRouter.AddHandler("GET", "/prediction", getPlayerPredictionsHandler)
 	authRouter.AddHandler("GET", "/prediction/day", getPlayerPredictionsByMatchDayHandler)
+	authRouter.AddHandler("GET", "/prediction/matrix", getPredictionMatrixHandler)
 	publicRouter.AddHandler("GET", "/prediction/config", getPredictionConfigHandler)
 	authRouter.AddHandler("PUT", "/prediction", updatePlayerPredictionsHandler)
 

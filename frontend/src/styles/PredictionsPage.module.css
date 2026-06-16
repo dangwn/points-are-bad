@@ -316,6 +316,25 @@
   align-items: center;
 }
 
+.resultCardButton {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultCardButton:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.resultCardButton:hover .resultCard {
+  background: var(--surface-focus-color);
+}
+
 .resultMatch {
   flex: 1;
   display: flex;
@@ -380,4 +399,345 @@
 
 .resultPtsPositive {
   color: var(--primary-color);
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
+}
+
+.predictionMatrixModal {
+  width: min(560px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.matrixModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.matrixModalTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.matrixCloseButton {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-focus-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.matrixKickoffText {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted-text-color);
+}
+
+.matrixMetaText {
+  margin: 10px 0;
+  font-size: 12px;
+  color: var(--muted-text-color);
+}
+
+.matrixStateText {
+  margin: 16px 0;
+  font-size: 13px;
+  color: var(--muted-text-color);
+}
+
+.matrixModeSwitch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-focus-color);
+  gap: 4px;
+  margin: 0 0 10px;
+}
+
+.matrixModeButton {
+  border: none;
+  background: transparent;
+  color: var(--muted-text-color);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.matrixModeButtonActive {
+  background: var(--surface-color);
+  color: var(--text-color);
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+.matrixGridScroll {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: auto;
+  max-width: 100%;
+  width: 100%;
+}
+
+.matrixAxesShell {
+  --matrix-left-axis-width: 28px;
+  --matrix-axis-gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.matrixBodyWithLeftAxis {
+  display: flex;
+  gap: var(--matrix-axis-gap);
+  align-items: stretch;
+}
+
+.matrixTopTeamAxis {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-text-color);
+  margin-left: 0;
+  text-align: center;
+}
+
+.matrixLeftTeamAxis {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-text-color);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--matrix-left-axis-width);
+  flex: 0 0 var(--matrix-left-axis-width);
+}
+
+.matrixGrid {
+  display: grid;
+}
+
+.matrixGridNormal {
+  grid-template-columns: 36px repeat(6, minmax(46px, 1fr));
+  min-width: 0;
+}
+
+.matrixGridExpanded {
+  grid-template-columns: repeat(12, minmax(52px, 1fr));
+  min-width: 624px;
+}
+
+.matrixGridCell {
+  border-right: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  padding: 8px 4px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-color);
+}
+
+.matrixGridCorner,
+.matrixGridAxis {
+  background: var(--surface-focus-color);
+  font-weight: 700;
+}
+
+.matrixGridCorner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 4;
+}
+
+.matrixGridTopAxis {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.matrixGridLeftAxis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.matrixGridDataCell {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.matrixGridDataButton {
+  border: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.matrixGridDataButton:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.matrixGridCellSelected {
+  box-shadow: inset 0 0 0 2px var(--primary-color);
+}
+
+.matrixGridUserPrediction {
+  box-shadow: inset 0 0 0 2px var(--success-color);
+}
+
+.matrixGridPercentage {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.matrixLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  justify-content: center;
+}
+
+.matrixLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted-text-color);
+}
+
+.matrixLegendSwatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.matrixCellDetail {
+  margin-top: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-focus-color);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-color);
+}
+
+.matrixCellDetailScore {
+  font-weight: 700;
+}
+
+.matrixGridHeat0 {
+  background: var(--surface-color);
+}
+
+.matrixGridHeat1 {
+  background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-color));
+}
+
+.matrixGridHeat2 {
+  background: color-mix(in srgb, var(--primary-color) 20%, var(--surface-color));
+}
+
+.matrixGridHeat3 {
+  background: color-mix(in srgb, var(--primary-color) 28%, var(--surface-color));
+}
+
+@media (max-width: 700px) {
+  .modalBackdrop {
+    align-items: flex-end;
+    padding: 8px;
+  }
+
+  .predictionMatrixModal {
+    width: 100%;
+    max-height: 88vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: 12px;
+  }
+
+  .matrixModalTitle {
+    font-size: 15px;
+  }
+
+  .matrixKickoffText,
+  .matrixMetaText {
+    font-size: 11px;
+  }
+
+  .matrixModeSwitch {
+    display: flex;
+  }
+
+  .matrixModeButton {
+    flex: 1;
+    text-align: center;
+  }
+
+  .matrixGridCell {
+    min-height: 52px;
+    padding: 6px 2px;
+  }
+
+  .matrixTopTeamAxis,
+  .matrixLeftTeamAxis {
+    font-size: 10px;
+  }
+
+  .matrixAxesShell {
+    --matrix-left-axis-width: 22px;
+  }
+
+  .matrixGridNormal {
+    grid-template-columns: 36px repeat(6, minmax(0, 1fr));
+    min-width: 0;
+  }
+
+  .matrixGridExpanded {
+    grid-template-columns: 42px repeat(11, minmax(54px, 1fr));
+    min-width: 636px;
+  }
+
+  .matrixGridPercentage {
+    font-size: 11px;
+  }
+
+  .matrixCellDetail {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--surface-color);
+  }
 }
