@@ -23,8 +23,23 @@ import type { SessionUser } from '@/types/user';
 
 interface HomePageProps {}
 
+const NEXT_48_HOURS_MS = 48 * 60 * 60 * 1000;
+
+const isKickoffWithinWindowUTC = (
+  match: MatchWithoutGoals,
+  nowUTC: Date,
+  windowMs: number
+): boolean => {
+  const kickoffTimestamp = Date.parse(match.match_datetime_utc);
+  if (Number.isNaN(kickoffTimestamp)) {
+    return false;
+  }
+
+  const timeUntilKickoff = kickoffTimestamp - nowUTC.getTime();
+  return timeUntilKickoff >= 0 && timeUntilKickoff <= windowMs;
+};
+
 const HomePage: React.FC<HomePageProps> = ({}) => {
-  const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
   const [matchesByDay, setMatchesByDay] = useState<Record<number, MatchDayMatches>>({});
   const [isMatchesByDayLoading, setIsMatchesByDayLoading] = useState<boolean>(false);
   const [isMatchesByDayError, setIsMatchesByDayError] = useState<boolean>(false);
@@ -50,40 +65,39 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
   );
 
   useEffect(() => {
-    if (!allMatchDaysQuery.data) {
-      return;
-    }
-
-    const upcomingMatchDays = allMatchDaysQuery.data.upcoming_matchdays;
-    if (upcomingMatchDays.length === 0) {
-      if (selectedMatchDay !== null) {
-        setSelectedMatchDay(null);
-      }
-      return;
-    }
-
-    if (selectedMatchDay === null || !upcomingMatchDays.includes(selectedMatchDay)) {
-      setSelectedMatchDay(upcomingMatchDays[0]);
-    }
-  }, [allMatchDaysQuery.data, selectedMatchDay]);
-
-  useEffect(() => {
     let cancelled = false;
 
-    const fetchMatchDayData = async () => {
-      if (selectedMatchDay === null || matchesByDay[selectedMatchDay]) {
+    const fetchUpcomingMatchDays = async () => {
+      if (!allMatchDaysQuery.data) {
+        return;
+      }
+
+      const missingMatchDays = allMatchDaysQuery.data.upcoming_matchdays.filter(
+        (matchDay) => !matchesByDay[matchDay]
+      );
+      if (missingMatchDays.length === 0) {
         return;
       }
 
       setIsMatchesByDayLoading(true);
       setIsMatchesByDayError(false);
+
       try {
-        const payload = await getMatchesByMatchDay(selectedMatchDay);
+        const results = await Promise.all(
+          missingMatchDays.map(async (matchDay) => {
+            const payload = await getMatchesByMatchDay(matchDay);
+            return { matchDay, payload };
+          })
+        );
+
         if (!cancelled) {
-          setMatchesByDay((prev) => ({
-            ...prev,
-            [selectedMatchDay]: payload,
-          }));
+          setMatchesByDay((prev) => {
+            const next = { ...prev };
+            results.forEach(({ matchDay, payload }) => {
+              next[matchDay] = payload;
+            });
+            return next;
+          });
         }
       } catch {
         if (!cancelled) {
@@ -96,19 +110,29 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
       }
     };
 
-    fetchMatchDayData();
+    fetchUpcomingMatchDays();
 
     return () => {
       cancelled = true;
     };
-  }, [selectedMatchDay, matchesByDay]);
+  }, [allMatchDaysQuery.data, matchesByDay]);
 
   const allMatchDays: AllMatchDays = allMatchDaysQuery.data || {
     complete_matchdays: [],
     upcoming_matchdays: [],
   };
 
-  const availableMatchDays: number[] = allMatchDays.upcoming_matchdays;
+  const cutoffHoursBefore: number = predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
+  const nowUTC: Date = new Date();
+
+  const availableMatchDays: number[] = allMatchDays.upcoming_matchdays.filter((matchDay) => {
+    const upcomingForDay: MatchWithoutGoals[] = matchesByDay[matchDay]?.upcoming_matches || [];
+    return upcomingForDay.some(
+      (match) =>
+        isKickoffWithinWindowUTC(match, nowUTC, NEXT_48_HOURS_MS) &&
+        isPredictionEditableUTC(match, cutoffHoursBefore, nowUTC)
+    );
+  });
 
   if (
     sessionUserPointsQuery.isLoading ||
@@ -140,18 +164,24 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
     //   is_admin: false
     // }
   };
-  const upcomingMatches: MatchWithoutGoals[] =
-    selectedMatchDay === null ? [] : matchesByDay[selectedMatchDay]?.upcoming_matches || [];
-  const cutoffHoursBefore: number = predictionConfigQuery.data?.prediction_cutoff_hours_before ?? 4;
   const user: SessionUser = sessionUserQuery.data || {
     username: '',
     is_admin: false,
   };
+  const groupedUpcomingMatches = availableMatchDays
+    .map((matchDay) => {
+      const matchesForDay: MatchWithoutGoals[] = (matchesByDay[matchDay]?.upcoming_matches || []).filter(
+        (match) =>
+          isKickoffWithinWindowUTC(match, nowUTC, NEXT_48_HOURS_MS) &&
+          isPredictionEditableUTC(match, cutoffHoursBefore, nowUTC)
+      );
 
-  const nowUTC: Date = new Date();
-  const editableUpcomingMatches: MatchWithoutGoals[] = upcomingMatches.filter((match) =>
-    isPredictionEditableUTC(match, cutoffHoursBefore, nowUTC)
-  );
+      return {
+        match_day: matchDay,
+        matches: matchesForDay,
+      };
+    })
+    .filter((group) => group.matches.length > 0);
 
   return (
     <div>
@@ -165,10 +195,7 @@ const HomePage: React.FC<HomePageProps> = ({}) => {
           position={sessionUserPoints.position}
         />
         <UpcomingMatches
-          matchData={editableUpcomingMatches}
-          selectedMatchDay={selectedMatchDay}
-          availableMatchDays={availableMatchDays}
-          onChangeMatchDay={setSelectedMatchDay}
+          matchesByDay={groupedUpcomingMatches}
         />
       </div>
     </div>
