@@ -1046,6 +1046,117 @@ def test_prediction_update(ctx: TestContext) -> None:
     expect_status(valid, 202, "PUT /prediction valid payload")
 
 
+def find_locked_match_id_for_matrix(ctx: TestContext) -> str:
+    if ctx.created_match_day is None:
+        raise TestFailure("GET /prediction/matrix: created match day missing")
+
+    day_response = ctx.session.get(
+        f"{ctx.base_url}/prediction/day",
+        params={"match_day": ctx.created_match_day},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(day_response, 200, "GET /prediction/day for matrix lookup")
+    payload = expect_json_object(day_response, "GET /prediction/day for matrix lookup")
+
+    completed_predictions = payload.get("completed_predictions")
+    if not isinstance(completed_predictions, list):
+        raise TestFailure(
+            "GET /prediction/day for matrix lookup: completed_predictions must be a list"
+        )
+
+    for prediction in completed_predictions:
+        if not isinstance(prediction, dict):
+            continue
+        match = prediction.get("match")
+        if not isinstance(match, dict):
+            continue
+        match_id = match.get("match_id")
+        if isinstance(match_id, str) and match_id:
+            return match_id
+
+    raise TestFailure(
+        "GET /prediction/matrix: no locked match found in completed_predictions"
+    )
+
+
+def test_prediction_matrix_get(ctx: TestContext) -> None:
+    url = f"{ctx.base_url}/prediction/matrix"
+    locked_match_id = find_locked_match_id_for_matrix(ctx)
+
+    unauthorized = requests.get(
+        url,
+        params={"match_id": locked_match_id},
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(unauthorized, 401, "GET /prediction/matrix no auth")
+
+    missing_query = ctx.session.get(
+        url,
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(missing_query, 400, "GET /prediction/matrix missing query")
+
+    valid = ctx.session.get(
+        url,
+        params={"match_id": locked_match_id},
+        headers=auth_headers(ctx),
+        timeout=ctx.timeout_seconds,
+    )
+    expect_status(valid, 200, "GET /prediction/matrix valid query")
+
+    body = expect_json_object(valid, "GET /prediction/matrix valid query")
+    if body.get("match_id") != locked_match_id:
+        raise TestFailure("GET /prediction/matrix valid query: match_id mismatch")
+
+    total_predictions = body.get("total_predictions")
+    matrix = body.get("matrix")
+    if not isinstance(total_predictions, int) or total_predictions < 0:
+        raise TestFailure(
+            "GET /prediction/matrix valid query: expected non-negative total_predictions"
+        )
+    if not isinstance(matrix, list):
+        raise TestFailure("GET /prediction/matrix valid query: expected matrix list")
+
+    for cell in matrix:
+        if not isinstance(cell, dict):
+            raise TestFailure("GET /prediction/matrix valid query: matrix cell must be object")
+        if not all(
+            key in cell
+            for key in [
+                "home_goals",
+                "away_goals",
+                "prediction_count",
+                "prediction_percentage",
+            ]
+        ):
+            raise TestFailure(
+                "GET /prediction/matrix valid query: missing required matrix cell keys"
+            )
+
+        prediction_percentage = cell.get("prediction_percentage")
+        if not isinstance(prediction_percentage, (int, float)):
+            raise TestFailure(
+                "GET /prediction/matrix valid query: prediction_percentage must be numeric"
+            )
+        if prediction_percentage < 0 or prediction_percentage > 100:
+            raise TestFailure(
+                "GET /prediction/matrix valid query: prediction_percentage out of range"
+            )
+
+        home_goals = cell.get("home_goals")
+        away_goals = cell.get("away_goals")
+        if not isinstance(home_goals, int) or not isinstance(away_goals, int):
+            raise TestFailure(
+                "GET /prediction/matrix valid query: goal values must be integers"
+            )
+        if home_goals < 0 or home_goals > 10 or away_goals < 0 or away_goals > 10:
+            raise TestFailure(
+                "GET /prediction/matrix valid query: goal values must be within 0..10"
+            )
+
+
 def test_match_delete(ctx: TestContext) -> None:
     match_ids = [
         match_id
@@ -1412,6 +1523,7 @@ def main() -> int:
         ("points_calculate", test_points_calculate),
         ("prediction_get", test_prediction_get),
         ("prediction_day_get", test_prediction_day_get),
+        ("prediction_matrix_get", test_prediction_matrix_get),
         ("prediction_update", test_prediction_update),
         ("match_delete", test_match_delete),
         ("admin_teams_get", test_admin_teams_get),

@@ -62,6 +62,8 @@ services:
     build:
       context: ./points-are-bad
       dockerfile: Dockerfile
+      additional_contexts:
+        sheep_src: ../sheep
       args:
         API_PORT: "8000"
     restart: always

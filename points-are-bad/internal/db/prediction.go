@@ -48,3 +48,14 @@ func (d *Driver) UpdateUserPredictions(ctx context.Context, userID string, preds
 
 	return nil
 }
+
+// GetMatchPredictionsByMatchID returns all prediction rows for a specific match.
+func (d *Driver) GetMatchPredictionsByMatchID(ctx context.Context, matchID string) ([]s.MatchPredictionRow, error) {
+	var preds []s.MatchPredictionRow
+	result := d.db.WithContext(ctx).
+		Model(predictionModel).
+		Where("match_id = ?", matchID).
+		Order("prediction_id ASC").
+		Find(&preds)
+	return preds, result.Error
+}

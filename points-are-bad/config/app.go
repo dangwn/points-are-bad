@@ -18,6 +18,7 @@ const (
 	MatchCacheAllMatchDaysKey         = "matches_cache_all_match_days"
 	MatchCacheMatchesByDayKeyPrefix   = "matches_cache_matches_by_day_"
 	MatchCacheAdminMatchesByDayPrefix = "matches_cache_admin_matches_by_day_"
+	PredictionMatrixCacheKeyPrefix    = "prediction_matrix_cache_v2__"
 
 	RefreshTokenName   = "X-Refresh-Token"
 	RefreshTokenMaxAge = 2592000 // 30 days
@@ -32,9 +33,10 @@ var (
 	PredictionCutoffHoursBefore int = f.GetEnv("PREDICTION_CUTOFF_HOURS_BEFORE", 4)
 
 	// Gateway
-	FrontendDomain   string        = f.GetEnv("FRONTEND_DOMAIN", "http://localhost:3000")
-	TopLevelDomain   string        = f.GetEnv("TOP_LEVEL_DOMAIN", ".localhost:3000")
-	MatchCacheExpire time.Duration = 5 * time.Minute
+	FrontendDomain              string        = f.GetEnv("FRONTEND_DOMAIN", "http://localhost:3000")
+	TopLevelDomain              string        = f.GetEnv("TOP_LEVEL_DOMAIN", ".localhost:3000")
+	MatchCacheExpire            time.Duration = 5 * time.Minute
+	PredictionMatrixCacheExpire time.Duration = 24 * time.Hour
 
 	SignupTokenURL string = createSignUpTokenURL()
 

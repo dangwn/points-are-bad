@@ -140,6 +140,23 @@ definitions:
       match_day:
         type: integer
     type: object
+  schema.MatchPredictionMatrix:
+    properties:
+      away:
+        type: string
+      home:
+        type: string
+      match_datetime_utc:
+        type: string
+      match_id:
+        type: string
+      matrix:
+        items:
+          $ref: '#/definitions/schema.PredictionMatrixCell'
+        type: array
+      total_predictions:
+        type: integer
+    type: object
   schema.NewTeam:
     properties:
       atk_strength:
@@ -160,6 +177,17 @@ definitions:
         type: boolean
       prediction_cutoff_hours_before:
         type: integer
+    type: object
+  schema.PredictionMatrixCell:
+    properties:
+      away_goals:
+        type: integer
+      home_goals:
+        type: integer
+      prediction_count:
+        type: integer
+      prediction_percentage:
+        type: number
     type: object
   schema.Score:
     properties:
@@ -276,6 +304,81 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Update prediction cutoff
+      tags:
+      - admin
+  /admin/predict:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "502":
+          description: Bad Gateway
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Run prediction
+      tags:
+      - admin
+  /admin/predict/refresh:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "502":
+          description: Bad Gateway
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Refresh predictor
+      tags:
+      - admin
+  /admin/predict/status:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "502":
+          description: Bad Gateway
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get predictor status
       tags:
       - admin
   /admin/teams:
@@ -1319,6 +1422,46 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get current user predictions by match day
+      tags:
+      - prediction
+  /prediction/matrix:
+    get:
+      parameters:
+      - description: Match ID
+        in: query
+        name: match_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/schema.MatchPredictionMatrix'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            type: string
+        "409":
+          description: Conflict
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Get match prediction matrix
       tags:
       - prediction
 securityDefinitions:

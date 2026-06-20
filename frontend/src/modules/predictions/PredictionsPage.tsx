@@ -21,6 +21,7 @@ interface PredictionsPageProps {
 
 const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) => {
   const [selectedMatchDay, setSelectedMatchDay] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<'predictions' | 'results'>('predictions');
   const [predictionsByDay, setPredictionsByDay] = useState<
     Record<number, UserPredictionsByMatchDay>
   >({});
@@ -120,6 +121,9 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
   const hasNoMatchDays = availableMatchDays.length === 0;
   const showEmptyUpcomingState =
     hasNoMatchDays || (selectedMatchDay !== null && upcomingPredictions.length === 0);
+  const showEmptyResultsState =
+    hasNoMatchDays || (selectedMatchDay !== null && previousPredictions.length === 0);
+
   const matchDayFilterControl = (
     <div className={styles.matchDayFilterRow}>
       <select
@@ -142,20 +146,44 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
     </div>
   );
 
+  const pageControls = (
+    <div className={styles.container}>
+      <div className={styles.pageTitle}>Predictions</div>
+      {matchDayFilterControl}
+      <div className={styles.tabBar} role="tablist" aria-label="Predictions and results tabs">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'predictions'}
+          className={`${styles.tabButton} ${
+            activeTab === 'predictions' ? styles.tabButtonActive : ''
+          }`}
+          onClick={() => setActiveTab('predictions')}
+        >
+          Predictions
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'results'}
+          className={`${styles.tabButton} ${activeTab === 'results' ? styles.tabButtonActive : ''}`}
+          onClick={() => setActiveTab('results')}
+        >
+          Results
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div>
       <Header isAdmin={isAdmin} />
-      {upcomingPredictions.length > 0 && (
-        <PredictionsTable predictions={upcomingPredictions} filterControl={matchDayFilterControl} />
+      {pageControls}
+      {activeTab === 'predictions' && upcomingPredictions.length > 0 && (
+        <PredictionsTable predictions={upcomingPredictions} />
       )}
-      {showEmptyUpcomingState && (
+      {activeTab === 'predictions' && showEmptyUpcomingState && (
         <div className={`${styles.container} ${styles.emptyStateContainer}`}>
-          {!hasNoMatchDays && (
-            <>
-              <div className={styles.pageTitle}>Predictions</div>
-              {matchDayFilterControl}
-            </>
-          )}
           <div className={styles.emptyPredictions}>
             {hasNoMatchDays
               ? 'No upcoming matches found.'
@@ -163,11 +191,22 @@ const PredictionsPage: React.FC<PredictionsPageProps> = ({ username, isAdmin }) 
           </div>
         </div>
       )}
-      <ResultsTable
-        predictions={previousPredictions
-          .slice()
-          .sort((a, b) => b.match.match_datetime_utc.localeCompare(a.match.match_datetime_utc))}
-      />
+      {activeTab === 'results' && previousPredictions.length > 0 && (
+        <ResultsTable
+          predictions={previousPredictions
+            .slice()
+            .sort((a, b) => b.match.match_datetime_utc.localeCompare(a.match.match_datetime_utc))}
+        />
+      )}
+      {activeTab === 'results' && showEmptyResultsState && (
+        <div className={`${styles.container} ${styles.emptyStateContainer}`}>
+          <div className={styles.emptyPredictions}>
+            {hasNoMatchDays
+              ? 'No completed matches found.'
+              : `No completed predictions for match day ${selectedMatchDay}.`}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

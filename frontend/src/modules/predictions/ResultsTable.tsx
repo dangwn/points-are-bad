@@ -1,12 +1,18 @@
 import React from 'react';
+import { useQuery } from 'react-query';
 
 import { NULL_PREDICTION_PENALTY } from '@/lib/constants';
+import { getPredictionMatrix } from '@/lib/requests';
 import styles from '@/styles/PredictionsPage.module.css';
 import type { UserPrediction } from '@/types/predictions';
+
+import PredictionScoreMatrixModal from './PredictionScoreMatrixModal';
 
 interface ResultsTableResults {
   predictions: UserPrediction[];
 }
+
+const VISIBLE_RESULTS_STEP = 7;
 
 const calculateMatchPoints = (pred: UserPrediction): number => {
   if (pred.home_goals === null || pred.away_goals === null) {
@@ -39,14 +45,45 @@ const displayScore = (goals: number | null): string | number => {
 };
 
 const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
+  const [visibleCount, setVisibleCount] = React.useState<number>(VISIBLE_RESULTS_STEP);
+  const [selectedMatchId, setSelectedMatchId] = React.useState<string | null>(null);
+
+  const {
+    data: matrix,
+    isLoading: isMatrixLoading,
+    isError: isMatrixError,
+  } = useQuery(
+    ['predictionMatrix', selectedMatchId],
+    async () => {
+      if (selectedMatchId === null) {
+        throw new Error('Selected match id is missing');
+      }
+      return getPredictionMatrix(selectedMatchId);
+    },
+    {
+      enabled: selectedMatchId !== null,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    }
+  );
+
+  React.useEffect(() => {
+    setVisibleCount(VISIBLE_RESULTS_STEP);
+  }, [predictions]);
+
   if (predictions.length === 0) {
     return null;
   }
 
+  const visiblePredictions = predictions.slice(0, visibleCount);
+  const hasMoreResults = visibleCount < predictions.length;
+  const selectedPrediction = selectedMatchId
+    ? predictions.find((prediction) => prediction.match.match_id === selectedMatchId) ?? null
+    : null;
+
   return (
     <div className={styles.container}>
       <div className={styles.resultsSection}>
-        <div className={styles.resultsTitle}>Results</div>
         <div className={styles.resultsHeader}>
           <span className={styles.resultsHeaderMatch}>MATCH</span>
           <span className={styles.resultsHeaderPred}>PRED</span>
@@ -55,7 +92,7 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
           <span className={styles.resultsHeaderPts}>PTS</span>
         </div>
         <div className={styles.resultsList}>
-          {predictions.map((prediction, index) => {
+          {visiblePredictions.map((prediction, index) => {
             const points = calculateMatchPoints(prediction);
             const penaltyCorrect =
               prediction.match.can_have_penalties &&
@@ -63,7 +100,13 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
               prediction.penalties === prediction.match.penalties;
 
             return (
-              <div key={prediction.prediction_id || index} className={styles.resultCard}>
+              <button
+                key={prediction.prediction_id || index}
+                type="button"
+                className={styles.resultCardButton}
+                onClick={() => setSelectedMatchId(prediction.match.match_id)}
+              >
+                <div className={styles.resultCard}>
                 <div className={styles.resultMatch}>
                   <span className={styles.resultHome}>{prediction.match.home}</span>
                   <span className={styles.resultAway}>{prediction.match.away}</span>
@@ -94,11 +137,30 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
                 >
                   {points}
                 </div>
-              </div>
+                </div>
+              </button>
             );
           })}
         </div>
+        {hasMoreResults && (
+          <button
+            type="button"
+            className={styles.loadMoreButton}
+            onClick={() => setVisibleCount((prev) => prev + VISIBLE_RESULTS_STEP)}
+          >
+            Load more
+          </button>
+        )}
       </div>
+      <PredictionScoreMatrixModal
+        isOpen={selectedMatchId !== null}
+        onClose={() => setSelectedMatchId(null)}
+        matrix={matrix ?? null}
+        isLoading={isMatrixLoading}
+        isError={isMatrixError}
+        userHomeGoals={selectedPrediction?.home_goals ?? null}
+        userAwayGoals={selectedPrediction?.away_goals ?? null}
+      />
     </div>
   );
 };

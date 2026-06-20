@@ -1,15 +1,29 @@
 package gateway
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
+	"sort"
+	"strings"
 	"time"
 
+	"github.com/dangwn/points-are-bad/points-are-bad/config"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/db/schema"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/platform"
 	"github.com/dangwn/points-are-bad/points-are-bad/internal/shared/timeutil"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
+
+type predictionMatrixStore interface {
+	GetMatchByID(c context.Context, id string) (*schema.Match, error)
+	GetMatchPredictionsByMatchID(c context.Context, matchID string) ([]schema.MatchPredictionRow, error)
+}
+
+const predictionMatrixMaxGoals = 10
 
 func splitPredictionsByMatchDay(predictions []schema.UserPredictionWithMatch, nowUTC time.Time, cutoffHoursBefore int) schema.UserPredictionsByMatchDay {
 	response := schema.UserPredictionsByMatchDay{}
@@ -95,6 +109,175 @@ func getPlayerPredictionsByMatchDayHandler(p *platform.PABApi, c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, splitPredictionsByMatchDay(preds, time.Now().UTC(), p.GetPredictionCutoffHoursBefore()))
+}
+
+func parseRequiredMatchID(c *gin.Context) (string, bool) {
+	var query struct {
+		MatchID string `form:"match_id" query:"match_id"`
+	}
+
+	if err := c.BindQuery(&query); err != nil {
+		return "", false
+	}
+
+	matchID := strings.TrimSpace(query.MatchID)
+	if matchID == "" {
+		return "", false
+	}
+
+	return matchID, true
+}
+
+func buildPredictionMatrix(match schema.Match, rows []schema.MatchPredictionRow) schema.MatchPredictionMatrix {
+	payload := schema.MatchPredictionMatrix{
+		MatchID:          match.Id,
+		MatchDateTimeUTC: match.MatchDateTimeUTC,
+		Home:             match.Home,
+		Away:             match.Away,
+		TotalPredictions: 0,
+		Matrix:           []schema.PredictionMatrixCell{},
+	}
+
+	type scoreline struct {
+		homeGoals int
+		awayGoals int
+	}
+
+	buckets := map[scoreline]int{}
+	for _, row := range rows {
+		if row.HomeGoals == nil || row.AwayGoals == nil {
+			continue
+		}
+
+		payload.TotalPredictions += 1
+
+		if *row.HomeGoals < 0 || *row.HomeGoals > predictionMatrixMaxGoals {
+			continue
+		}
+		if *row.AwayGoals < 0 || *row.AwayGoals > predictionMatrixMaxGoals {
+			continue
+		}
+
+		key := scoreline{homeGoals: *row.HomeGoals, awayGoals: *row.AwayGoals}
+		buckets[key] += 1
+	}
+
+	if payload.TotalPredictions == 0 {
+		return payload
+	}
+
+	sortedScores := make([]scoreline, 0, len(buckets))
+	for score := range buckets {
+		sortedScores = append(sortedScores, score)
+	}
+
+	sort.Slice(sortedScores, func(i, j int) bool {
+		if sortedScores[i].homeGoals != sortedScores[j].homeGoals {
+			return sortedScores[i].homeGoals < sortedScores[j].homeGoals
+		}
+		return sortedScores[i].awayGoals < sortedScores[j].awayGoals
+	})
+
+	for _, score := range sortedScores {
+		count := buckets[score]
+		percentage := float64(count) * 100 / float64(payload.TotalPredictions)
+		percentage = roundFloat(percentage, 2)
+
+		payload.Matrix = append(payload.Matrix, schema.PredictionMatrixCell{
+			HomeGoals:            score.homeGoals,
+			AwayGoals:            score.awayGoals,
+			PredictionCount:      count,
+			PredictionPercentage: percentage,
+		})
+	}
+
+	return payload
+}
+
+func roundFloat(value float64, precision int) float64 {
+	if precision < 0 {
+		return value
+	}
+
+	shift := math.Pow(10, float64(precision))
+	return math.Round(value*shift) / shift
+}
+
+// getPredictionMatrixHandler returns matrix distribution for a match once predictions are locked.
+// @Summary Get match prediction matrix
+// @Tags prediction
+// @Security ApiKeyAuth
+// @Produce json
+// @Param match_id query string true "Match ID"
+// @Success 200 {object} schema.MatchPredictionMatrix
+// @Failure 400 {string} string
+// @Failure 401 {string} string
+// @Failure 404 {string} string
+// @Failure 409 {string} string
+// @Failure 500 {string} string
+// @Router /prediction/matrix [get]
+func getPredictionMatrixHandler(p *platform.PABApi, c *gin.Context) {
+	getPredictionMatrixWithDeps(p, c, p.Driver, time.Now().UTC())
+}
+
+func getPredictionMatrixWithDeps(p *platform.PABApi, c *gin.Context, store predictionMatrixStore, nowUTC time.Time) {
+	matchID, ok := parseRequiredMatchID(c)
+	if !ok {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	match, err := store.GetMatchByID(c.Request.Context(), matchID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	locked, err := predictionLockedAt(nowUTC, *match, p.GetPredictionCutoffHoursBefore())
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+	if !locked {
+		c.AbortWithStatus(http.StatusConflict)
+		return
+	}
+
+	cacheKey := config.PredictionMatrixCacheKeyPrefix + matchID
+	if cachedResponse, err := p.Redis.Get(cacheKey); err == nil {
+		var payload schema.MatchPredictionMatrix
+		if err := json.Unmarshal([]byte(cachedResponse), &payload); err == nil {
+			c.JSON(http.StatusOK, payload)
+			return
+		}
+
+		if err := p.Redis.Del(cacheKey); err != nil {
+			p.Logger.Debug("Error deleting redis key: " + err.Error())
+		}
+	}
+
+	rawRows, err := store.GetMatchPredictionsByMatchID(c.Request.Context(), matchID)
+	if err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		p.Logger.Debug(err)
+		return
+	}
+
+	payload := buildPredictionMatrix(*match, rawRows)
+	c.JSON(http.StatusOK, payload)
+
+	if marshaled, err := json.Marshal(payload); err == nil {
+		if err := p.Redis.Set(cacheKey, marshaled, config.PredictionMatrixCacheExpire); err != nil {
+			p.Logger.Debug("Error setting redis key:" + err.Error())
+		}
+	}
 }
 
 // updatePlayerPredictionsHandler updates predictions for the authenticated user.
