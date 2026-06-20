@@ -1,0 +1,11 @@
+services:
+  adminer:
+    image: adminer:latest
+    ports:
+      - "8080:8080"
+    networks:
+      - pab-local-net
+networks:
+  pab-local-net:
+    external: true
+    name: pab-local_pab-net

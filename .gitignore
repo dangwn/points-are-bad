@@ -63,3 +63,4 @@ pip-wheel-metadata/
 .coverage.*
 htmlcov/
 predict/data/teams.csv
+pab-local/cron*
