@@ -37,7 +37,7 @@ func (d *Driver) UpdatePoints(ctx context.Context, nullPredictionsPenalty int) e
                         SELECT user_id,
                             CASE
                                 WHEN pred_hg IS NULL OR pred_ag IS NULL THEN ?
-                                WHEN can_have_penalties AND penalties IS NOT NULL AND (pred_penalties IS NULL OR pred_penalties != penalties)
+                                WHEN can_have_penalties AND penalties IS NOT NULL AND COALESCE(pred_penalties, FALSE) != penalties
                                     THEN ABS(pred_hg - hg) + ABS(pred_ag - ag) + 1
                                 ELSE ABS(pred_hg - hg) + ABS(pred_ag - ag)
                             END as points

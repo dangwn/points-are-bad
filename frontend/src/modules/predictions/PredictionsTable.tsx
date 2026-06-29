@@ -33,7 +33,7 @@ const PredictionsTable: React.FC<PredictionTableProps> = ({ predictions }) => {
         prediction_id: pred.prediction_id,
         home_goals: pred.home_goals,
         away_goals: pred.away_goals,
-        penalties: pred.penalties,
+        penalties: pred.match.can_have_penalties ? (pred.penalties ?? false) : null,
       }))
       .filter(
         (pred) =>

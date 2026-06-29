@@ -641,18 +641,35 @@ const MatchAdmin: React.FC<MatchAdminProps> = ({}) => {
                 />
               </div>
               {selectedMatchForm.can_have_penalties && (
-                <label className={styles.checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={selectedMatchForm.penalties ?? false}
-                    onChange={(e) =>
-                      setSelectedMatchForm((prev) =>
-                        prev ? { ...prev, penalties: e.target.checked } : null
-                      )
-                    }
-                  />
-                  Penalties occurred
-                </label>
+                <div>
+                  <label className={styles.fieldLabel}>Penalties occurred</label>
+                  <div className={styles.penaltyToggleGroup}>
+                    <label className={styles.penaltyToggleLabel}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMatchForm.penalties === true}
+                        onChange={() =>
+                          setSelectedMatchForm((prev) =>
+                            prev ? { ...prev, penalties: prev.penalties === true ? null : true } : null
+                          )
+                        }
+                      />
+                      Yes
+                    </label>
+                    <label className={styles.penaltyToggleLabel}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMatchForm.penalties === false}
+                        onChange={() =>
+                          setSelectedMatchForm((prev) =>
+                            prev ? { ...prev, penalties: prev.penalties === false ? null : false } : null
+                          )
+                        }
+                      />
+                      No
+                    </label>
+                  </div>
+                </div>
               )}
             </div>
 

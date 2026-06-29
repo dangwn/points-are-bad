@@ -29,7 +29,7 @@ const calculateMatchPoints = (pred: UserPrediction): number => {
   if (
     pred.match.can_have_penalties &&
     pred.match.penalties !== null &&
-    pred.penalties !== pred.match.penalties
+    (pred.penalties ?? false) !== pred.match.penalties
   ) {
     points += 1;
   }
@@ -97,7 +97,7 @@ const ResultsTable: React.FC<ResultsTableResults> = ({ predictions }) => {
             const penaltyCorrect =
               prediction.match.can_have_penalties &&
               prediction.match.penalties !== null &&
-              prediction.penalties === prediction.match.penalties;
+              (prediction.penalties ?? false) === prediction.match.penalties;
 
             return (
               <button
