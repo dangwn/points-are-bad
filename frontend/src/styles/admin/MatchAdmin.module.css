@@ -369,6 +369,38 @@
   border-color: var(--primary-color);
 }
 
+.penaltyToggleGroup {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.penaltyToggleLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.penaltyToggleLabel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.penaltyToggleLabel input[type='checkbox']:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
 .modalActions {
   display: flex;
   gap: 8px;
